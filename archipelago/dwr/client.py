@@ -299,6 +299,14 @@ class DWRClient(BizHawkClient):
             ctx.finished_game = True
             await ctx.send_msgs([{"cmd": "StatusUpdate", "status": ClientStatus.CLIENT_GOAL}])
 
+    async def _publish_applied(self, ctx, applied: int) -> None:
+        # The tracker reads this key: items the server sent minus items the save has received are waiting.
+        if getattr(self, "applied_sent", None) == (ctx.slot, applied):
+            return
+        await ctx.send_msgs([{"cmd": "Set", "key": f"fceux_applied_{ctx.team}_{ctx.slot}", "default": 0,
+                              "want_reply": False, "operations": [{"operation": "replace", "value": applied}]}])
+        self.applied_sent = (ctx.slot, applied)
+
     async def _give_item(self, ctx, ram: bytes, block: bytes, mail_flag: int) -> None:
         received = block[0] | block[1] << 8
         if 0 <= received < self.last_received:
@@ -306,6 +314,7 @@ class DWRClient(BizHawkClient):
             logger.info("The save's received count went from %d to %d (a New Game or another save), "
                         "so items from number %d on are given again.", self.last_received, received, received + 1)
         self.last_received = received
+        await self._publish_applied(ctx, received)
         if self._mail_busy(ram, mail_flag):
             return
         if self.mail_queue:
