@@ -1874,7 +1874,8 @@ State.checkLinkVersion=()=>{ const cur=dwrVersion(); if(!cur||!State.addNote) re
     State.addNote('Link from before v1.2.2; this page is v'+cur+'. The ROM differs, so compare checksums.'); return; }
   const v=State.linkVersion; if(!v) return; State.linkVersion='';
   if(v!==cur) State.addNote('Link from v'+v+'; this page is v'+cur+'. The ROM may differ, so compare checksums.'); };
-State.on(()=>{ try{ const v=dwrVersion(); history.replaceState(null,'','#f='+State.flags(true)+'&s='+State.seed+(v?'&v='+v:'')); }catch(e){} });
+/* No address is written before the version is known, so the page never makes a link that looks older than 1.2.2. */
+State.on(()=>{ try{ const v=dwrVersion(); if(!v) return; history.replaceState(null,'','#f='+State.flags(true)+'&s='+State.seed+'&v='+v); }catch(e){} });
 State.on(()=>{ try{ localStorage.setItem(COMFORT_KEY,JSON.stringify(Object.fromEntries(COMFORT.map(id=>[id,State.v[id]?1:0])))); }catch(e){} });
 State.on(()=>{ try{ localStorage.setItem('dwrSprite',State.find('sprite')[4][State.v.sprite|0]||'Random'); }catch(e){} });
 FileStore.get('pack').then(p=>{ if(p&&!State.pack){ try{ const songs=songsFromPack(p.text); if(songs.length) setPack({name:p.name,songs,text:p.text}); }catch(e){} } });
