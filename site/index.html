@@ -1689,6 +1689,7 @@ function goBlock(out){
       if(log.some(t=>t.includes('Repacked the game code'))) lines.push({text:'The game code was repacked to make room, so this checksum can differ from racers on the same flags and seed with other personal options.'});
       { const drop=log.find(t=>t.startsWith('Out of room, so these personal options are left out'));
         if(drop) lines.push({text:'Out of room, so these personal options are left out of this ROM: '+drop.slice(drop.indexOf(': ')+2).replace(/\.\s*$/,'')+'.'}); }
+      if(log.some(t=>t.includes('No room for the music wait loop'))) lines.push({text:'This ROM is short on space, so the custom music may slow down a little when the game is busy.'});
       if(last.some(t=>t.includes('No room for the Hauksness whistle stop'))) lines.push({text:'The Hauksness Warp Whistle stop did not fit in this ROM, so the whistle has the six towns only.'});
       if(picks.count&&((State.v.nomusic|0)||log.some(t=>t.includes('Disable Music is on')))){
         /* Nothing failed to fit: the pack was never put in the ROM. */
