@@ -1495,8 +1495,150 @@ function failMessage(log){
   if(has('Out of room')) return spaceMessage();
   return 'Something went wrong while randomizing. Your browser console may say more.'; }
 /* After a download: what was built, and anything the music pack could not place. */
-const resultDlg=el('dialog',{class:'win resultwin','aria-labelledby':'resulttitle'});
+/* Only the OK button closes it, so a stray click or Esc cannot lose the map download. */
+const resultDlg=el('dialog',{class:'win resultwin','aria-labelledby':'resulttitle',closedby:'none'});
+resultDlg.addEventListener('cancel',e=>e.preventDefault());
 document.body.append(resultDlg);
+/* The overworld picture, drawn from the built ROM's own tiles, colors and shore rules, so it looks like the game. */
+const NES_RGB='666666 002a88 1412a7 3b00a4 5c007e 6e0040 6c0600 561d00 333500 0b4800 005200 004f08 00404d 000000 000000 000000 adadad 155fd9 4240ff 7527fe a01acc b71e7b b53120 994e00 6b6d00 388700 0d9300 008f32 007c8d 000000 000000 000000 fffeff 64b0ff 9290ff c676ff f36aff fe6ecc fe8170 ea9e22 bcbe00 88d800 5ce430 45e082 48cdde 4f4f4f 000000 000000 fffeff c0dfff d3d2ff e8c8ff fbc2ff fec4ea feccc5 f7d8a5 e4e594 cfef96 bdf4ab b3f3cc b5ebf2 b8b8b8 000000 000000'.split(' ').map(h=>parseInt(h,16));
+/* The 2 tiles of the vertical bridge's rails, as the randomizer writes them into the picture data. */
+const VBRIDGE_TILES=[[0,0x60,0,0x60,0,0x60,0,0x60,0x0f,0x6f,0x0f,0x6f,0x0f,0x6f,0x0f,0x6f],[0,6,0,6,0,6,0,6,0xf0,0xf6,0xf0,0xf6,0xf0,0xf6,0xf0,0xf6]];
+function dwrMapPixels(rom){
+  const H=16, prg=rom[4]*16384, fixed=H+prg-0x4000, chr=H+prg+0x1000;
+  const groups=[0,1,2,3].map(a=>[0x0f,rom[H+0x1a46+3*a],rom[H+0x1a47+3*a],rom[H+0x1a48+3*a]]);
+  const table=fixed+((rom[fixed+0x35b3]|rom[fixed+0x35b4]<<8)-0xc000);
+  const look=rom.subarray(H+0x19e3,H+0x19e3+16);
+  const nib=new Uint8Array(120*120);
+  for(let y=0;y<120;y++){
+    let a=H+((rom[H+0x2653+2*y]|rom[H+0x2654+2*y]<<8)-0x8000), x=0;
+    while(x<120){ const b=rom[a++]; for(let n=(b&15)+1;n>0&&x<120;n--) nib[y*120+x++]=b>>4; }
+  }
+  const W=1920, px=new Uint8ClampedArray(W*W*4);
+  const put=(bx,by,tiles,attr,custom)=>{
+    for(let k=0;k<4;k++){
+      const t=tiles[k], tx=bx*16+(k&1)*8, ty=by*16+(k>>1)*8;
+      for(let y=0;y<8;y++) for(let x=0;x<8;x++){
+        const lo=custom?custom[t][y]:rom[chr+t*16+y], hi=custom?custom[t][8+y]:rom[chr+t*16+8+y];
+        const rgb=NES_RGB[groups[attr&3][((lo>>(7-x))&1)|(((hi>>(7-x))&1)<<1)]&63], o=((ty+y)*W+tx+x)*4;
+        px[o]=rgb>>16; px[o+1]=(rgb>>8)&255; px[o+2]=rgb&255; px[o+3]=255;
+      }
+    }
+  };
+  /* The game counts water, bridges and the edge of the world as water when it shapes a shore. */
+  const wet=(x,y)=>{ if(x<0||y<0||x>119||y>119) return true; const n=nib[y*120+x]; return n===4||n===0xb||n===0xd; };
+  for(let y=0;y<120;y++) for(let x=0;x<120;x++){
+    const n=nib[y*120+x];
+    if(n===0xd){ put(x,y,[0,1,0,1],0,VBRIDGE_TILES); continue; }
+    let b=look[n];
+    if(n===4){ const m=(!wet(x,y-1)?1:0)+(!wet(x-1,y)?2:0)+(!wet(x+1,y)?4:0)+(!wet(x,y+1)?8:0); b=m?23+m:15; }
+    const e=table+b*5; put(x,y,[rom[e],rom[e+1],rom[e+2],rom[e+3]],rom[e+4]);
+  }
+  return new ImageData(px,W,W);
+}
+/* Warp numbers of the places on the overworld, and what to call them. */
+const MAP_PLACES=[[0,'Garinham'],[1,'Staff of Rain shrine'],[2,'Kol'],[3,'Brecconary'],[4,'Tantegel Castle'],[5,'Swamp Cave north'],[6,'Charlock Castle'],[7,'Swamp Cave south'],[8,'Mountain Cave'],[9,'Rimuldar'],[10,'Hauksness'],[11,'Cantlin'],[12,'Rainbow Drop shrine'],[13,"Erdrick's Cave"],[17,'Tantegel basement'],[19,"Garin's Grave"]];
+/* The battle pictures of the 38 monsters, read from the ROM: sprite list, palette and tiles. */
+function dwrMonsterImages(rom) {
+  const BANK0 = 16, BANK1 = 16 + 0x4000;
+  const w16 = o => rom[o] | rom[o + 1] << 8;
+  const sprTbl = BANK1 + w16(BANK1 + 0x16) - 0x8000;  // bank 1 header word $8016 -> $99E4, 38 words
+  const palTbl = BANK0 + w16(BANK0 + 0x1a2a) - 0x8000; // bank 0 word $9A2A -> $9AAF, 12 bytes per monster
+  const chr = 16 + rom[4] * 0x4000 + 0x3000;          // battle sprites use the 2nd half of CHR bank 1
+  const out = [];
+  for (let e = 0; e < 38; e++) {
+    const p = w16(sprTbl + 2 * e), mirror = p & 0x8000;  // bit 15: draw the whole picture mirrored
+    const spr = [];
+    for (let f = BANK1 + (p & 0x7fff); rom[f] && spr.length < 64; f += 3) {
+      // tile, VHyyyyyy, xxxxxxpp (same as the game's loader at $E478)
+      const b1 = rom[f + 1], b2 = rom[f + 2];
+      let x = (b2 >> 2) - 0x1c, hf = b1 & 0x40;
+      if (mirror) { x = -x; hf ^= 0x40; }
+      spr.push({ t: rom[f], x, y: b1 & 0x3f, hf, vf: b1 & 0x80, pal: b2 & 3 });
+    }
+    // Paint into a 128x128 field (x offsets span -28..35, y 0..63), then crop to the opaque pixels.
+    const S = 128, idx = new Int16Array(S * S).fill(-1);
+    for (let i = spr.length - 1; i >= 0; i--) {  // lower OAM index wins, so paint it last
+      const s = spr[i], o = chr + s.t * 16;
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const rr = s.vf ? 7 - r : r, cc = s.hf ? 7 - c : c;
+        const v = (rom[o + rr] >> (7 - cc) & 1) | (rom[o + 8 + rr] >> (7 - cc) & 1) << 1;
+        if (v) idx[(s.y + r + 32) * S + s.x + c + 48] = rom[palTbl + 12 * e + 3 * s.pal + v - 1] & 0x3f;
+      }
+    }
+    let x0 = S, y0 = S, x1 = -1, y1 = -1;
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (idx[y * S + x] >= 0) {
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    const w = Math.max(0, x1 - x0 + 1), h = Math.max(0, y1 - y0 + 1), px = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const c = idx[(y + y0) * S + x + x0];
+      if (c < 0) continue;
+      const rgb = NES_RGB[c], k = (y * w + x) * 4;
+      px[k] = rgb >> 16; px[k + 1] = rgb >> 8 & 255; px[k + 2] = rgb & 255; px[k + 3] = 255;
+    }
+    out.push({ w, h, px });
+  }
+  return out;
+}
+/* The places (from the ROM's warp table, map 1 is the overworld) and the monsters of each of the 8 by 8 zones. */
+function dwrMapInfo(rom){
+  const fixed=16+rom[4]*16384-0x4000, places=[], zones=[];
+  for(const [k,name] of MAP_PLACES){ const w=fixed+0x33c8+3*k; if(rom[w]===1) places.push({name,x:rom[w+1],y:rom[w+2]}); }
+  for(let i=0;i<64;i++){ const b=rom[fixed+0x3522+(i>>1)], z=(i&1)?b&15:b>>4;
+    zones.push({z,mons:[...new Set([...rom.subarray(fixed+0x354f+5*z,fixed+0x354f+5*z+5)])]}); }
+  return {places,zones};
+}
+function drawMapLabels(g,{places,zones},imgs){
+  const snap=document.createElement('canvas'); snap.width=snap.height=1920; snap.getContext('2d').drawImage(g.canvas,0,0);
+  const FONT='"DWR Mockup", monospace';
+  const T=16, Z=15*T, W=120*T, taken=[];
+  const hit=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
+  const lap=(a,b)=>hit(a,b)?(Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*(Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)):0;
+  const clamp=r=>({...r,x:Math.max(2,Math.min(W-r.w-2,r.x)),y:Math.max(2,Math.min(W-r.h-2,r.y))});
+  const cost=r=>taken.reduce((n,t)=>n+lap(r,t),0);
+  /* Zone boxes */
+  for(const [c,lw] of [['rgba(0,0,0,.6)',3],['#fff',1]]){ g.strokeStyle=c; g.lineWidth=lw;
+    for(let i=0;i<64;i++) g.strokeRect((i%8)*Z+1,Math.floor(i/8)*Z+1,Z-2,Z-2); }
+  /* Places: a dot and a name, placed first so the zone text can keep clear of them */
+  g.font='24px '+FONT; g.textBaseline='top'; g.lineJoin='round';
+  const labels=[];
+  for(const p of places){ const cx=p.x*T+T/2, cy=p.y*T+T/2; taken.push({x:cx-18,y:cy-18,w:36,h:36}); }
+  for(const p of places){
+    const cx=p.x*T+T/2, cy=p.y*T+T/2, w=g.measureText(p.name).width+8, h=32;
+    const cands=[{x:cx+20,y:cy-h/2},{x:cx-20-w,y:cy-h/2},{x:cx-w/2,y:cy-20-h},{x:cx-w/2,y:cy+20}].map(c=>clamp({...c,w,h}));
+    const r=cands.reduce((best,c)=>cost(c)<cost(best)?c:best,cands[0]);
+    taken.push(r); labels.push({p,r,cx,cy});
+  }
+  /* Zone monsters: a strip the width of the box, at the top or the bottom, whichever covers fewer places. Zone number centered above the pictures. */
+  g.font='16px '+FONT; g.textAlign='center';
+  const pic=imgs.map(im=>{ const c=document.createElement('canvas'); c.width=im.w||1; c.height=im.h||1; if(im.w) c.getContext('2d').putImageData(new ImageData(im.px,im.w,im.h),0,0); return c; });
+  zones.forEach((zn,i)=>{
+    const bx=(i%8)*Z, by=Math.floor(i/8)*Z, w=Z-8, list=zn.mons.filter(m=>pic[m]), gap=8;
+    const sum=list.reduce((n,m)=>n+imgs[m].w,0), sc=Math.min(3,(w-gap*(list.length+1))/sum), rowH=Math.max(0,...list.map(m=>imgs[m].h*sc));
+    const h=Math.round(24+rowH+8), cands=[by+4,by+Z-4-h].map(y=>({x:bx+4,y,w,h}));
+    const r=cands.reduce((best,c)=>cost(c)<cost(best)?c:best,cands[0]);
+    g.lineWidth=4; g.strokeStyle='#000'; g.strokeText('Zone '+zn.z,r.x+w/2,r.y+4); g.fillStyle='#fff'; g.fillText('Zone '+zn.z,r.x+w/2,r.y+4);
+    g.imageSmoothingEnabled=false; let x=r.x+(w-(sum*sc+gap*(list.length-1)))/2;
+    /* A white glow, drawn twice so it is strong enough to lift the sprite off busy ground */
+    g.shadowColor='#000'; g.shadowBlur=12;
+    for(const m of list){ const iw=imgs[m].w*sc, ih=imgs[m].h*sc; g.drawImage(pic[m],x,r.y+h-6-ih,iw,ih); g.drawImage(pic[m],x,r.y+h-6-ih,iw,ih); x+=iw+gap; }
+    g.shadowBlur=0; g.shadowColor='transparent';
+    taken.push(r);
+  });
+  g.textAlign='left';
+  g.font='24px '+FONT;
+  for(const {p,r,cx,cy} of labels){
+    /* The game's own tile for the place, at map size so it keeps its shape, framed in white */
+    g.drawImage(snap,p.x*T,p.y*T,T,T,p.x*T,p.y*T,T,T);
+    g.strokeStyle='#fff'; g.lineWidth=2; g.strokeRect(p.x*T-1,p.y*T-1,T+2,T+2);
+    g.lineWidth=5; g.strokeStyle='#000'; g.strokeText(p.name,r.x+4,r.y+3); g.fillStyle='#ffd800'; g.fillText(p.name,r.x+4,r.y+3);
+  }
+}
+async function downloadMap(rom,name){
+  try{ await document.fonts.load('24px "DWR Mockup"'); }catch(e){}
+  const c=document.createElement('canvas'); c.width=c.height=1920; const g=c.getContext('2d'); g.putImageData(dwrMapPixels(rom),0,0); drawMapLabels(g,dwrMapInfo(rom),dwrMonsterImages(rom));
+  c.toBlob(b=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name.replace(/\.nes$/i,'')+'.map.png'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); },'image/png');
+}
 /* Opens the Sound tab and boxes the slots whose song did not fit. The box clears when you change that slot. */
 function goToSound(keys){
   State.badSlots=new Set(keys);
@@ -1506,12 +1648,13 @@ function goToSound(keys){
   const first=document.querySelector('select.trackbad');
   if(first) first.scrollIntoView({block:'center'});
 }
-function showResult(name,lines){
+function showResult(name,lines,rom){
   const bad=lines.flatMap(l=>l.keys||[]);
   const close=el('button',{type:'button',class:'btn',text:'OK',onclick:()=>resultDlg.close()});
+  const map=el('button',{type:'button',class:'btn',text:'Download map',onclick:()=>downloadMap(rom,name)});
   const go=bad.length?el('button',{type:'button',class:'btn',text:'Go to Sound',onclick:()=>{ resultDlg.close(); goToSound(bad); }}):null;
   resultDlg.replaceChildren(el('h2',{id:'resulttitle',text:'ROM downloaded'}),el('p',{class:'resultname',text:name}),
-    ...lines.flatMap(l=>[el('p',{text:l.text}),...(l.items?[el('ul',{class:'resultlist'},l.items.map(t=>el('li',{text:t})))]:[])]),el('div',{class:'resultbtns'},close,...(go?[go]:[])));
+    ...lines.flatMap(l=>[el('p',{text:l.text}),...(l.items?[el('ul',{class:'resultlist'},l.items.map(t=>el('li',{text:t})))]:[])]),el('div',{class:'resultbtns'},close,map,...(go?[go]:[])));
   if(!resultDlg.open) resultDlg.showModal();
   close.focus();
 }
@@ -1567,7 +1710,7 @@ function goBlock(out){
         }
       }
       o.textContent=''; if(State.logSeed) State.logSeed();
-      showResult(out_name,lines);
+      showResult(out_name,lines,data);
     }catch(e){ o.textContent=e.message||'Something went wrong while randomizing.'; }
     b.disabled=false; }});
   /* Not kept between visits, so a racer never gets a spoiler checksum by accident. */
