@@ -1866,6 +1866,13 @@ const tabs=TABS.map(t=>({id:t.id,label:t.label,head:t.head,contents:()=>[documen
 const apCount=()=>{ const n=AP_REJECT.filter(id=>(State.v[id]|0)===1).length; const s=el('span',{class:'count',title:'Flags that are on and that Archipelago refuses'}); const p=()=>{ const k=AP_REJECT.filter(id=>(State.v[id]|0)===1).length; s.textContent=k+' refused'; }; State.on(p); p(); return s; };
 /* Patch notes. Put each new update first in CHANGELOG with a new id: the tab glows for anyone who has not opened that id yet. */
 const CHANGELOG=[
+  {id:'2026-11-28-polish',title:'Site polish',notes:[
+    'The page fits a desktop window up to 1400 px high. The left column scrolls inside it.',
+    'The Archipelago tab badge reads "N refused".',
+    'The status line no longer shows the free ROM space.',
+    'The seed history label reads "History (N)".',
+    'The Flags box is a little wider so every code fits.',
+    'Save YAML and Copy YAML say "Type a player name first." until a name is typed.']},
   {id:'2026-11-26',title:'AP support and a Zelda II map',notes:[
     'New flag: Bigger Radiant. Radiant starts at radius 5 in a cave instead of 3.',
     'New flag: No Sword in Charlock. Erdrick\'s Sword is never in a Charlock chest, like No Armor in Charlock. The 2 can be on together.',
