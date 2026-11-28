@@ -8,7 +8,7 @@ TIMERS_ADDR  EQU $d0
 ; *** VARIABLES ***
 .enum $00
     SCROLLX      .dsb 2
-    SCROLLY      EQU #0   ; Y scroll is always 0
+    SCROLLY      EQU 0    ; Y scroll is always 0
 .ende
 .enum TIMERS_ADDR
     TIMERS       .dsb TIMERS_COUNT*2

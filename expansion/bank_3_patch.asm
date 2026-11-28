@@ -1,15 +1,17 @@
 
 .org $c288
 
-.word exp_start_dwr_credits    ;  0
-.word exp_inc_counter          ;  2
-.word exp_inc_enemy_death_ctr  ;  4
-.word exp_count_win            ;  6
-.word exp_count_encounter      ;  8
-.word exp_inc_mon_counter      ; 10
-.word exp_count_spell_use      ; 12
-.word exp_load_last_bank       ; 14
-.word exp_sort_inventory       ; 16
+; Each entry is the routine's address minus 1: exec_expansion_sub pushes it and RTS adds the 1 back.
+
+.word exp_start_dwr_credits-1  ;  0
+.word exp_inc_counter-1        ;  2
+.word exp_inc_enemy_death_ctr-1 ;  4
+.word exp_count_win-1          ;  6
+.word exp_count_encounter-1    ;  8
+.word exp_inc_mon_counter-1    ; 10
+.word exp_count_spell_use-1    ; 12
+.word exp_load_last_bank-1     ; 14
+.word exp_sort_inventory-1     ; 16
 ; .word exp_torch_in_battle      ; 18
 
 start_dwr_credits:
@@ -20,72 +22,64 @@ inc_attack_ctr:
     brk
     hex 04 17
     lda #2
-    tay                     ; Y = 2, so Z is clear and the bne always branches
-    bne exec_expansion_sub  ; tail call, 2 bytes and 12 cycles less than jsr + rts
+    bne exec_counter_sub    ; tail call, 2 bytes and 12 cycles less than jsr + rts
 
 inc_crit_ctr:
     brk
     hex 04 17
     lda #4
-    ldy #2
-    bne exec_expansion_sub
+    bne exec_counter_sub
 
 inc_miss_ctr:
     brk
     hex 04 17
     lda #6
-    ldy #2
-    bne exec_expansion_sub
+    bne exec_counter_sub
 
 inc_dodge_ctr:
     brk
     hex 04 17
     lda #8
-    ldy #2
-    bne exec_expansion_sub
+    bne exec_counter_sub
 
 inc_bonk_ctr:
     brk
     hex 04 17
     lda #10
-    ldy #2
-    bne exec_expansion_sub
+    bne exec_counter_sub
 
 inc_death_ctr:
     brk
     hex 04 17
     lda #0
-    ldy #2
-    bne exec_expansion_sub
+    beq exec_counter_sub    ; A is 0, so beq here
 
 blocked_in_front:
     jsr do_dialog_lo  ; but was blocked in front
     hex f6
-    ldy #2
     lda #12
-    bne exec_expansion_sub
+    bne exec_counter_sub
 
 player_ambushed:
     jsr do_dialog_lo  ; attacked before ready
     hex e4
     lda #14
-    ldy #2
-;     bne exec_expansion_sub
 
+; The counter entries above set A to the counter and land here: Y = 2 picks exp_inc_counter.
+exec_counter_sub:
+    ldy #2
 exec_expansion_sub:
+    tax                 ; keep A in X: the bank switch keeps X, and no routine reads X on entry
+    lda $c289,y         ; push the routine's address - 1, so the rts below goes there
     pha
-;     lda #$4c
-;     sta $7f00
     lda $c288,y
-    sta $7f01
-    lda $c289,y
-    sta $7f02
+    pha
     lda $6004
     sta $7004
     lda #3
     jsr store_and_load_prg_bank
-    pla
-    jmp ($7f01)
+    txa
+    rts
 
 inc_enemy_death_ctr:
     brk

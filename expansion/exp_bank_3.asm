@@ -49,12 +49,10 @@ exp_count_encounter:
     asl
 exp_inc_mon_counter:
     tax
-    ldy $6670,x
-    iny
+    inc $6670,x
     bne +
     inc $6671,x
-+   tya
-    sta $6670,x
++
     rts
 
 exp_count_spell_use:
@@ -64,12 +62,10 @@ exp_count_spell_use:
     adc #$2c
 exp_inc_counter:
     tax
-    ldy $6630,x
-    iny
+    inc $6630,x
     bne +
     inc $6631,x
-+   tya
-    sta $6630,x
++
 exp_load_last_bank:
     lda $7004
     jmp store_and_load_prg_bank

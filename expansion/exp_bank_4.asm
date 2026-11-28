@@ -28,7 +28,7 @@
 .ende
 
 NMI_INIT_PPU       EQU %00010000
-NMI_SKIP_TILE      EQU #$f7
+NMI_SKIP_TILE      EQU $f7
 
 INSTR_PLAY_TIME    EQU $f6
 INSTR_MON_STAT     EQU $f7
@@ -82,7 +82,7 @@ credit_start:
 
     lda #0
     sta FRAMECOUNT
-    lda NMI_SKIP_TILE
+    lda #NMI_SKIP_TILE
     sta NEXT_TILE
     lda #$88        ; NMI back on now that everything is set up
     sta PPUCTRL
@@ -937,7 +937,8 @@ calculate_play_time:
     sta SECONDS
 
     ; the remainder is frames x 10 (range 0-600).
-    ; if it's > 255, subtract 1 to get in the range 0-599.
+    ; if it's 256 or more, subtract 1, so 600 becomes 599 and the centiseconds stay under 100.
+    ; values from 256 to 599 also drop by 1, which can show 1 centisecond less.
     lda REMAINDER+1
     beq +
     lda REMAINDER
@@ -1179,7 +1180,7 @@ nmi:
     lda NEXT_TILE      ; load the next tile
     ldx PPUATTR_LEN    ; if this is non-zero, we're doing PPU Attributes
     bne +
-    cmp NMI_SKIP_TILE  ; otherwise see if a tile is set
+    cmp #NMI_SKIP_TILE ; otherwise see if a tile is set
     beq ++
     ldx #1
 +   lda PPU_POSITION+1
@@ -1191,7 +1192,7 @@ nmi:
     dex
     bne -
     stx PPUATTR_LEN
-    lda NMI_SKIP_TILE
+    lda #NMI_SKIP_TILE
     sta NEXT_TILE
 ++
     lda #$20

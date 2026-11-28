@@ -1792,19 +1792,17 @@ static void permanent_torch(dw_rom *rom)
 /**
  * Bigger Radiant: the spell starts at radius 5 instead of 3 in a cave (vanilla adds 2 to the current radius).
  * The vanilla grow loop adds 2 each pass until the radius is 7, so 5 is set once, before the loop, by a stub
- * that takes the place of the JSR $A2A7 just before it. Setting it inside the loop kept it at 5 forever.
+ * that takes the place of the JSR $A7A2 just before it. Setting it inside the loop kept it at 5 forever.
  *
  * @param rom The rom struct
  */
 static void bigger_radiant(dw_rom *rom)
 {
-    const uint8_t stub[10] = {
-        0x48,               /* PHA                             */
-        0xa9, 0x05,         /* LDA #$05  ; radius 5            */
-        0x85, 0xd0,         /* STA $D0   ; the radius          */
-        0x68,               /* PLA       ; A is 0 again        */
-        0x20, 0xa2, 0xa7,   /* JSR $A2A7 ; the call it replaces */
-        0x60                /* RTS                             */
+    const uint8_t stub[9] = {
+        0xa9, 0x05,         /* LDA #$05  ; radius 5                       */
+        0x85, 0xd0,         /* STA $D0   ; the radius                     */
+        0xa9, 0x00,         /* LDA #$00  ; A as the LDA #$00 at $DA78 left it */
+        0x4c, 0xa2, 0xa7    /* JMP $A7A2 ; the call it replaces, as a tail call */
     };
     uint16_t at;
 
@@ -1815,7 +1813,7 @@ static void bigger_radiant(dw_rom *rom)
 
     at = find_free_space(rom->content, FIXED_FREE_START, sizeof stub);
     patch(rom, at, sizeof stub, stub);
-    vpatch(rom, 0xda7a, 3, 0x20, at & 0xff, (at >> 8) & 0xff); /* JSR stub, in place of JSR $A2A7 */
+    vpatch(rom, 0xda7a, 3, 0x20, at & 0xff, (at >> 8) & 0xff); /* JSR stub, in place of JSR $A7A2 */
 }
 
 /**
@@ -4694,41 +4692,36 @@ static void raft_piers(dw_rom *rom)
 static void free_charlock(dw_rom *rom)
 {
     const uint8_t x = 17, y = 24; /* just right of the Dragonlord at 16,24, where the walk in ends */
-    /* With Short Charlock the entrance already leads to the throne room, and walking off it still works. */
-    const uint8_t entry_map = SHORT_CHARLOCK(rom) ? CHARLOCK_THRONE_ROOM : CHARLOCK;
-    const size_t walk_size = SHORT_CHARLOCK(rom) ? 0 : 18;
+    /* Short Charlock is never on here: Free Charlock turns it off when the flags are read. */
     size_t i;
-    int found = -1, w = 0;
+    int found = -1, w;
 
     if (!FREE_CHARLOCK(rom))
         return;
     for (i = 0; i < 51; i++) {
-        if (rom->map.warps_from[i].map == OVERWORLD && rom->map.warps_to[i].map == entry_map)
+        if (rom->map.warps_from[i].map == OVERWORLD && rom->map.warps_to[i].map == CHARLOCK)
             found = (int)i;
     }
     if (found < 0) {
         printf("Charlock's entrance was not found, leaving Free Charlock out.\n");
         return;
     }
-    if (walk_size)
-        w = dwr_try_free_space(rom->content, FIXED_FREE_START, walk_size);
+    w = dwr_try_free_space(rom->content, FIXED_FREE_START, 18);
     if (w < 0) {
         printf("No room for Free Charlock.\n");
         dwr_no_room();
     }
     gameplay_patches |= 1;
     printf("Freeing Charlock...\n");
-    if (walk_size) {
-        /* Walking off a map looks for the warp leading to it, and the entrance no longer leads here.
-         * Replaces ldx #0 : lda $45 at the start of that search. */
-        vpatch(rom, (uint16_t)w, walk_size,
-            0xa2, 0x00, 0xa5, 0x45,                       /* the code this replaced */
-            0xc9, CHARLOCK, 0xd0, 0x07,                   /* not Charlock: the normal search */
-            0xa2, (uint8_t)(found * 3), 0xa9, 0x02,       /* leave by the entrance's warp */
-            0x4c, 0xe2, 0xd9,
-            0x4c, 0x2c, 0xb2);
-        vpatch(rom, 0x3228, 4, 0x4c, LO(w), HI(w), 0xea);
-    }
+    /* Walking off a map looks for the warp leading to it, and the entrance no longer leads here.
+     * Replaces ldx #0 : lda $45 at the start of that search. */
+    vpatch(rom, (uint16_t)w, 18,
+        0xa2, 0x00, 0xa5, 0x45,                       /* the code this replaced */
+        0xc9, CHARLOCK, 0xd0, 0x07,                   /* not Charlock: the normal search */
+        0xa2, (uint8_t)(found * 3), 0xa9, 0x02,       /* leave by the entrance's warp */
+        0x4c, 0xe2, 0xd9,
+        0x4c, 0x2c, 0xb2);
+    vpatch(rom, 0x3228, 4, 0x4c, LO(w), HI(w), 0xea);
     /* Arrive facing him. The game looks up the facing for each entrance by its warp number. */
     vpatch(rom, 0x9914 - 0x8000 + (uint16_t)found, 1, DIR_LEFT);
     rom->map.warps_to[found].map = CHARLOCK_THRONE_ROOM;

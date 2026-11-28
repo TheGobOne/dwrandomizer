@@ -20,6 +20,9 @@ CREDITS_LABELS = (
     ('CREDITS_CODE_END', 'credits_code_end'),
     # End of the bank 3 patch: the unused flag-only routines are cleared up to here (dwr.c).
     ('BANK_3_PATCH_END', 'bank_3_patch_end'),
+    # Where new fixed-bank code may go: from the first flag-only routine of the bank 3 patch. Routines whose flag
+    # is off are cleared to $FF (free_unused_patch_routines in dwr.c), so their bytes are reused.
+    ('FIXED_FREE_START', 'torch_in_battle'),
 )
 
 # apply_stuff_to_rom (dwr.c) clears $C288-$C528 for the bank 3 patch and the new code placed after it
