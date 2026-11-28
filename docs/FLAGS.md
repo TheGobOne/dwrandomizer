@@ -13,7 +13,7 @@ The first part covers what this remix added. The second part is inherited from j
 
 #### Run Bank ####
 
-Each win earns points toward a guaranteed escape, and the `BANK` battle command spends one. It can't be used on the Dragonlord. A dot after a one digit bank means a third of the way to the next run, and two dots mean two thirds.
+Each win earns points toward a guaranteed escape, and the `BANK` battle command spends one. It can't be used on the Dragonlord. A dot after a 1 digit bank means a third of the way to the next run, and 2 dots mean 2 thirds. For example, `BANK 2..` means 2 escapes and 2 thirds of the next.
 
 Recommended: use the `Vanilla` Run Mechanics setting with Run Bank. The banked escapes are the only thing that changes how a run works, so the bank stays predictable.
 
@@ -95,14 +95,14 @@ Erdrick's Sword is never in a chest in Charlock Castle. It works like No Armor i
 
 #### Bigger Radiant ####
 
-Radiant starts at a circle of radius 5 in a cave, where the original starts at radius 3. It stays at 5 for the spell, as tested in Mesen. With Permanent Torch on, a cave already starts at radius 3, so the original Radiant also gives 5 on the first cast and this flag changes nothing there. It is the third bit of the 27th flag byte, so a code with it on is 44 characters.
+Radiant lights the full radius 7 circle for 160 steps before it starts to shrink, where the original lasts 80. After that it shrinks by 2 every 60 steps, as in the original. The spell also starts growing from radius 5 in a cave instead of 3, which only shortens the grow animation. It is the third bit of the 27th flag byte, so a code with it on is 44 characters.
 #### Zelda II Map ####
 
 Beta: the site marks the 3 Zelda II flags BETA, and the maps they make may change before the next release.
 
 The overworld is the Zelda II overworld map. Tantegel stands at the north palace, and the Dragon Warrior towns and caves stand on Zelda II towns and caves. It cannot go with Random Map: with Random Map on, it is turned off, and on the site it is greyed out. It uses the 27th flag byte, so a code with it on is 44 characters. Command line: `--z2-map on`.
 
-Zelda II Shuffle moves the places. Lite swaps towns with towns, caves with caves and Tantegel among the palaces. Deep puts any place in any spot, including the stairs inside Tantegel and Garinham. With either one, the bridge between the 2 continents is cut when the swamp cave joins them and the game can still be finished. Spots with no place turn into mountain. Command line: `--z2-map lite` or `--z2-map deep`.
+Zelda II Shuffle moves the places. Lite swaps towns with towns, caves with caves and Tantegel among the palaces. Deep puts any place in any spot, including the stairs inside Tantegel and Garinham. With either one, the bridge between the 2 continents is cut when the swamp cave joins them and the game can still be finished. Spots with no place turn into mountain. A shuffle has no Golem, so Flute Is For: Golem does nothing, and no town is placed near Tantegel on purpose. Command line: `--z2-map lite` or `--z2-map deep`.
 
 Lock Tantegel keeps Tantegel at the north palace while the rest shuffle. It works with Lite or Deep shuffle. Command line: `--lock-tantegel on`.
 

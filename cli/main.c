@@ -121,12 +121,15 @@ static void print_race_card(const char *flags, uint64_t seed, uint64_t crc)
     raw[17] &= 0x7f;    /* Red Flashes */
     raw[22] &= 0xfe;    /* Winter Theme */
     raw[26] &= 0xbf;    /* Disable Cursor Blink */
-    raw[27] = 0;
+    raw[27] &= FLAGS_27_USED;
     length = FLAG_CODE_LENGTH(raw);
-    base32_encode(raw, 27, (uint8_t *)code);
+    base32_encode(raw, 28, (uint8_t *)code);
     code[length] = '\0';
     printf("\nDWR - %s\n", VERSION);
     printf("Flags: %s\n", code);
+    if (raw[26] & 0x10)   /* Zelda II Map, Shuffle (0x0c) and Lock Tantegel (0x02) are BETA, as on the site */
+        printf("BETA: Zelda II Map%s%s (the map may change in a later version)\n",
+                (raw[26] & 0x0c) ? ", Zelda II Shuffle" : "", (raw[26] & 0x02) ? ", Lock Tantegel" : "");
     printf("Seed: %"PRIu64"\n", seed);
     if (dwr_title_checksum_left_out())
         printf("Checksum: %016"PRIX64" (this ROM had no room to show it on the title screen)\n", crc);
@@ -450,9 +453,9 @@ int main(int argc, char **argv)
         }
         /* Byte 25 (the biome number) and byte 26 only go in the code when set, so old codes stay 40
          * characters. The top 2 bits of byte 26 fit in the 42nd character; the others need 44. */
-        raw[27] = 0;
+        raw[27] &= FLAGS_27_USED;
         length = FLAG_CODE_LENGTH(raw);
-        base32_encode(raw, 27, (uint8_t *)encoded);   /* then cut to the length */
+        base32_encode(raw, 28, (uint8_t *)encoded);   /* then cut to the length */
         encoded[length] = '\0';
         flags = encoded;
         if (odd_flags)

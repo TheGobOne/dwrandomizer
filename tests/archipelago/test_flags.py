@@ -56,8 +56,10 @@ class RandomOff(unittest.TestCase):
         self.assertEqual(flags.random_off(GOB_STANDARD), (GOB_STANDARD, []))
 
     def test_random_flags_are_turned_off(self):
-        for name, byte, mask, *_ in flags.UNSUPPORTED:
-            maybe = mask & 0xAA
+        for name, byte, mask, on, _ in flags.UNSUPPORTED:
+            maybe = mask & ~on
+            if not maybe:   # a 1-bit flag (Zelda II Map) has no Random
+                continue
             code = with_bits(GOB_STANDARD, byte, mask, maybe)
             out, names = flags.random_off(code)
             self.assertEqual(names, [name])

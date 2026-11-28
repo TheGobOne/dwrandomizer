@@ -7,7 +7,15 @@ This is a hobby remix of [juef17's fork](https://github.com/juef17/dwrandomizer)
 ## New flags
 
 - No Sword in Charlock: Erdrick's Sword is never in a Charlock chest, like No Armor in Charlock. The 2 can be on together.
-- Bigger Radiant: Radiant starts at radius 5 in a cave instead of 3. With Permanent Torch on, a cave already starts at radius 3, so the original Radiant also reaches 5 on the 1st cast.
+- Bigger Radiant: Radiant's full radius 7 light lasts 160 steps before it shrinks, twice the original 80. It also starts growing from radius 5 in a cave instead of 3.
+- Fixed: casting Bigger Radiant no longer hangs the game (thanks Vriaeliss).
+- The end stats show Steps with 5 digits.
+- Fixed: No Sword in Charlock and Bigger Radiant were dropped from codes the generator rewrites (command line options, repaired codes, Archipelago patches, the race card).
+- Fixed: turning Free Charlock off on the site gives No Armor and No Sword in Charlock back the values they had before.
+- Steps stop at 65535. The other end stats stop at 9999, the most their 4 digits can show.
+- Fixed: Costs XP divided enemy XP of 1024 and up wrongly (no current monster gives that much).
+- The site's Copy text, the race card and the command line log name the BETA flags that are on.
+- Site: a Make it fit button when the flags do not fit. It turns off the 1 flag with the least code that makes the ROM fit and says which.
 - Free Charlock now turns No Armor in Charlock and No Sword in Charlock on and locks them.
 - Flag codes with either new flag are 44 characters. 40 and 42 character codes still work.
 

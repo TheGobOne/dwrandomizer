@@ -564,8 +564,8 @@ const TABS = [
    ["mapsize","Random Map Size","Size of a generated overworld. Needs Random Map.","s",["Normal","Small","Very Small","Random"]],
    ["biome","Biome","The shape of a generated overworld. Needs Random Map.","s",["Continent (Original)","Caldera","Wasteland","Riverlands","Lake","Earth","Westeros","Random"]],
    ["z2map","Zelda II Map","The overworld is the Zelda II map. The Dragon Warrior towns and caves stand where its towns, caves and palaces are. Cannot go with Random Map.","c"],
-   ["z2shuffle","Zelda II Shuffle","Moves the places on the Zelda II map. Lite: towns swap with towns and caves with caves, and Tantegel moves among the palaces. Deep: any place can go in any spot. Every seed can still be finished, but a BETA seed may not repeat in a later version. Needs Zelda II Map.","s",["Off","Lite","Deep"]],
-   ["locktantegel","Lock Tantegel","Tantegel stays at its Zelda II spot while the other places move. Needs Zelda II Shuffle (Lite or Deep).","c"],
+   ["z2shuffle","Zelda II Shuffle","Moves the places on the Zelda II map. Lite: towns swap with towns and caves with caves, and Tantegel moves among the palaces. Deep: any place can go in any spot. Every seed can still be finished, but a BETA seed may not repeat in a later version. A shuffle has no Golem, so Flute Is For: Golem does nothing, and no town is placed near Tantegel on purpose. Needs Zelda II Map.","s",["Off","Lite","Deep"]],
+   ["locktantegel","Lock Tantegel","Tantegel stays at the north palace while the other places move. Needs Zelda II Shuffle (Lite or Deep).","c"],
    ["safestart","Safe Start","A swamp within 3 tiles of Tantegel becomes grass, so your first steps are safe. On the original land that almost never happens, so this matters most with Random Map.","c"],
    ["swamp","Big Swamp","Approximately 60% of the overworld will be poisonous swamp. Off while Zelda II Map is on.","t"],
    ["masked","Masked Overworld Locations","Is it a cave, or is it a town? Enter to find out!","t"],
@@ -577,7 +577,7 @@ const TABS = [
    ["permtorch","Permanent Torch","At least a 3x3 area will always be lit in dungeons.","t"],
    ["permrepel","Permanent Repel","Repel will always be active.","t"],
    ["repeldun","Repel in Dungeons","Repel also works in dungeons.","t"],
-   ["returntown","Return to Town","Wings and Return send you to the last place you saved or used an inn at. You land beside it, on grass, desert, hills or trees if one of the four tiles around it is such a tile (south first). Otherwise you land on a swamp or bridge tile, and a swamp hurts on your next step.","t"],
+   ["returntown","Return to Town","Wings and Return send you to the last place you saved or used an inn at. You land beside it, on grass, desert, hills or trees if one of the 4 tiles around it is such a tile (south first). Otherwise you land on a swamp or bridge tile, and a swamp hurts on your next step.","t"],
    ["encounters","Encounter Rate","Default keeps the original random rolls. Low, Medium and High use a danger meter: steps add points by terrain until a hidden target starts a fight.","s",["Default","Low","Medium","High"]],
    ["winter","Winter Theme","Sometimes, saving Alefgard cannot wait until summer.","c"]
   ]
@@ -614,7 +614,7 @@ const TABS = [
    {"title":"Fairy Flute","note":"","ids":["warp","discardflute","flutefor","flutefast"]}
   ],
   "items":[
-   ["build","Build Options","Original: your name picks the stats that grow best. Each one loses 10%, then gets 3 added. Example: 10 becomes 9, then 12.\nFree Selection: you choose the build, and name length does not matter.\nFree Selection Plus: Free Selection with two more builds.\nFree Selection Unified: one build with the best of all of them and no Str/MP penalties.","s",["Original","Free Selection","Free Selection Plus","Free Selection Unified","Random"]],
+   ["build","Build Options","Original: your name picks the stats that grow best. Each one loses 10%, then gets 3 added. Example: 10 becomes 9, then 12.\nFree Selection: you choose the build, and name length does not matter.\nFree Selection Plus: Free Selection with 2 more builds.\nFree Selection Unified: one build with the best of all of them and no Str/MP penalties.","s",["Original","Free Selection","Free Selection Plus","Free Selection Unified","Random"]],
    ["growth","Random Growth","Stat growth at each level will be randomized.","t"],
    ["xp","Random XP Requirements","Experience requirements for each level will be randomized.","t"],
    ["levelspeed","Leveling Speed","How fast the hero levels.","s",["Normal","Fast","Very Fast"]],
@@ -628,11 +628,11 @@ const TABS = [
    ["nohurtmore","No Hurtmore","You will never learn Hurtmore. Monsters can still have it. Needs Random Spell Learning.","t"],
    ["onlyhealmore","Only Healmore","Never learn any spell other than this. Needs Random Spell Learning.","t"],
    ["l1radiant","Level 1 Radiant","Needs Random Spell Learning. The hero always knows Radiant.","c"],
-   ["bigradiant","Bigger Radiant","Radiant starts at radius 5 in a cave instead of 3. It then grows and shrinks as before.","c"],
+   ["bigradiant","Bigger Radiant","Radiant's full radius 7 light lasts 160 steps before it shrinks, twice the original 80. It also starts growing from radius 5 in a cave instead of 3.","c"],
    ["l1repel","Level 1 Repel","Needs Random Spell Learning. The hero always knows Repel.","c"],
    ["spellcost","Random Spell Costs","All spells have a random MP cost between 1 and 8.","t"],
    ["discardflute","Discard Flute","Lets you drop the flute when you find a new item with a full inventory, or sell it to a shop for 1 G.","t"],
-   ["warp","Warp Whistle","The Fairy Flute works as a warp whistle outside of battle, cycling between places you saved or used an inn at. Hauksness is a seventh stop once you walk into it, after the six towns. The flute goes to the next visited stop in order. You land the same way as with Return to Town.","t"],
+   ["warp","Warp Whistle","The Fairy Flute works as a warp whistle outside of battle, cycling between places you saved or used an inn at. Hauksness is a 7th stop once you walk into it, after the 6 towns. The flute goes to the next visited stop in order. You land the same way as with Return to Town.","t"],
    ["flutefor","Flute Is For","Which enemies the Fairy Flute works on.","s",["Golem","All but DL2","All","Random (any of the above)"]],
    ["flutefast","Fast Flute","The Fairy Flute plays only the climb up the scale from its song (about 0.8 seconds), with or without Speed Hacks. With Randomize Flute Music, the random song is sped up note by note.","c"]
   ]
@@ -667,7 +667,7 @@ const TABS = [
    ["runmech","Run Mechanics","How escaping from battle is decided.","s",["Vanilla","Safer Vanilla - 100% on 4th run","DW2 - Always flat 2/3 chance","DW4 - 50% first 2, 75% 3rd, 100% 4th","Costs XP","Random"]],
    ["altrun","Alternate Running Algorithm","The run-blocking multiplier will depend on where you are. Random Monster Stats turns it on by itself.","t"],
    ["returnesc","Return Escapes","Return can be used in battle for a guaranteed escape.","t"],
-   ["bank","Run Bank","Kills earn banked escapes, faster for tougher monsters. Spend one with the BANK battle command. The number beside BANK is how many escapes you have. A dot after it means a third of the way to the next escape, and two dots mean two thirds. Not usable on the Dragonlord. Recommended with Run Mechanics set to Vanilla.","t","bank"],
+   ["bank","Run Bank","Kills earn banked escapes, faster for tougher monsters. Spend one with the BANK battle command. The number beside BANK is how many escapes you have. A dot after it means a third of the way to the next escape, and 2 dots mean 2 thirds. For example, BANK 2.. means 2 escapes and 2 thirds of the next. Not usable on the Dragonlord. Recommended with Run Mechanics set to Vanilla.","t","bank"],
    ["quickspell","Quick Spell","Adds a battle command that casts your last spell again. Until a spell is cast, the command reads -----.","c"],
    ["quickswap","Swap Quick Spell","Puts SPELL in the top right slot and the quick spell command under it. Needs Quick Spell.","c"],
    ["torches","Torches in Battle","Torches and Fairy Water can be thrown at monsters.","t"]
@@ -698,7 +698,7 @@ const TABS = [
   "items":[
    ["opencharlock","Open Charlock","No need to create a bridge to enter Charlock Castle.","t"],
    ["shortcharlock","Short Charlock","Charlock Dungeon will be much shorter.","t"],
-   ["freecharlock","Free Charlock","Entering Charlock puts you beside the Dragonlord. Talk to him when you are ready to fight. Erdrick's Sword and Armor are never in a Charlock chest. Turns off Short Charlock, Easy Charlock, No Armor in Charlock, Three's Company, Cursed Princess, Radish Finish and Disguised Dragonlord.","c"],
+   ["freecharlock","Free Charlock","Entering Charlock puts you beside the Dragonlord. Talk to him when you are ready to fight. Erdrick's Sword and Armor are never in a Charlock chest. Turns on No Armor and No Sword in Charlock. Turns off Short Charlock, Easy Charlock, Three's Company, Cursed Princess, Radish Finish and Disguised Dragonlord.","c"],
    ["autoreturn","Auto Return","When the Dragonlord's second form falls, Return is cast for you, and you arrive in front of Tantegel, or at your Return to Town point.","c"],
    ["disguised","Disguised Dragonlord","The Dragonlord roams Alefgard as a random NPC. The original location hints at where he is.","t"],
    ["cursed","Cursed Princess","Get Gwaelin to take a Cursed Belt when you return her to win.","t"],
@@ -996,7 +996,7 @@ const BANK_ROOM=8627, MAX_MUSIC_SONGS=24;
    (pick_room in custom_music.c). */
 /* Bank 6 and bank 4's top piece stop below the reset stub at $BFD8 (40 bytes less), and bank 3 below the
    vectors at $BFFA (6 less). */
-const BANK5_ROOM=8621, BANK4_LOW=435, BANK4_HIGH=3064, ROOMS=[BANK_ROOM-40,BANK_ROOM-6,BANK5_ROOM,BANK4_LOW,BANK4_HIGH];
+const BANK5_ROOM=8621, BANK4_LOW=435, BANK4_HIGH=3056, ROOMS=[BANK_ROOM-40,BANK_ROOM-6,BANK5_ROOM,BANK4_LOW,BANK4_HIGH];
 /* The order custom_music_apply places songs in, which decides what fits. */
 const PLACE_ORDER=['StatScroll','Overworld','Encounter','Charlock','Cave','Town','Tantegel','Dragonlord','Title','OriginalCredits','CharlockFinalFloor','Hauksness'];
 /* Who gets first claim on the space when slots are on Random. */
@@ -1218,6 +1218,8 @@ function legendFor(items){ const tri=items.some(it=>it[3]===T), remix=items.some
   return '[ ] off  [x] on'+(tri?'  [?] random':'')+'  Click, or press Enter, to '+(tri?'cycle':'switch')+'.'+(remix?'  REMIX marks flags added in this version.':'')+(pers?'  PERSONAL options are yours only: not in the shared code.':''); }
 /* Flags still being tested: a BETA tag, and the build may change before the next release. */
 const BETA_IDS=['z2map','z2shuffle','locktantegel'];
+/* The Copy text's BETA line: the BETA flags that are on, or nothing. */
+const betaLine=()=>{ const on=BETA_IDS.filter(id=>State.v[id]|0).map(id=>State.find(id)[1]); return on.length?'BETA: '+on.join(', ')+' (the map may change in a later version)\n':''; };
 const REMIX_IDS=['nosword','bigradiant','autostairs','flutefast','discardflute','responsive','autoreturn','bank','biome','encounters','freecharlock','keyherb','noshake','pack','quickspell','quickswap','safestart','nocursorblink','fasthills','z2map','z2shuffle','locktantegel'];
 REMIX_IDS.forEach(id=>{ if(!State.find(id)) console.warn('REMIX_IDS names an option that does not exist: '+id); });
 /* An option with no place in the flag bytes would be dropped from every code without a word. Encounters and Swap Quick Spell are written by hand in flags(). */
@@ -1233,9 +1235,12 @@ State.on(i=>{ const v=State.v; if(i==='*') Object.keys(HELD).forEach(o=>delete H
     else if(o in HELD&&b.includes(i)&&!b.some(x=>v[x]|0)){ v[o]=HELD[o]; delete HELD[o]; State.emit(o); } }); });
 /* Choosing an option by hand drops any held value for it. */
 State.on(i=>{ if(i in HELD&&State.v[i]) delete HELD[i]; });
-/* forcedOnBy: while a forcer is on, the option is on. */
-State.on(i=>{ const v=State.v;
-  Object.keys(DEPENDS).forEach(o=>{ const f=DEPENDS[o].forcedOnBy; if(f&&(v[o]|0)!==1&&f.some(x=>(i===x||i==='*')&&(v[x]|0))){ v[o]=1; State.emit(o); } }); });
+/* forcedOnBy: while a forcer is on, the option is on. Turning the forcer off by hand gives back the value from before. */
+const FORCED={};
+State.on(i=>{ const v=State.v; if(i==='*') Object.keys(FORCED).forEach(o=>delete FORCED[o]);
+  Object.keys(DEPENDS).forEach(o=>{ const f=DEPENDS[o].forcedOnBy; if(!f) return;
+    if((v[o]|0)!==1&&f.some(x=>(i===x||i==='*')&&(v[x]|0))){ if(i!=='*') FORCED[o]=v[o]|0; v[o]=1; State.emit(o); }
+    else if(o in FORCED&&f.includes(i)&&!f.some(x=>v[x]|0)){ v[o]=FORCED[o]; delete FORCED[o]; State.emit(o); } }); });
 
 function control(it, opts){
   opts=opts||{}; const [id,name,desc,kind,extra]=it; const uid='c'+(++UID);
@@ -1353,7 +1358,7 @@ function flagsBlock(){
   const sum=el('input',{id:'checksum',type:'text',readonly:true,'aria-label':'Checksum',title:'The start menu of the game shows the first 6 digits, after CRC:.',placeholder:'None yet'});
   /* The copy and the link carry the gameplay flags only. Personal options are the reader's own and do not change the checksum. */
   /* The note has its own line, so the Flags line can be pasted back into the Flags box as it is. */
-  const cp=el('button',{type:'button',class:'btn',text:'Copy',title:'Copies the link, the flags, the seed and the checksum (once there is one). Your personal options are not in it.',onclick:()=>{ const ver=dwrVersion(), text='DWR - TheGobOne Remix'+(ver?' v'+ver:'')+'\nFlags: '+State.flags(true)+'\nSeed: '+State.seed+'\n'+(sum.value?'Checksum: '+sum.value+' (the start menu shows CRC: '+sum.value.slice(0,6)+')\n':'')+'Your personal options are not in these flags.\n'+location.href.split('#')[0]+'#f='+State.flags(true)+'&s='+State.seed+(ver?'&v='+ver:'');
+  const cp=el('button',{type:'button',class:'btn',text:'Copy',title:'Copies the link, the flags, the seed and the checksum (once there is one). Your personal options are not in it.',onclick:()=>{ const ver=dwrVersion(), text='DWR - TheGobOne Remix'+(ver?' v'+ver:'')+'\nFlags: '+State.flags(true)+'\nSeed: '+State.seed+'\n'+(sum.value?'Checksum: '+sum.value+' (the start menu shows CRC: '+sum.value.slice(0,6)+')\n':'')+betaLine()+'Your personal options are not in these flags.\n'+location.href.split('#')[0]+'#f='+State.flags(true)+'&s='+State.seed+(ver?'&v='+ver:'');
     copyOut(text,cp,'Copy','Copied!'); }});
   /* A checksum only belongs to the flags and seed it was made from. */
   State.showChecksum=v=>{ sum.value=v; };
@@ -1456,6 +1461,15 @@ function personalAloneFixes(){
 function spaceMessage(){ if(personalAloneFixes()) return 'Not enough ROM space with your personal options on. Turn some of them off (the ones marked PERSONAL) and it will fit.'; const on=SPACE_FLAGS.filter(id=>State.v[id]).map(id=>State.find(id)[1]);
   if(State.pack) on.splice(1,0,'Custom Music Pack');
   return 'Not enough ROM space for these flags. '+(on.length?'Try turning off one of: '+on.slice(0,5).join(', ')+'.':'Try turning some flags off.'); }
+/* "Make it fit": tries each flag in SPACE_FLAGS that is on, smallest first, and turns off the 1st whose removal
+   lets the build fit. Returns its id, or null when no single flag is enough (nothing is changed then). */
+function fitBySpace(){
+  for(const id of SPACE_FLAGS.filter(id=>State.v[id]|0).reverse()){
+    const old=State.v[id]; State.v[id]=0; let ok=false;
+    try{ ok=!!buildOnce(false).data; }catch(e){ ok=false; }
+    if(ok){ State.emit(id); return id; }
+    State.v[id]=old; }
+  return null; }
 /* One full build in the browser. The button downloads it, and the space check only measures it. */
 function buildOnce(spoiler,gameplayOnly){
   /* The build writes a file named for the full flags. The download is named for the game flags (see the end of this function). */
@@ -1690,7 +1704,7 @@ function goBlock(out){
       { const drop=log.find(t=>t.startsWith('Out of room, so these personal options are left out'));
         if(drop) lines.push({text:'Out of room, so these personal options are left out of this ROM: '+drop.slice(drop.indexOf(': ')+2).replace(/\.\s*$/,'')+'.'}); }
       if(log.some(t=>t.includes('No room for the music wait loop'))) lines.push({text:'This ROM is short on space, so the custom music may slow down a little when the game is busy.'});
-      if(last.some(t=>t.includes('No room for the Hauksness whistle stop'))) lines.push({text:'The Hauksness Warp Whistle stop did not fit in this ROM, so the whistle has the six towns only.'});
+      if(last.some(t=>t.includes('No room for the Hauksness whistle stop'))) lines.push({text:'The Hauksness Warp Whistle stop did not fit in this ROM, so the whistle has the 6 towns only.'});
       if(picks.count&&((State.v.nomusic|0)||log.some(t=>t.includes('Disable Music is on')))){
         /* Nothing failed to fit: the pack was never put in the ROM. */
         lines.push({text:'Disable Music is on, so the music pack was left out of the ROM.'});
@@ -1712,7 +1726,11 @@ function goBlock(out){
       }
       o.textContent=''; if(State.logSeed) State.logSeed();
       showResult(out_name,lines,data);
-    }catch(e){ o.textContent=e.message||'Something went wrong while randomizing.'; }
+    }catch(e){ o.textContent=e.message||'Something went wrong while randomizing.';
+      if(/^Not enough ROM space for these flags/.test(o.textContent)&&SPACE_FLAGS.some(id=>State.v[id]|0)){
+        const fit=el('button',{type:'button',class:'mini',text:'Make it fit',title:'Turns off the 1 flag from this list with the least code that makes the ROM fit, and says which.',onclick:()=>{
+          fit.disabled=true; const id=fitBySpace(); o.textContent=id?'Turned off '+State.find(id)[1]+' to make room. Press Randomize again.':'No single flag makes it fit. Turn off 2 or more of them.'; }});
+        o.append(' ',fit); } }
     b.disabled=false; }});
   /* Not kept between visits, so a racer never gets a spoiler checksum by accident. */
   const sp=el('button',{type:'button',class:'tog',role:'checkbox',id:'spoilerlog','aria-labelledby':'spoilerlogn','aria-describedby':'spoilerlogd'});
@@ -2010,6 +2028,16 @@ const tabs=TABS.map(t=>({id:t.id,label:t.label,head:t.head,contents:()=>[documen
 const apCount=()=>{ const n=AP_REJECT.filter(id=>(State.v[id]|0)===1).length; const s=el('span',{class:'count',title:'Flags that are on and that Archipelago refuses'}); const p=()=>{ const k=AP_REJECT.filter(id=>(State.v[id]|0)===1).length; s.textContent=k+' refused'; }; State.on(p); p(); return s; };
 /* Patch notes. Put each new update first in CHANGELOG with a new id: the tab glows for anyone who has not opened that id yet. */
 const CHANGELOG=[
+  {id:'2026-11-28-fixes',title:'Fixes and small features',notes:[
+    'Bigger Radiant: the full radius 7 light lasts 160 steps before it shrinks, twice the original 80.',
+    'Fixed: casting Bigger Radiant no longer hangs the game (thanks Vriaeliss). The end stats show Steps with 5 digits.',
+    'Fixed: No Sword in Charlock and Bigger Radiant were dropped from codes the generator rewrites (command line options, repaired codes, Archipelago patches, the race card).',
+    'Fixed: turning Free Charlock off gives No Armor and No Sword in Charlock back the values they had before.',
+    'Steps stop at 65535. The other end stats stop at 9999, the most their 4 digits can show.',
+    'Fixed: the Costs XP run mechanic halved enemy XP of 1024 and up wrongly. No current monster gives that much.',
+    'The Copy text and the command line race card name the BETA flags that are on.',
+    'New: a "Make it fit" button when the flags do not fit. It turns off the 1 flag with the least code that makes the ROM fit and says which.',
+    'Help text: Free Charlock says it turns No Armor and No Sword in Charlock on, Zelda II Shuffle says a shuffle has no Golem, and Run Bank has an example.']},
   {id:'2026-11-28-polish',title:'Site polish',notes:[
     'The page fits a desktop window up to 1400 px high. The left column scrolls inside it.',
     'The Archipelago tab badge reads "N refused".',

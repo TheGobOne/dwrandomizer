@@ -1,7 +1,15 @@
 # AP support and a Zelda II map #
 
 * New flag: No Sword in Charlock. Erdrick's Sword is never in a Charlock chest, like No Armor in Charlock. Free Charlock turns both on.
-* New flag: Bigger Radiant. Radiant starts at radius 5 in a cave instead of 3.
+* New flag: Bigger Radiant. Radiant's full radius 7 light lasts 160 steps before it shrinks, twice the original 80. It also starts growing from radius 5 in a cave instead of 3.
+* Fixed: Bigger Radiant no longer hangs the game when cast (thanks Vriaeliss).
+* The end stats show Steps with 5 digits.
+* Fixed: No Sword in Charlock and Bigger Radiant were dropped from codes the generator rewrites (command line options, repaired codes, Archipelago patches, the race card).
+* Fixed: turning Free Charlock off on the site gives No Armor and No Sword in Charlock back the values they had before.
+* Steps stop at 65535. The other end stats stop at 9999, the most their 4 digits can show.
+* Fixed: Costs XP divided enemy XP of 1024 and up wrongly (no current monster gives that much).
+* The site's Copy text, the race card and the command line log name the BETA flags that are on.
+* Site: a Make it fit button when the flags do not fit. It turns off the 1 flag with the least code that makes the ROM fit and says which.
 * Flag codes with either one are 44 characters (they are in the 27th flag byte).
 * New flag (beta): Zelda II Map. The overworld is the Zelda II map, with the Dragon Warrior places on its towns, caves and palaces. Cannot go with Random Map. CLI: --z2-map on
 * New flag (beta): Zelda II Shuffle. Lite swaps towns with towns and caves with caves; Deep mixes every place. CLI: --z2-map lite or --z2-map deep

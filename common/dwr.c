@@ -246,6 +246,9 @@ static void update_flags(dw_rom *rom)
         rom->flags[26] &= (uint8_t)~0x1e;
         printf("Z2 Map cannot go with Random Map, so it is ignored.\n");
     }
+    if (Z2_MAP(rom))
+        printf("BETA flags on: Zelda II Map%s%s. A later version may give a different map for this seed.\n",
+                Z2_SHUFFLE(rom) ? ", Zelda II Shuffle" : "", LOCK_TANTEGEL(rom) ? ", Lock Tantegel" : "");
     if (QUICK_SPELL_SWAP(rom) && !QUICK_SPELL(rom)) {
         rom->flags[26] &= 0x7f;
         printf("Swap Quick Spell needs Quick Spell, so it is ignored.\n");
@@ -515,13 +518,15 @@ void dwx_run_mechanics(dw_rom *rom)
     }
     else if(DWX_RUN_MECHANICS(rom) == 4) // Costs XP.
     {
-        costs_xp_newcode = find_free_space(rom->content, FIXED_FREE_START, 17);
-        vpatch(rom, costs_xp_newcode, 17,
+        /* 3 full 16-bit shifts, so XP of 1024 and up keeps its high byte. A loop would be 7 bytes shorter
+         * but needs X, which this code has not been checked to leave alone. */
+        costs_xp_newcode = find_free_space(rom->content, FIXED_FREE_START, 19);
+        vpatch(rom, costs_xp_newcode, 19,
             0x4e, xp_enemy_hi & 0xff, (xp_enemy_hi >> 8) & 0xff,   // LSR xp_enemy_hi
             0x6e, xp_enemy_lo & 0xff, (xp_enemy_lo >> 8) & 0xff,   // ROR xp_enemy_lo
             0x4e, xp_enemy_hi & 0xff, (xp_enemy_hi >> 8) & 0xff,   // LSR xp_enemy_hi
             0x6e, xp_enemy_lo & 0xff, (xp_enemy_lo >> 8) & 0xff,   // ROR xp_enemy_lo
-            0x18,	  			// CLC : the rest of xp_enemy_hi were zeroes anyway, let's just make sure the following ROR is okay
+            0x4e, xp_enemy_hi & 0xff, (xp_enemy_hi >> 8) & 0xff,   // LSR xp_enemy_hi
             0x6e, xp_enemy_lo & 0xff, (xp_enemy_lo >> 8) & 0xff,   // ROR xp_enemy_lo
             0x60                // RTS
         );
@@ -1790,7 +1795,8 @@ static void permanent_torch(dw_rom *rom)
 }
 
 /**
- * Bigger Radiant: the spell starts at radius 5 instead of 3 in a cave (vanilla adds 2 to the current radius).
+ * Bigger Radiant: the full radius 7 lasts twice as long (160 steps, vanilla 80), and the spell starts growing
+ * from radius 5 instead of 3 in a cave (vanilla adds 2 to the current radius).
  * The vanilla grow loop adds 2 each pass until the radius is 7, so 5 is set once, before the loop, by a stub
  * that takes the place of the JSR $A7A2 just before it. Setting it inside the loop kept it at 5 forever.
  *
@@ -1814,6 +1820,7 @@ static void bigger_radiant(dw_rom *rom)
     at = find_free_space(rom->content, FIXED_FREE_START, sizeof stub);
     patch(rom, at, sizeof stub, stub);
     vpatch(rom, 0xda7a, 3, 0x20, at & 0xff, (at >> 8) & 0xff); /* JSR stub, in place of JSR $A7A2 */
+    vpatch(rom, 0xda6b, 1, 0xa0); /* LDA #$A0: radius 7 lasts 160 steps before it shrinks, vanilla $50 (80) */
 }
 
 /**
@@ -4111,15 +4118,18 @@ void ascetic_king(dw_rom *rom)
 void step_counter(dw_rom *rom)
 {
 	const uint16_t ram_s = 0x6804; // and 0x6805! Just random RAM addresses I thought might be unused
-	const int in_map = map_tail_space(rom, 13);
+	const int in_map = map_tail_space(rom, 21);
 	/* Not behind a far call: a test walk in FCEUX with this routine in bank 6 gave 26 steps where the fixed bank
 	 * gave 44, so it stays in bank 0's map tail or the fixed bank. */
-	const int at = in_map >= 0 ? in_map : (int)find_free_space(rom->content, FIXED_FREE_START, 13); // Starting address for new code
+	const int at = in_map >= 0 ? in_map : (int)find_free_space(rom->content, FIXED_FREE_START, 21); // Starting address for new code
 	const uint16_t cpu = in_map >= 0 ? (uint16_t)(at + 0x8000) : (uint16_t)at;
-	const uint8_t code[13] = {
+	const uint8_t code[21] = {
         0xee, ram_s & 0xff, (ram_s >> 8) & 0xff,        // inc ram_s
-        0xd0, 3,                                        // BNE to Done, no overflow on first byte
+        0xd0, 11,                                       // BNE to Done, no overflow on first byte
         0xee, (ram_s+1) & 0xff, ((ram_s+1) >> 8) & 0xff, // inc ram_s+1
+        0xd0, 6,                                        // BNE to Done, no overflow past 65535
+        0xce, ram_s & 0xff, (ram_s >> 8) & 0xff,        // dec ram_s   ; stay at 65535 ($FFFF)
+        0xce, (ram_s+1) & 0xff, ((ram_s+1) >> 8) & 0xff, // dec ram_s+1
         0xa5, 0x16, 0xc9, 0x20,                         // Done! Original code we overwrote
         0x60                                            // RTS
     };
@@ -5614,7 +5624,7 @@ static void spoiler_log(dw_rom *rom, const char *path)
         fprintf(out, "Biome %s\n", BIOME(rom) < BIOME_COUNT ? dwr_biome_names[BIOME(rom)] : "?");
     }
     if (Z2_MAP(rom)) {
-        fprintf(out, "Zelda II map, %s%s\n",
+        fprintf(out, "Zelda II map (BETA), %s%s\n",
                 LITE_SHUFFLE(rom) ? "Lite shuffle" : DEEP_SHUFFLE(rom) ? "Deep shuffle" : "no shuffle",
                 LOCK_TANTEGEL(rom) ? ", Tantegel locked" : "");
     }
@@ -5942,9 +5952,9 @@ static BOOL drop_personal(char *flags, BOOL flashing)
         raw[14] &= 0xd1;    /* Spell Flashing (0x20), Screen Shake (0x02) */
         raw[17] &= 0x7f;    /* Red Flashes */
     }
-    raw[27] = 0;        /* the spare bits of a 44 letter code, as cli/main.c clears them */
+    raw[27] &= FLAGS_27_USED;   /* keep No Sword in Charlock and Bigger Radiant */
     length = FLAG_CODE_LENGTH(raw);
-    base32_encode(raw, 27, (unsigned char *)code);
+    base32_encode(raw, 28, (unsigned char *)code);
     code[length] = '\0';
     strcpy(flags, code);
     printf("Out of room, so these personal options are left out of this build: %s.\n", names + 2);

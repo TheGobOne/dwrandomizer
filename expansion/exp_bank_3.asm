@@ -60,12 +60,19 @@ exp_count_spell_use:
     asl
     clc
     adc #$2c
-exp_inc_counter:
+exp_inc_counter:           ; the end stats print 4 digits, so these stop at 9999 ($270F)
     tax
-    inc $6630,x
+    lda $6631,x
+    cmp #$27
+    bne +
+    lda $6630,x
+    cmp #$0f
+    beq ++
++   inc $6630,x
     bne +
     inc $6631,x
 +
+++
 exp_load_last_bank:
     lda $7004
     jmp store_and_load_prg_bank

@@ -334,7 +334,10 @@ handle_instruction:
     sta TMP_ADDR + 1
     jsr addr_to_bcd         ; convert the value at the address to BCD; A is still the address high byte
     ldx #4                  ; print 4 digits ...
-    cmp #$68                ; ... or 5 for the steps ($6804), the only stat that passes 9999
+    cmp #>$6804             ; ... or 5 for the steps ($6804), the only stat that passes 9999
+    bne +
+    lda TMP_ADDR
+    cmp #<$6804
     bne +
     inx
 +   jsr print_bcd_x

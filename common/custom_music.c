@@ -639,7 +639,7 @@ static BOOL has_tag(const song_t *s, const char *const tags[4])
  * (add_reset_stubs in dwr.c). The credits hook is at $8000 in
  * banks 4 and 6, below the driver. Each bank holds its own copy of the driver at FT_BASE. */
 #define MUSIC_BANKS 5
-#define BANK4_HIGH 0xb3e0
+#define BANK4_HIGH 0xb3e8
 /* The site plans the same room (BANK4_HIGH in site/index.html): if the credits code grows past this, move both. */
 _Static_assert(CREDITS_CODE_END <= BANK4_HIGH, "bank 4 credits code runs into BANK4_HIGH");
 static int music_bank_count = 2;
