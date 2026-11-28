@@ -2580,6 +2580,23 @@ static const z2_spot z2_towns[8] = {
     {OVERWORLD, 117,  89}, /* new kasuto */
     {OVERWORLD,  90, 107}  /* old kasuto */
 };
+
+const char *map_z2_place_name(uint8_t x, uint8_t y)
+{
+    static const char *const palaces[7] = {"North Palace", "Parapa Palace", "Midoro Palace", "Maze Island Palace",
+        "Palace on the Sea", "Three-Eye Rock Palace", "Island Palace"};
+    static const char *const towns[8] = {"Rauru", "Ruto", "Saria", "Mido", "Nabooru", "Darunia", "New Kasuto",
+        "Old Kasuto"};
+    int i;
+
+    for (i = 0; i < 7; i++)
+        if (z2_palaces[i].x == x && z2_palaces[i].y == y)
+            return palaces[i];
+    for (i = 0; i < 8; i++)
+        if (z2_towns[i].x == x && z2_towns[i].y == y)
+            return towns[i];
+    return NULL;
+}
 static const z2_spot z2_caves[9] = {
     {OVERWORLD,  16,  30}, {OVERWORLD,  29,   2}, {OVERWORLD,   9,  39}, {OVERWORLD,  38,  32},
     {OVERWORLD,  54,  32}, {OVERWORLD,  12, 105}, {OVERWORLD,  81,  79}, {OVERWORLD,  87,  86},

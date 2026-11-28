@@ -3194,6 +3194,43 @@ static void set_dl_warp(dw_rom *rom, uint8_t warp)
         vpatch(rom, 0xea04, 1, warp);
 }
 
+/* Map names for the spoiler log, by map number. */
+static const char *const spoiler_maps[] = {"", "Overworld", "Charlock", "Hauksness", "Tantegel",
+    "Throne Room", "Dragonlord's Throne", "Kol", "Brecconary", "Garinham", "Cantlin",
+    "Rimuldar", "Tantegel Basement", "Northern Shrine", "Southern Shrine", "Charlock Cave 1",
+    "Charlock Cave 2", "Charlock Cave 3", "Charlock Cave 4", "Charlock Cave 5", "Charlock Cave 6",
+    "Swamp Cave", "Mountain Cave", "Mountain Cave 2", "Garin's Grave 1", "Garin's Grave 2",
+    "Garin's Grave 3", "Garin's Grave 4", "Erdrick's Cave", "Erdrick's Cave 2"};
+#define SPOILER_MAP(m) ((m) < sizeof(spoiler_maps) / sizeof(spoiler_maps[0]) ? spoiler_maps[m] : "?")
+
+static char spoiler_notes[4096];
+static size_t spoiler_notes_len = 0;
+
+void dwr_spoiler_note(const char *fmt, ...)
+{
+    va_list args;
+    int n;
+
+    if (spoiler_notes_len >= sizeof(spoiler_notes) - 1)
+        return;
+    va_start(args, fmt);
+    n = vsnprintf(spoiler_notes + spoiler_notes_len, sizeof(spoiler_notes) - spoiler_notes_len, fmt, args);
+    va_end(args);
+    if (n > 0)
+        spoiler_notes_len += (size_t)n;
+    if (spoiler_notes_len > sizeof(spoiler_notes) - 1)
+        spoiler_notes_len = sizeof(spoiler_notes) - 1;
+}
+
+/* NPC area numbers (NPCData[k][4] / 2) as places. */
+static const char *npc_area_name(uint8_t area)
+{
+    static const char *const names[12] = {"Tantegel", "Tantegel throne room", "Charlock", "Kol", "Brecconary",
+        "Garinham", "Cantlin", "Rimuldar", "Tantegel basement", "Staff of Rain shrine", "Rainbow Drop shrine",
+        "Tantegel (after the win)"};
+    return area == 0xff || area / 2 >= 12 ? "?" : names[area / 2];
+}
+
 /**
  * Makes a random NPC the Dragonlord, inn in Charlock, vendor shuffle
  *
@@ -3227,6 +3264,9 @@ static void npc_shenanigans(dw_rom *rom)
 
     char disguise[24], location[32] = "this ROM", hint[128];
     uint8_t vendorID[17], vendorBytes[17][2]; // id from above list. Seventeen vendors in total (including radish guy, excluding rim key vendor). 2 bytes are control byte and swap info
+    uint8_t vendor_from[17]; // for the spoiler log: whose wares each vendor in vendorID gets
+    int vendor_count = 0;
+    uint8_t dl_x = 0, dl_y = 0;
 
     // i is the "area" (doubles, as there is one for static, one for mobile NPCs)
     // j is the pointer to the current NPC data
@@ -3320,6 +3360,8 @@ static void npc_shenanigans(dw_rom *rom)
             }
         }
 
+        vendor_count = j;
+        memcpy(vendor_from, vendorID, sizeof(vendorID));
         mt_shuffle(vendorID, sizeof(vendorID), sizeof(uint8_t));
 
         for(i=0; i<sizeof(vendorID) / sizeof(uint8_t); i++)
@@ -3423,6 +3465,23 @@ static void npc_shenanigans(dw_rom *rom)
     if(NPCsCountTables[6][0] + NPCsCountTables[6][1] < 20) // Cantlin
         vpatch(rom, 0x08d8, 1, 0x46);
 
+    /* Before the sort, while NPCData indexes still name the NPCs. Shops keep their own stock; a vendor sells from
+       the shop whose dialogue it now has. */
+    if(vendor_count) {
+        static const char *const kinds[] = {"weapons", "items", "fairy water", "keys"};
+        dwr_spoiler_note("\nVendors (x, y in town; each sells what the vendor in the second place sold)\n");
+        for(i = 0; i < vendor_count; i++) {
+            const uint8_t *to = NPCData[vendorID[i]], *from = NPCData[vendor_from[i]];
+            const char *kind = vendorBytes[i][0] == 0x45 ? "radishes" : vendorBytes[i][1] & 0x20 ? kinds[0]
+                    : vendorBytes[i][1] & 0x10 ? kinds[1] : vendorBytes[i][1] & 0x08 ? kinds[2] : kinds[3];
+            if(to[4] == 0xff)
+                continue; /* removed by No Keys */
+            dwr_spoiler_note("  %-22s %2d, %2d  %-12s from %s %d, %d%s\n", npc_area_name(to[4]), to[0] & 0x1f,
+                    to[1] & 0x1f, kind, npc_area_name(from[4]), from[0] & 0x1f, from[1] & 0x1f,
+                    DISGUISED_DRAGONLORD(rom) && vendorID[i] == chosen_NPC && chosen_NPC != 25 ? " (is the Dragonlord)" : "");
+        }
+    }
+
 	// After this sort, NPCData indexes are worthless references, so we use the last element of each row, which stores the original id
     qsort(NPCData, sizeof(NPCData)/(6*sizeof(uint8_t)), 6*sizeof(uint8_t), &compareLocation);
 
@@ -3437,6 +3496,8 @@ static void npc_shenanigans(dw_rom *rom)
 				// Add location to hint, as well as change the warp after the final battle, for consistency and softlock avoidance
                 if(DISGUISED_DRAGONLORD(rom) && NPCData[u][5] == chosen_NPC && chosen_NPC != 25)
                 {
+                    dl_x = NPCData[u][0] & 0x1f;
+                    dl_y = NPCData[u][1] & 0x1f;
                     if(i < 2 || i == 11) {
                         // 0 is main floor, 1 is throne room, 11 is post-win tantegel (which shouldn't happen)
                         strcpy(location, i == 1 ? "the Tantegel throne room" : "Tantegel");
@@ -3515,6 +3576,7 @@ static void npc_shenanigans(dw_rom *rom)
         if(strlen(hint) > 0x8d12 - 0x8cc0)
             dwr_give_up("The Disguised Dragonlord hint is too long.");
         set_text(rom, 0x8cc0, hint);
+        dwr_spoiler_note("\nDragonlord: disguised as %s in %s, starting at %d, %d\n", disguise, location, dl_x, dl_y);
 
         // If Gwaelin was the Dragonlord...
         if(chosen_NPC == 24)
@@ -3526,6 +3588,8 @@ static void npc_shenanigans(dw_rom *rom)
             set_text(rom, 0xb8c8, "`Hmm, that was unfortunate...'");
         }
     }
+    else if(DISGUISED_DRAGONLORD(rom))
+        dwr_spoiler_note("\nDragonlord: not disguised, on his throne in Charlock\n");
 }
 
 /**
@@ -4220,6 +4284,7 @@ void random_princess_location(dw_rom *rom)
     rom->spike_table->x[1] = locations[i][5];
     rom->spike_table->y[1] = locations[i][6];
     rom->princess_map = locations[i][0];
+    dwr_spoiler_note("\nPrincess Gwaelin: %s %d, %d\n", SPOILER_MAP(locations[i][0]), locations[i][1], locations[i][2]);
 }
 
 static uint16_t run_bank_win_code = 0;
@@ -5393,6 +5458,8 @@ void instant_name_print(dw_rom *rom)
 void apply_stuff_to_rom(dw_rom *rom)
 {
     gameplay_patches = 0;
+    spoiler_notes_len = 0;
+    spoiler_notes[0] = '\0';
 
     /* Clear the unused code so we can make sure it's unused */
 #ifdef CLEAR_ALL_UNUSED_DATA
@@ -5525,12 +5592,6 @@ void apply_stuff_to_rom(dw_rom *rom)
  */
 static void spoiler_log(dw_rom *rom, const char *path)
 {
-    static const char *const maps[] = {"", "Overworld", "Charlock", "Hauksness", "Tantegel",
-        "Throne Room", "Dragonlord's Throne", "Kol", "Brecconary", "Garinham", "Cantlin",
-        "Rimuldar", "Tantegel Basement", "Northern Shrine", "Southern Shrine", "Charlock Cave 1",
-        "Charlock Cave 2", "Charlock Cave 3", "Charlock Cave 4", "Charlock Cave 5", "Charlock Cave 6",
-        "Swamp Cave", "Mountain Cave", "Mountain Cave 2", "Garin's Grave 1", "Garin's Grave 2",
-        "Garin's Grave 3", "Garin's Grave 4", "Erdrick's Cave", "Erdrick's Cave 2"};
     static const char *const items[] = {"Nothing", "Erdrick's Armor", "Herb", "Key", "Torch",
         "Fairy Water", "Wings", "Dragon's Scale", "Fairy Flute", "Fighter's Ring", "Erdrick's Token",
         "Gwaelin's Love", "Cursed Belt", "Silver Harp", "Death Necklace", "Stones of Sunlight",
@@ -5568,8 +5629,10 @@ static void spoiler_log(dw_rom *rom, const char *path)
     for (i = 0; i < sizeof(places) / sizeof(places[0]); i++) {
         const dw_warp *w = &rom->map.warps_from[places[i].warp];
         fprintf(out, "  %-18s %3d, %3d", places[i].name, w->x, w->y);
-        if (w->map != 1 && w->map < sizeof(maps) / sizeof(maps[0]))
-            fprintf(out, "  inside %s", maps[w->map]);
+        if (w->map != 1)
+            fprintf(out, "  inside %s", SPOILER_MAP(w->map));
+        else if (Z2_MAP(rom) && map_z2_place_name(w->x, w->y))
+            fprintf(out, "  (Zelda II: %s)", map_z2_place_name(w->x, w->y));
         fprintf(out, "\n");
     }
     if (RAFT_BIOME(rom)) {
@@ -5584,15 +5647,35 @@ static void spoiler_log(dw_rom *rom, const char *path)
     fprintf(out, "\nChests\n");
     for (i = 0; i < CHEST_COUNT; i++) {
         dw_chest *c = &rom->chests[i];
-        fprintf(out, "  %-20s %3d, %3d  %s\n", c->map < sizeof(maps) / sizeof(maps[0]) ? maps[c->map] : "?",
+        fprintf(out, "  %-20s %3d, %3d  %s\n", SPOILER_MAP(c->map),
                 c->x, c->y, c->item < sizeof(items) / sizeof(items[0]) ? items[c->item] : "Gold");
     }
     fprintf(out, "\nSearch spots\n");
     for (i = 0; i < 3; i++) {
         uint8_t m = rom->search_table->map[i], it = rom->search_table->item[i];
-        fprintf(out, "  %-20s %3d, %3d  %s\n", m < sizeof(maps) / sizeof(maps[0]) ? maps[m] : "?",
+        fprintf(out, "  %-20s %3d, %3d  %s\n", SPOILER_MAP(m),
                 rom->search_table->x[i], rom->search_table->y[i],
                 it < sizeof(items) / sizeof(items[0]) ? items[it] : "Gold");
+    }
+    fputs(spoiler_notes, out);
+    if (HINTS(rom) == 1) {
+        /* The directions the Corrected hints give, worked out the same way. */
+        static const char *const dirs[] = {"east", "west", "south", "north"};
+        static const struct { dw_warp_index from, to; const char *line; } said[] = {
+            {WARP_TANTEGEL, WARP_BRECCONARY, "Brecconary is %s of Tantegel"},
+            {WARP_TANTEGEL, WARP_CHARLOCK, "Charlock is %s of Tantegel"},
+            {WARP_BRECCONARY, WARP_GARINHAM, "Garinham is %s of Brecconary"},
+            {WARP_KOL, WARP_RIMULDAR, "Rimuldar is %s of Kol"},
+            {WARP_HAUKSNESS, WARP_CANTLIN, "Cantlin is %s of Hauksness"},
+            {WARP_GARINHAM, WARP_HAUKSNESS, "Hauksness is %s of Garinham"},
+            {WARP_RIMULDAR, WARP_JERK_CAVE, "The Rainbow Drop shrine is %s of Rimuldar"}};
+        fprintf(out, "\nHints (Corrected)\n");
+        for (i = 0; i < sizeof(said) / sizeof(said[0]); i++) {
+            enum Direction d = find_direction(rom, said[i].from, said[i].to);
+            fprintf(out, "  ");
+            fprintf(out, said[i].line, (unsigned)d < 4 ? dirs[d] : "?");
+            fprintf(out, "\n");
+        }
     }
     fclose(out);
 }

@@ -244,6 +244,10 @@ BOOL dwr_last_repacked(void);
 /* TRUE when the last build had no room for the checksum on the title menu (Archipelago builds only). */
 BOOL dwr_title_checksum_left_out(void);
 void dwr_give_up(const char *why);
+/* Adds text to the spoiler log. Each build starts with none, so a retried build does not repeat lines. */
+void dwr_spoiler_note(const char *fmt, ...);
+/* The Zelda II name of an overworld spot, or NULL for a cave or a spot Zelda II does not name. */
+const char *map_z2_place_name(uint8_t x, uint8_t y);
 BOOL dwr_packing(void);
 BOOL dwr_set_packing(BOOL best);
 

@@ -235,10 +235,35 @@ void randomize_flute_song(dw_rom *rom)
 
     };
 
+    /* Song names for the spoiler log, in the order of the songs above. */
+    static const char *const names[] = {
+        "Original", "Megalovania v2", "Imperial March v2", "Song of Storms v2",
+        "Flight of the bumblebee", "Au clair de la lune", "Fur Elise", "Sweet Child O' Mine",
+        "Tetris", "Brahms' Lullaby", "Flute of Echoing", "Gens du pays",
+        "Histoire sans paroles", "I Was Made For Loving You", "My Heart Will Go On", "Still Alive v2",
+        "Final Fantasy Prelude", "Final Fantasy Prelude (long version)", "Inspector Gadget", "Morning Mood",
+        "Call to the Cows", "O Canada", "Star-Spangled Banner", "A Nightmare on Elm Street Intro",
+        "Final Fantasy Fanfare", "Mega Man 2 Wily Map v2", "Protoman's Whistle", "Monopoly Intro",
+        "Zelda 2 Flute", "Rygar", "Ace Attorney", "Cave Story",
+        "Cave Story (long version)", "Chrono Trigger", "Frere Jacques", "Indiana Jones",
+        "La p'tite vie", "Sea of Stars - Mountain Trail", "Shadow's Theme", "To Be With You",
+        "Twinkle Twinkle Little Star", "Waverace 64", "We Will Rock You", "Zelda 1 Flute",
+        "Barbie Girl", "Blue Danube", "Careless Whisper", "Chip N' Dale",
+        "Duck Tales Intro", "Duck Tales Moon Level", "El Bimbo", "Super Mario RPG Forest Maze",
+        "Frosty The Snowman", "Happy Birthday (short version)", "Happy Birthday", "Journey To Silius Intro",
+        "La Marseillaise", "Marche Funebre", "Pachelbel's Canon", "Rudolph the red-nosed reindeer",
+        "FF6 Searching for Friends", "When The Saints Come Marching In", "Yankee Doodle", "Life Force",
+        "Never Gonna Give You Up", "Fort Boyard", "Smurfs", "SMB1 Fanfare",
+        "Jurassic Park"
+    };
+    _Static_assert(sizeof(names) / sizeof(names[0]) == sizeof(songs) / FLUTE_SONG_SIZE,
+                   "each flute song needs a name");
+
     choice = mt_rand(0, sizeof(songs)/FLUTE_SONG_SIZE - 1);
     for(i = 0; i<sizeof(songs[choice]); i++) {
         vpatch(rom, FLUTE_MUSIC_ADDRESS + i, 1, songs[choice][i]);
     }
+    dwr_spoiler_note("\nFlute song: %s\n", names[choice]);
 }
 
 
