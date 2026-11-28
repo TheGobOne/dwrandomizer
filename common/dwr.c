@@ -1791,21 +1791,31 @@ static void permanent_torch(dw_rom *rom)
 
 /**
  * Bigger Radiant: the spell starts at radius 5 instead of 3 in a cave (vanilla adds 2 to the current radius).
- * The game's own grow and shrink steps then run as before, up to 7.
+ * The vanilla grow loop adds 2 each pass until the radius is 7, so 5 is set once, before the loop, by a stub
+ * that takes the place of the JSR $A2A7 just before it. Setting it inside the loop kept it at 5 forever.
  *
  * @param rom The rom struct
  */
 static void bigger_radiant(dw_rom *rom)
 {
+    const uint8_t stub[10] = {
+        0x48,               /* PHA                             */
+        0xa9, 0x05,         /* LDA #$05  ; radius 5            */
+        0x85, 0xd0,         /* STA $D0   ; the radius          */
+        0x68,               /* PLA       ; A is 0 again        */
+        0x20, 0xa2, 0xa7,   /* JSR $A2A7 ; the call it replaces */
+        0x60                /* RTS                             */
+    };
+    uint16_t at;
+
     if (!BIGGER_RADIANT(rom))
         return;
 
     printf("Making radiant bigger...\n");
 
-    vpatch(rom, 0xda84,    3,
-            0xa9, 0x05,         /* LDA #$05  ; Light radius 5 ...      */
-            0xea                /* NOP       ; ... instead of CLC, ADC #$02 */
-    );
+    at = find_free_space(rom->content, FIXED_FREE_START, sizeof stub);
+    patch(rom, at, sizeof stub, stub);
+    vpatch(rom, 0xda7a, 3, 0x20, at & 0xff, (at >> 8) & 0xff); /* JSR stub, in place of JSR $A2A7 */
 }
 
 /**

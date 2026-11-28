@@ -332,8 +332,12 @@ handle_instruction:
     iny
     lda (STATS_ADDR),y
     sta TMP_ADDR + 1
-    jsr addr_to_bcd         ; convert the value at the address to BCD
-    jsr print_bcd           ; print the last 4 digits of the BCD to the screen
+    jsr addr_to_bcd         ; convert the value at the address to BCD; A is still the address high byte
+    ldx #4                  ; print 4 digits ...
+    cmp #$68                ; ... or 5 for the steps ($6804), the only stat that passes 9999
+    bne +
+    inx
++   jsr print_bcd_x
     lda #2
     jsr add_stats_addr      ; Add 2 to the script pointer
     rts
@@ -869,7 +873,7 @@ stats_data:
 
     .db INSTR_SET_PPU
     .word $22D1 ; PPU address
-    .db "Steps    "
+    .db "Steps   "              ; 1 space shorter: its 5 digits end in the same column as the 4 above
     .db INSTR_SHOW_NUMBER
     .word $6804 ; Data address
 
