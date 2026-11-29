@@ -5,6 +5,10 @@
 * The end stats show Steps with 5 digits.
 * Steps stop at 65535. The other end stats and the monster stat counters stop at 9999, the most their 4 digits can show.
 * Costs XP no longer shrinks enemy XP of 1024 and up wrongly. No option gives an enemy that much XP (Random Monster XP & Gold stays under 500), so no current seed changes.
+* The Bonk Damage counter stops at 9999, like the other counters.
+* Custom music: a Stat Scroll song is placed only where the credits can play it. Before, a song of about 8.6 KB could land in another bank and the stat scroll stayed silent.
+* Archipelago: the world reads every flag of a 44 character code, so it sees No Sword in Charlock and Bigger Radiant.
+* --ap-patch takes the dwr.txt inside an .apdwr file (the .apdwr is a zip).
 * The site's Copy text, the race card and the command line log name the BETA flags that are on.
 * The spoiler log has section headings. The sections are Settings (version, seed, flags, checksum, and the gameplay flags that are on), Places, Chests, Search spots, Vendors, Notes (Dragonlord, Princess and Flute song) and Hints. Hints shows the corrected text below each hint as "(Corrected text)".
 * Flag codes with No Sword in Charlock, Bigger Radiant or Free Charlock are 44 characters (these flags are in the 28th flag byte). Free Charlock forces No Sword in Charlock on, so every Free Charlock code is 44 characters. 40 and 42 character codes still work.
