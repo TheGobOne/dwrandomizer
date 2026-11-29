@@ -1,4 +1,4 @@
-# Dragon Warrior Randomizer, TheGobOne Remix 1.4
+# Dragon Warrior Randomizer, TheGobOne Remix 1.3.1
 
 Build your own ROM at https://thegobone.github.io/dwrandomizer/ (you supply your own vanilla Dragon Warrior ROM).
 
@@ -41,3 +41,7 @@ This is a hobby remix of [juef17's fork](https://github.com/juef17/dwrandomizer)
 
 - The site and the CLI give the same ROM in 75 test builds, and 60 seeds per Zelda II shuffle mode build.
 - Mesen 2: the title screen and the Bigger Radiant radius. The Zelda II map was played through in an emulator for this release. Nestopia and flash carts are not checked.
+
+## Thanks
+
+- Thanks to Vriaeliss for the Radiant hang report.
