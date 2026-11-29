@@ -1667,10 +1667,11 @@ function goToSound(keys){
 function showResult(name,lines,rom){
   const bad=lines.flatMap(l=>l.keys||[]);
   const close=el('button',{type:'button',class:'btn',text:'OK',onclick:()=>resultDlg.close()});
-  const map=el('button',{type:'button',class:'btn',text:'Download map',onclick:()=>downloadMap(rom,name)});
+  /* The map is a spoiler, so it is offered only when the build made a spoiler log. */
+  const map=rom?el('button',{type:'button',class:'btn',text:'Download map',onclick:()=>downloadMap(rom,name)}):null;
   const go=bad.length?el('button',{type:'button',class:'btn',text:'Go to Sound',onclick:()=>{ resultDlg.close(); goToSound(bad); }}):null;
   resultDlg.replaceChildren(el('h2',{id:'resulttitle',text:'ROM downloaded'}),el('p',{class:'resultname',text:name}),
-    ...lines.flatMap(l=>[el('p',{text:l.text}),...(l.items?[el('ul',{class:'resultlist'},l.items.map(t=>el('li',{text:t})))]:[])]),el('div',{class:'resultbtns'},close,map,...(go?[go]:[])));
+    ...lines.flatMap(l=>[el('p',{text:l.text}),...(l.items?[el('ul',{class:'resultlist'},l.items.map(t=>el('li',{text:t})))]:[])]),el('div',{class:'resultbtns'},close,...(map?[map]:[]),...(go?[go]:[])));
   if(!resultDlg.open) resultDlg.showModal();
   close.focus();
 }
@@ -1727,7 +1728,7 @@ function goBlock(out){
         }
       }
       o.textContent=''; if(State.logSeed) State.logSeed();
-      showResult(out_name,lines,data);
+      showResult(out_name,lines,r.spoilerText?data:null);
     }catch(e){ o.textContent=e.message||'Something went wrong while randomizing.'; }
     b.disabled=false; }});
   /* Not kept between visits, so a racer never gets a spoiler checksum by accident. */
