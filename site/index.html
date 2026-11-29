@@ -2028,13 +2028,11 @@ const apCount=()=>{ const n=AP_REJECT.filter(id=>(State.v[id]|0)===1).length; co
 /* Patch notes. Put each new update first in CHANGELOG with a new id: the tab glows for anyone who has not opened that id yet. */
 const CHANGELOG=[
   {id:'2026-11-29-1.4.1',title:'Version 1.4.1',notes:[
-    'The title screen and the site say 1.4.1.',
-    'Flag codes with No Sword in Charlock, Bigger Radiant or Free Charlock are 44 characters. Every Free Charlock code is 44 characters. 40 and 42 character codes still work.',
-    'The spoiler log sections are Settings, Places, Chests, Search spots, Vendors, Notes (Dragonlord, Princess and Flute song) and Hints. Each hint shows its corrected text below it.',
-    'The Bonk Damage counter stops at 9999, like the other counters.',
-    'Custom music: a Stat Scroll song is placed only where the credits can play it, so the stat scroll is never silent.',
-    'Archipelago: the world reads every flag of a 44 character code, so it sees No Sword in Charlock and Bigger Radiant.',
-    'Thanks to Vriaeliss for the Radiant hang report.']},
+    'New: a Download map button on the result popup. The PNG shows place names, zone outlines and each zone\'s monster pictures.',
+    'The spoiler log lists the flute song, vendors, and the Dragonlord and princess notes. Each hint shows its corrected text below it.',
+    'Zelda II Lite now moves Tantegel among the palaces. 1.4 kept it at the north palace. Lock Tantegel still keeps it there.',
+    'Fixed: Bigger Radiant could hang the game in a cave.',
+    'Fixed: a Stat Scroll song is placed only where the credits can play it, so the stat scroll is no longer silent.']},
   {id:'2026-11-28-fixes',title:'Fixes and small features',notes:[
     'Bigger Radiant: the full light lasts 160 steps, twice the original 80.',
     'The end stats show Steps with 5 digits.',
