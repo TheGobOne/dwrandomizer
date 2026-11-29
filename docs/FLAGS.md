@@ -494,7 +494,7 @@ Usage: `dwrandomizer [options] <rom_file> [flags [seed [sprite]]] <output_dir>`.
 | `--key-herb` | `on` or `off`: the keys and herbs row in the stats window |
 | `--auto-stairs` | `on` or `off`: stepping onto stairs takes them |
 | `--ap-slot` | `<name>`: builds an Archipelago ROM for that slot name |
-| `--ap-patch` | `<file.apdwr>`: builds an Archipelago ROM from a patch file. Its flags and seed are used when you leave them out |
+| `--ap-patch` | `<dwr.txt>`: builds an Archipelago ROM from the `dwr.txt` inside a `.apdwr` file (the `.apdwr` is a zip; unzip it first). Its flags and seed are used when you leave them out |
 | `--run-bank` | `off`, `on` or `random`: Run Bank |
 | `--safe-start` | `on` or `off`: Safe Start |
 | `--fast-flute` | `on` or `off`: Fast Flute |

@@ -73,7 +73,7 @@ static void print_usage(const char *command, char *default_flags)
     printf("  --auto-stairs on|off\n");
     printf("  --spoiler on|off\n");
     printf("  --ap-slot <name>   (Archipelago mode, for this slot name)\n");
-    printf("  --ap-patch <file>  (Archipelago mode from an .apdwr file, which also sets the flags and seed if they are left out)\n");
+    printf("  --ap-patch <file>  (Archipelago mode from the dwr.txt inside an .apdwr zip, which also sets the flags and seed if they are left out)\n");
     printf("  --key-herb on|off\n");
     printf("  --quick-spell on|off\n");
     printf("  --quick-spell-swap on|off   (SPELL top right, quick spell under it)\n");

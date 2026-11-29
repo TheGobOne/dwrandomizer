@@ -1272,7 +1272,10 @@ static BOOL apply_music(dw_rom *rom)
         /* A StatScroll song first. An OriginalCredits song only if the pack has another one for
          * the ending. Skip Original Credits changes nothing: the stat scroll plays its own pick. */
         static const char *const credits_only[4] = {"StatScroll"};
-        int found = pick(credits_only, TRUE, next, TRUE);
+        const int all_banks = music_bank_count;
+        int found;
+        music_bank_count = 1;   /* bank index 0 is bank 6, the only one the credits stub maps */
+        found = pick(credits_only, TRUE, next, TRUE);
         if (found < 0) found = pick(credits_only, FALSE, next, TRUE);
         if (found < 0 && !SKIP_VANILLA_CREDITS(rom) && count_tagged(events[1].tags) >= 2) {
             found = pick(events[1].tags, TRUE, next, TRUE);
@@ -1284,6 +1287,7 @@ static BOOL apply_music(dw_rom *rom)
             printf("  %-12s %s (%u bytes, bank %d)\n", events[0].name, songs[found].title,
                     (unsigned int)songs[found].size, banks[songs[found].bank]);
         }
+        music_bank_count = all_banks;
     }
     printf("Music bank 5: %u bytes for songs.\n", (unsigned)(music_bank_end[2] - FT_SONGS));
     if (music_bank_count == MUSIC_BANKS)

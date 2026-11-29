@@ -125,7 +125,7 @@ void damage_bonks(dw_rom *rom)
 
     if (!DAMAGE_BONKS(rom))
         return;
-    newcode = find_free_space(rom->content, FIXED_FREE_START, 48);
+    newcode = find_free_space(rom->content, FIXED_FREE_START, 44);
 
     if(DAMAGE_BONKS(rom) <= 2)
         damage = DAMAGE_BONKS(rom);
@@ -149,16 +149,14 @@ void damage_bonks(dw_rom *rom)
         sound = 0x84;
 
     // This is basically a copy of the swamp damage routine, with a rts at the end
-    vpatch(rom, newcode, 48,
+    vpatch(rom, newcode, 44,
         0xa9, sound,0x00, 0x04, 0x17, 0x20, 0x14, 0xee,
         0x20, 0x74, 0xff, 0xa5, 0xc5, 0x38, 0xe9, damage,
         0xb0, 0x02, 0xa9, 0x00, 0x85, 0xc5, 0x20, 0x74,
         0xff, 0x20, 0x28, 0xee, 0xa5, 0xc5, 0xd0, 0x07,
         0x20, 0xf0, 0xc6, 0x00, 0x4c, 0xa7, 0xed,
-        0xee, 0x3a, 0x66, // inc bonk counter at $663a
-        0xd0, 3,          // BNE to rts, no overflow on first byte
-        0xee, 0x3b, 0x66, // inc bonk counter at $663b
-        0x60);
+        0xa9, 10,         // LDA #10: the bonk counter ($663A)
+        0x4c, EXEC_COUNTER_SUB & 0xff, EXEC_COUNTER_SUB >> 8);  // JMP: counts in bank 3 and stops at 9999
 
     if(DAMAGE_BONKS(rom) == 6) // HP >> 1
         vpatch(rom, newcode + 14, 3, 0x4a, 0xea, 0xd0); // lsr, nop

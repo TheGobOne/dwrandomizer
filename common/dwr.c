@@ -6160,6 +6160,10 @@ static int search_free_space(uint8_t *content, uint16_t start, uint16_t end, uin
     BOOL found;
     uint32_t i, j;
 
+    /* Runs of 3 or fewer $FF bytes can be operands ($FF8B-$FF8D ends the fighter's ring JMP $FF54, and the
+     * STA $FFFF writes at $FF97-$FFA8), so never hand one out. No request is this small today. */
+    if (n < 4)
+        n = 4;
     if (fit_best) {
         uint32_t at, run, best_at = 0, best_len = 0x10000;
 
