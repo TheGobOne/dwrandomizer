@@ -206,6 +206,10 @@ function run() {
     // the site's PERSONAL list, so the printed code equals the all-on code with every PERSONAL bit cleared.
     const cleared = decode(set(true));
     for (const id of SITE_PERSONAL) { const m = SITE_FLAG_MAP[id]; cleared[m.byte] &= ~(m.mask << m.shift) & 0xff; }
+    // Free Charlock turns No Armor and No Sword in Charlock on (dwr_normalize_flags, and the site does the same).
+    const fc = SITE_FLAG_MAP.freecharlock;
+    if ((cleared[fc.byte] >> fc.shift) & fc.mask)
+      for (const id of ['noarmor', 'nosword']) { const m = SITE_FLAG_MAP[id]; cleared[m.byte] = (cleared[m.byte] & ~(m.mask << m.shift) & 0xff) | (1 << m.shift); }
     const want = encode(cleared);
     let card = '';
     try {

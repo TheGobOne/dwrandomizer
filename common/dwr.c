@@ -96,13 +96,22 @@ BOOL dwr_flags_valid(const char *flags)
  * that is gone.
  *
  * @param raw The 27 decoded flag bytes (28 with the spare byte)
- * @return TRUE when a value was changed
+ * @return TRUE when an unknown value was changed. Free Charlock also forces No Armor and No Sword in Charlock on;
+ *         that changes bytes without returning TRUE, so compare the bytes to see it.
  */
 BOOL dwr_normalize_flags(uint8_t raw[28])
 {
     BOOL odd = FALSE;
     const uint8_t biome = raw[2] & 0x33;
 
+    if ((raw[27] & 0xc0) == 0xc0) {   /* No Sword in Charlock: both bits is no site value, so it is on */
+        raw[27] = (uint8_t)((raw[27] & ~0xc0) | 0x40);
+        odd = TRUE;
+    }
+    if (raw[11] & 0x02) {   /* Free Charlock keeps both out of Charlock anyway, so the code and file name show them on */
+        raw[10] = (uint8_t)((raw[10] & ~0x30) | 0x10);   /* No Armor in Charlock */
+        raw[27] = (uint8_t)((raw[27] & ~0xc0) | 0x40);   /* No Sword in Charlock */
+    }
     if (((raw[24] & 0x1c) >> 2) >= 5) {   /* Build Options */
         raw[24] &= (uint8_t)~0x1c;
         odd = TRUE;
@@ -137,10 +146,6 @@ BOOL dwr_normalize_flags(uint8_t raw[28])
     }
     if ((raw[26] & 0x02) && !(raw[26] & 0x0c)) {   /* Lock Tantegel does nothing without a shuffle */
         raw[26] &= (uint8_t)~0x02;
-        odd = TRUE;
-    }
-    if (raw[27] & 0x80) {   /* bit 0x80 of byte 27 is unused; the site ignores it */
-        raw[27] &= (uint8_t)~0x80;
         odd = TRUE;
     }
     if ((raw[26] & 0x10) && (raw[0] & 0x03)) {   /* the Z2 map cannot go with Random Map, on or Random */
@@ -178,17 +183,18 @@ static void update_flags(dw_rom *rom)
         rom->flags[i] |= (rom->flags[i] >> 1) & 0x55 & mt_rand(0, 0xff);
         rom->flags[i] &= 0x55;
     }
+    /* No Sword in Charlock is a pair in byte 27 (0x40 on, 0x80 maybe; 0xc0 became 0x40 in dwr_normalize_flags),
+     * outside the loop above. */
+    if ((rom->flags[27] & 0xc0) == 0x80)
+        rom->flags[27] = (uint8_t)((rom->flags[27] & ~0xc0) | (mt_rand(0, 1) << 6));
     rom->flags[8] |= safe_start;
     rom->flags[11] |= free_charlock_flag;
     rom->flags[3] |= auto_return_flag;
     rom->flags[6] |= responsive_flag;
     /* Free Charlock cannot go with these: Short Charlock, Easy Charlock (exclusive), and Three's Company, Cursed Princess,
      * Radish Finish and Disguised Dragonlord, which depend on the Dragonlord and the ending he gives.
-     * Open Charlock is fine beside it. No Armor and No Sword in Charlock are turned on, since Free Charlock keeps
-     * both out of Charlock anyway; the site does the same, so a code reads the same on both. */
+     * Open Charlock is fine beside it. (No Armor and No Sword in Charlock are forced on in dwr_normalize_flags.) */
     if (free_charlock_flag) {
-        rom->flags[10] = (uint8_t)((rom->flags[10] & ~0x30) | 0x10);   /* No Armor in Charlock */
-        rom->flags[27] = (uint8_t)((rom->flags[27] & ~0xc0) | 0x40);   /* No Sword in Charlock */
         rom->flags[7] &= (uint8_t)~0x03;   /* Short Charlock */
         rom->flags[8] &= (uint8_t)~0x0f;
         rom->flags[10] &= (uint8_t)~0xc0;
@@ -496,7 +502,7 @@ void dwx_run_mechanics(dw_rom *rom)
 {
 	const uint16_t ram_n = 0x6803; // Number of run attempts minus one. This just requires 2 bits so we could use a byte from the warp whistle if we really wanted to save a byte
     const uint16_t battle_start_hook = 0xe4f0;
-    uint16_t battle_start_newcode, costs_xp_newcode;
+    uint16_t battle_start_newcode;
     const uint16_t tryrun_newcode = 0xee94; // Overwrites original code post rng call
     const uint16_t tryrunsafer_hook_check_n = 0xe898; // Hook into original code (overwrites jsr to TryRun)
     uint16_t tryrunsafer_newcode_check_n;
@@ -518,49 +524,34 @@ void dwx_run_mechanics(dw_rom *rom)
     }
     else if(DWX_RUN_MECHANICS(rom) == 4) // Costs XP.
     {
-        /* 3 full 16-bit shifts, so XP of 1024 and up keeps its high byte. A loop would be 7 bytes shorter
-         * but needs X, which this code has not been checked to leave alone. */
-        costs_xp_newcode = find_free_space(rom->content, FIXED_FREE_START, 19);
-        vpatch(rom, costs_xp_newcode, 19,
-            0x4e, xp_enemy_hi & 0xff, (xp_enemy_hi >> 8) & 0xff,   // LSR xp_enemy_hi
-            0x6e, xp_enemy_lo & 0xff, (xp_enemy_lo >> 8) & 0xff,   // ROR xp_enemy_lo
-            0x4e, xp_enemy_hi & 0xff, (xp_enemy_hi >> 8) & 0xff,   // LSR xp_enemy_hi
-            0x6e, xp_enemy_lo & 0xff, (xp_enemy_lo >> 8) & 0xff,   // ROR xp_enemy_lo
-            0x4e, xp_enemy_hi & 0xff, (xp_enemy_hi >> 8) & 0xff,   // LSR xp_enemy_hi
-            0x6e, xp_enemy_lo & 0xff, (xp_enemy_lo >> 8) & 0xff,   // ROR xp_enemy_lo
-            0x60                // RTS
-        );
-        vpatch(rom, tryrun_newcode, 11+23+10,
-            // Enemy XP /= 8
+        /* The run costs enemy XP / 8 (3 full 16-bit shifts, so XP of 1024 and up keeps its high byte), worked on a
+         * copy in $3C-$3E so the enemy XP at $0106/$0107 is left alone (only the win code reads it). Hard limit:
+         * this block must end by $EEBF, because $E5BF calls jsr $EEC0 (the ambush check), so it has 44 bytes; it
+         * uses 38. $3C-$3F are scratch: $C55B (called at $EE91) and vanilla TryRun overwrite them. X ends at 0 and Y is
+         * untouched; the code after the only JSR to TryRun ($E898) loads X or Y before it reads them. */
+        vpatch(rom, tryrun_newcode, 38,
             0xad, xp_enemy_hi & 0xff, (xp_enemy_hi >> 8) & 0xff,  // LDA xp_enemy_hi
-            0x48,               // save xp_enemy_hi
+            0x85, 0x3d,         // STA $3D
             0xad, xp_enemy_lo & 0xff, (xp_enemy_lo >> 8) & 0xff,  // LDA xp_enemy_lo
-            0x48,               // save xp_enemy_lo
-            0x20, costs_xp_newcode & 0xff, (costs_xp_newcode >> 8) & 0xff,  // JSR subroutine to save bytes here
-            
-            // Check if player's XP is sufficient, and store subtraction result while at it
+            0xa2, 0x03,         // LDX #3
+            0x46, 0x3d,         // loop: LSR $3D
+            0x6a,               // ROR A
+            0xca,               // DEX
+            0xd0, 0xfa,         // BNE loop
+            0x85, 0x3c,         // STA $3C: $3D:$3C is the cost
+
+            // Check if player's XP is sufficient, and keep the low byte of the result
             0x38,               // SEC
             0xa5, xp_player_lo, // LDA xp_player_lo
-            0xed, xp_enemy_lo & 0xff, (xp_enemy_lo >> 8) & 0xff,  // SBC xp_enemy_lo
-            0x48,               // PHA — store low byte subtraction result
+            0xe5, 0x3c,         // SBC $3C
+            0x85, 0x3e,         // STA $3E
             0xa5, xp_player_hi, // LDA xp_player_hi
-            0xed, xp_enemy_hi & 0xff, (xp_enemy_hi >> 8) & 0xff,  // SBC xp_enemy_hi
-            0x90, 0x09,         // BCC to next part — oops, player doesn't have enough XP
+            0xe5, 0x3d,         // SBC $3D
+            0x90, 0x06,         // BCC done: C=0, not enough XP, so the run fails
             0x85, xp_player_hi, // STA xp_player_hi
-            0x68,               // PLA — get result from low byte subtraction
-            0x85, xp_player_lo, // STA xp_player_lo
-            0x68,               // PLA — discard original xp_enemy_lo
-            0x68,               // PLA — discard original xp_enemy_hi
-            0x38,               // SEC
-            0x60,               // RTS — we're done, run success!
-            
-            // Player doesn't have enough XP, restore original enemy XP and return with fail
-            0x68,               // PLA — discard result from low byte subtraction
-            0x68,               // PLA — restore xp_enemy_lo
-            0x8d, xp_enemy_lo & 0xff, (xp_enemy_lo >> 8) & 0xff,   // STA xp_enemy_lo
-            0x68,               // PLA — restore xp_enemy_hi
-            0x8d, xp_enemy_hi & 0xff, (xp_enemy_hi >> 8) & 0xff,   // STA xp_enemy_hi
-            0x60                // RTS — we're done, run fail!
+            0xa5, 0x3e,         // LDA $3E
+            0x85, xp_player_lo, // STA xp_player_lo: C is still 1, so the run succeeds
+            0x60                // done: RTS
         );
         return;
     }
@@ -3210,6 +3201,7 @@ static const char *const spoiler_maps[] = {"", "Overworld", "Charlock", "Hauksne
 
 static char spoiler_notes[4096];
 static size_t spoiler_notes_len = 0;
+static char spoiler_vendors[2048];   /* its own section, so Vendors does not sit under Notes */
 
 void dwr_spoiler_note(const char *fmt, ...)
 {
@@ -3366,10 +3358,10 @@ static void npc_shenanigans(dw_rom *rom)
         }
 
         vendor_count = j;
-        memcpy(vendor_from, vendorID, sizeof(vendorID));
-        mt_shuffle(vendorID, sizeof(vendorID), sizeof(uint8_t));
+        memcpy(vendor_from, vendorID, vendor_count);
+        mt_shuffle(vendorID, vendor_count, sizeof(uint8_t));
 
-        for(i=0; i<sizeof(vendorID) / sizeof(uint8_t); i++)
+        for(i=0; i<vendor_count; i++)
         {
             NPCData[vendorID[i]][2] = vendorBytes[i][0];
             NPCData[vendorID[i]][3] = vendorBytes[i][1];
@@ -3474,16 +3466,20 @@ static void npc_shenanigans(dw_rom *rom)
        the shop whose dialogue it now has. */
     if(vendor_count) {
         static const char *const kinds[] = {"weapons", "items", "fairy water", "keys"};
-        dwr_spoiler_note("\nVendors (x, y in town; each sells what the vendor in the second place sold)\n");
+        size_t vn = (size_t)snprintf(spoiler_vendors, sizeof(spoiler_vendors),
+                "\n== Vendors ==\n(x, y in town) Each row is a vendor's new spot, what it sells now, and the spot where "
+                "that stock was before the shuffle.\n");
         for(i = 0; i < vendor_count; i++) {
             const uint8_t *to = NPCData[vendorID[i]], *from = NPCData[vendor_from[i]];
             const char *kind = vendorBytes[i][0] == 0x45 ? "radishes" : vendorBytes[i][1] & 0x20 ? kinds[0]
                     : vendorBytes[i][1] & 0x10 ? kinds[1] : vendorBytes[i][1] & 0x08 ? kinds[2] : kinds[3];
             if(to[4] == 0xff)
                 continue; /* removed by No Keys */
-            dwr_spoiler_note("  %-22s %2d, %2d  %-12s from %s %d, %d%s\n", npc_area_name(to[4]), to[0] & 0x1f,
-                    to[1] & 0x1f, kind, npc_area_name(from[4]), from[0] & 0x1f, from[1] & 0x1f,
-                    DISGUISED_DRAGONLORD(rom) && vendorID[i] == chosen_NPC && chosen_NPC != 25 ? " (is the Dragonlord)" : "");
+            if(vn < sizeof(spoiler_vendors))
+                vn += (size_t)snprintf(spoiler_vendors + vn, sizeof(spoiler_vendors) - vn,
+                        "  %-22s %2d, %2d  %-12s from %s %d, %d%s\n", npc_area_name(to[4]), to[0] & 0x1f,
+                        to[1] & 0x1f, kind, npc_area_name(from[4]), from[0] & 0x1f, from[1] & 0x1f,
+                        DISGUISED_DRAGONLORD(rom) && vendorID[i] == chosen_NPC && chosen_NPC != 25 ? " (is the Dragonlord)" : "");
         }
     }
 
@@ -3581,7 +3577,7 @@ static void npc_shenanigans(dw_rom *rom)
         if(strlen(hint) > 0x8d12 - 0x8cc0)
             dwr_give_up("The Disguised Dragonlord hint is too long.");
         set_text(rom, 0x8cc0, hint);
-        dwr_spoiler_note("\nDragonlord: disguised as %s in %s, starting at %d, %d\n", disguise, location, dl_x, dl_y);
+        dwr_spoiler_note("Dragonlord: disguised as %s in %s, starting at %d, %d\n", disguise, location, dl_x, dl_y);
 
         // If Gwaelin was the Dragonlord...
         if(chosen_NPC == 24)
@@ -3594,7 +3590,7 @@ static void npc_shenanigans(dw_rom *rom)
         }
     }
     else if(DISGUISED_DRAGONLORD(rom))
-        dwr_spoiler_note("\nDragonlord: not disguised, on his throne in Charlock\n");
+        dwr_spoiler_note("Dragonlord: not disguised, on his throne in Charlock\n");
 }
 
 /**
@@ -4123,6 +4119,8 @@ void step_counter(dw_rom *rom)
 	 * gave 44, so it stays in bank 0's map tail or the fixed bank. */
 	const int at = in_map >= 0 ? in_map : (int)find_free_space(rom->content, FIXED_FREE_START, 21); // Starting address for new code
 	const uint16_t cpu = in_map >= 0 ? (uint16_t)(at + 0x8000) : (uint16_t)at;
+	/* Branch offsets: Done (the 0xa5 byte) is at offset 16. The 1st BNE ends at offset 5, so 16 - 5 = 11; the 2nd ends
+	 * at offset 10, so 16 - 10 = 6. Change both if a byte is added before Done. */
 	const uint8_t code[21] = {
         0xee, ram_s & 0xff, (ram_s >> 8) & 0xff,        // inc ram_s
         0xd0, 11,                                       // BNE to Done, no overflow on first byte
@@ -4292,7 +4290,7 @@ void random_princess_location(dw_rom *rom)
     rom->spike_table->x[1] = locations[i][5];
     rom->spike_table->y[1] = locations[i][6];
     rom->princess_map = locations[i][0];
-    dwr_spoiler_note("\nPrincess Gwaelin: %s %d, %d\n", SPOILER_MAP(locations[i][0]), locations[i][1], locations[i][2]);
+    dwr_spoiler_note("Princess Gwaelin: %s %d, %d\n", SPOILER_MAP(locations[i][0]), locations[i][1], locations[i][2]);
 }
 
 static uint16_t run_bank_win_code = 0;
@@ -5463,6 +5461,7 @@ void apply_stuff_to_rom(dw_rom *rom)
     gameplay_patches = 0;
     spoiler_notes_len = 0;
     spoiler_notes[0] = '\0';
+    spoiler_vendors[0] = '\0';
 
     /* Clear the unused code so we can make sure it's unused */
 #ifdef CLEAR_ALL_UNUSED_DATA
@@ -5593,7 +5592,7 @@ void apply_stuff_to_rom(dw_rom *rom)
  * @param rom The rom struct
  * @param path The name of the ROM file, which the spoiler file is named after
  */
-static void spoiler_log(dw_rom *rom, const char *path)
+static void spoiler_log(dw_rom *rom, const char *path, uint64_t crc)
 {
     static const char *const items[] = {"Nothing", "Erdrick's Armor", "Herb", "Key", "Torch",
         "Fairy Water", "Wings", "Dragon's Scale", "Fairy Flute", "Fighter's Ring", "Erdrick's Token",
@@ -5619,7 +5618,94 @@ static void spoiler_log(dw_rom *rom, const char *path)
         fprintf(stderr, "Unable to open file '%s' for writing\n", name);
         return;
     }
-    fprintf(out, "Seed %"PRIu64"\nFlags %s\n", rom->seed, rom->flags_encoded);
+    fprintf(out, "== Settings ==\nDWR %s\nSeed %"PRIu64"\nFlags %s\nChecksum %016"PRIX64"%s\n", VERSION, rom->seed,
+            rom->flags_encoded, crc, dwr_title_checksum_left_out() ? "" : " (the start menu shows the first 6)");
+    {
+        /* The gameplay flags that are not off, with Random already picked, except Summer Sale and Treasure Guards,
+         * whose Random picks per shop or chest. Settings with a default other than off (Crit Chance: Vanilla) count
+         * when changed. Names are the site's labels. Personal options (dwr_clear_personal), the look and sound
+         * options (Modern Spell Names, Noir Mode, music) and the Zelda II map, which has its own
+         * line, are left out. Fast Flute is stored inverted and is on unless turned off. */
+        static const char *const runmech_names[] = {"Vanilla", "DW2 - Always flat 2/3 chance", "DW4 - 50% first 2, 75% 3rd, 100% 4th",
+                                                     "Safer Vanilla - 100% on 4th run", "Costs XP"};
+        static const char *const crit_names[] = {"Never (0%)", "Vanilla (1/32)", "Double (1/16)", "Always (100%)",
+                                                 "Random (1-32)/32", "AG/256"};
+        static const char *const encounter_names[] = {"Default", "Low", "Medium", "High"};
+        static const char *const flute_names[] = {"Golem", "All but DL2", "All", "Random (any of the above)"};
+        static const char *const build_names[] = {"Original", "Free Selection", "Free Selection Unified", "Free Selection Plus"};
+        static const char *const gold_names[] = {"500-755 G", "5-20 G", "120 G", "Random (1-2000 G)", "560-815 G"};
+#define VALUE_NAME(tab, v) ((size_t)(v) < sizeof(tab) / sizeof((tab)[0]) ? (tab)[v] : "?")
+        const struct { int on; const char *name; const char *val; } gameplay[] = {
+            {SHUFFLE_CHESTS(rom) != 0, "Shuffle Chests & Searches"}, {RANDOM_CHEST_LOCATIONS(rom) != 0, "Random Chest Locations"},
+            {RANDOMIZE_GROWTH(rom) != 0, "Random Growth"}, {RANDOM_MAP(rom) != 0, "Random Map"},
+            {RANDOM_MAP_SIZE(rom) != 0, "Random Map Size"},
+            {RANDOMIZE_SPELLS(rom) != 0, "Random Spell Learning"}, {RANDOMIZE_SHOPS(rom) != 0, "Random Weapon Shops"},
+            {RANDOM_PRICES(rom) != 0, "Random Weapon Prices"}, {RANDOM_XP_REQS(rom) != 0, "Random XP Requirements"},
+            {HEAL_HURT_B4_MORE(rom) != 0, "Heal/Hurt Before \"More\""}, {STAIR_SHUFFLE(rom) != 0, "Stair Shuffle"},
+            {RUN_BANK(rom) != 0, "Run Bank"}, {KEY_HERB_COUNTER(rom) != 0, "Show Key & Herb Counter"},
+            {SAFE_START(rom) != 0, "Safe Start"}, {QUICK_SPELL(rom) != 0, "Quick Spell"},
+            {QUICK_SPELL_SWAP(rom) != 0, "Swap Quick Spell"}, {FAST_HILLS(rom) != 0, "Fast Hills"},
+            {ENCOUNTER_RATE(rom) != 0, "Encounter Rate", VALUE_NAME(encounter_names, ENCOUNTER_RATE(rom))}, {AUTO_RETURN(rom) != 0, "Auto Return"},
+            {RESPONSIVE_CONTROLS(rom) != 0, "Responsive Controls"}, {AUTO_STAIRS(rom) != 0, "Auto Stairs"},
+            {DEATH_NECKLACE(rom) != 0, "Death Necklace"}, {TORCH_IN_BATTLE(rom) != 0, "Torches in Battle"},
+            {REPEL_IN_DUNGEONS(rom) != 0, "Repel in Dungeons"}, {PERMANENT_REPEL(rom) != 0, "Permanent Repel"},
+            {PERMANENT_TORCH(rom) != 0, "Permanent Torch"}, {ALTERNATE_RUNNING(rom) != 0, "Alternate Running Algorithm"},
+            {DWX_RUN_MECHANICS(rom) != 0, "Run Mechanics", VALUE_NAME(runmech_names, DWX_RUN_MECHANICS(rom))}, {RANDOMIZE_PATTERNS(rom) != 0, "Random Monster Abilities"},
+            {RANDOMIZE_ZONES(rom) != 0, "Random Monster Zones"}, {RANDOM_ENEMY_STATS(rom) != 0, "Random Monster Stats"},
+            {RANDOM_ENEMY_DROPS(rom) != 0, "Random Monster XP & Gold"}, {CONSISTENT_STATS(rom) != 0, "Make Random Stats Consistent"},
+            {SCARED_SLIMES(rom) != 0, "Scared Metal Slimes"}, {SCALED_SLIMES(rom) != 0, "Scaled Metal Slime XP"},
+            {NORMALIZED_XP_GOLD(rom) != 0, "Normalized Monster XP/Gold"}, {FAST_TEXT(rom) != 0, "Fast Text"},
+            {SPEED_HACKS(rom) != 0, "Speed Hacks"}, {(FAST_XP(rom) | VERY_FAST_XP(rom)) != 0, "Leveling Speed", VERY_FAST_XP(rom) ? "Very Fast" : "Fast"},
+            {OPEN_CHARLOCK(rom) != 0, "Open Charlock"}, {SHORT_CHARLOCK(rom) != 0, "Short Charlock"},
+            {EASY_CHARLOCK(rom) != 0, "Easy Charlock"}, {FREE_CHARLOCK(rom) != 0, "Free Charlock"},
+            {NO_ARMOR_IN_CHARLOCK(rom) != 0, "No Armor in Charlock"}, {NO_SWORD_IN_CHARLOCK(rom) != 0, "No Sword in Charlock"},
+            {INN_IN_CHARLOCK(rom) != 0, "Charlock Inn"}, {NO_KEYS(rom) != 0, "Don't Require Magic Keys"},
+            {SUMMER_SALE(rom) != 0, "Summer Sale"},
+            {NO_HURTMORE(rom) != 0, "No Hurtmore"}, {NO_NUMBERS(rom) != 0, "No Numbers"},
+            {INVISIBLE_HERO(rom) != 0, "Invisible Hero"}, {INVISIBLE_NPCS(rom) != 0, "Invisible NPCs"},
+            {TREASURE_GUARDS(rom) != 0, "Treasure Guards"}, {BIG_SWAMP(rom) != 0, "Big Swamp"},
+            {ROTATE_DUNGEONS(rom) != 0, "Randomly Rotate/Mirror Dungeons"}, {BIGGER_RADIANT(rom) != 0, "Bigger Radiant"},
+            {CURSED_PRINCESS(rom) != 0, "Cursed Princess"}, {THREES_COMPANY(rom) != 0, "Three's Company"},
+            {DEATH_COUNTER(rom) != 0, "Show Death Counter"}, {ONLY_HEALMORE(rom) != 0, "Only Healmore"},
+            {SHUFFLE_INN_PRICES(rom) != 0, "Inn Prices"}, {SHUFFLE_KEY_PRICES(rom) != 0, "Key Prices"},
+            {SHUFFLE_VENDORS(rom) != 0, "Vendor Shuffle"}, {DISGUISED_DRAGONLORD(rom) != 0, "Disguised Dragonlord"},
+            {MAGIC_HERBS(rom) != 0, "Magic Herbs"}, {CRIT_CHANCE(rom) != 1, "Crit Chance", VALUE_NAME(crit_names, CRIT_CHANCE(rom))}, {CRIT_DL1(rom) != 0, "DL1 Crits"}, {CRIT_DL2(rom) != 0, "DL2 Crits"},
+            {DAMAGE_BONKS(rom) != 0, "Bonk Damage"}, {DISCARDABLE_FLUTE(rom) != 0, "Discard Flute"},
+            {FORMIDABLE_FLUTE(rom) != 0, "Flute Is For", VALUE_NAME(flute_names, FORMIDABLE_FLUTE(rom))}, {FAST_FLUTE(rom) != 0, "Fast Flute"},
+            {LEVEL_1_RADIANT(rom) != 0, "Level 1 Radiant"}, {LEVEL_1_REPEL(rom) != 0, "Level 1 Repel"},
+            {RETURN_ESCAPES(rom) != 0, "Return Escapes"}, {RETURN_TO_ZOOM(rom) != 0, "Return to Town"},
+            {WARP_WHISTLE(rom) != 0, "Warp Whistle"}, {LEVELUP_REFILL(rom) != 0, "Level-Up Refill"},
+            {MAX_KEYS(rom) != 0, "Random Key Carry"}, {MAX_HERBS(rom) != 0, "Random Herb Carry"},
+            {RADISH_FINISH(rom) != 0, "Radish Finish"}, {UNBREAKABLE_KEYS(rom) != 0, "Unbreakable Keys"},
+            {ASCETIC_KING(rom) != 0, "Ascetic King"}, {CHEST_GOLD_AMOUNT(rom) != 0, "Gold Chest Contents", VALUE_NAME(gold_names, CHEST_GOLD_AMOUNT(rom))},
+            {RANDOM_PRINCESS_LOC(rom) != 0, "Random Princess Location"},
+            {UNGUARDED_OW_SEARCHSPOT(rom) != 0, "Unguarded Overworld Search Spot"},
+            {HINTS(rom) != 0, "Hints", "Corrected"}, {HURTMORE_DOORS(rom) != 0, "Hurtmore Doors"},
+            {RANDOM_SPELL_COSTS(rom) != 0, "Random Spell Costs"}, {NPC_GUILLOTINE(rom) != 0, "NPC Guillotine"},
+            {MASK_OW_LOCATIONS(rom) != 0, "Masked Overworld Locations"}, {BUILD_OPTIONS(rom) != 0, "Build Options", VALUE_NAME(build_names, BUILD_OPTIONS(rom))},
+            {RANDOM_TOWN_ENTRANCES(rom) != 0, "Random Town Entrances"},
+        };
+        const char *sep = "";
+        size_t col = (size_t)fprintf(out, "Gameplay flags on: ");
+        for (i = 0; i < sizeof(gameplay) / sizeof(gameplay[0]); i++) {
+            if (gameplay[i].on) {
+                size_t len = strlen(gameplay[i].name) + (gameplay[i].val ? 2 + strlen(gameplay[i].val) : 0);
+                if (sep[0] && col + 2 + len > 100) {   /* wrap near 100 characters with a hanging indent */
+                    fprintf(out, ",\n  ");
+                    col = 2;
+                } else {
+                    col += (size_t)fprintf(out, "%s", sep);
+                }
+                if (gameplay[i].val)
+                    fprintf(out, "%s: %s", gameplay[i].name, gameplay[i].val);
+                else
+                    fprintf(out, "%s", gameplay[i].name);
+                col += len;
+                sep = ", ";
+            }
+        }
+        fprintf(out, "%s\n", sep[0] ? "" : "none");
+    }
     if (RANDOM_MAP(rom)) {
         fprintf(out, "Biome %s\n", BIOME(rom) < BIOME_COUNT ? dwr_biome_names[BIOME(rom)] : "?");
     }
@@ -5628,7 +5714,7 @@ static void spoiler_log(dw_rom *rom, const char *path)
                 LITE_SHUFFLE(rom) ? "Lite shuffle" : DEEP_SHUFFLE(rom) ? "Deep shuffle" : "no shuffle",
                 LOCK_TANTEGEL(rom) ? ", Tantegel locked" : "");
     }
-    fprintf(out, "\nPlaces (x, y on the overworld unless noted)\n");
+    fprintf(out, "\n== Places ==\n(x, y on the overworld unless noted)\n");
     for (i = 0; i < sizeof(places) / sizeof(places[0]); i++) {
         const dw_warp *w = &rom->map.warps_from[places[i].warp];
         fprintf(out, "  %-18s %3d, %3d", places[i].name, w->x, w->y);
@@ -5647,20 +5733,22 @@ static void spoiler_log(dw_rom *rom, const char *path)
             fprintf(out, "  %-18s %3d, %3d\n", dock_names[i], w->x, w->y);
         }
     }
-    fprintf(out, "\nChests\n");
+    fprintf(out, "\n== Chests ==\n");
     for (i = 0; i < CHEST_COUNT; i++) {
         dw_chest *c = &rom->chests[i];
         fprintf(out, "  %-20s %3d, %3d  %s\n", SPOILER_MAP(c->map),
                 c->x, c->y, c->item < sizeof(items) / sizeof(items[0]) ? items[c->item] : "Gold");
     }
-    fprintf(out, "\nSearch spots\n");
+    fprintf(out, "\n== Search spots ==\n");
     for (i = 0; i < 3; i++) {
         uint8_t m = rom->search_table->map[i], it = rom->search_table->item[i];
         fprintf(out, "  %-20s %3d, %3d  %s\n", SPOILER_MAP(m),
                 rom->search_table->x[i], rom->search_table->y[i],
                 it < sizeof(items) / sizeof(items[0]) ? items[it] : "Gold");
     }
-    fputs(spoiler_notes, out);
+    fputs(spoiler_vendors, out);
+    if (spoiler_notes[0])
+        fprintf(out, "\n== Notes ==\n%s", spoiler_notes);
     if (HINTS(rom) == 1) {
         /* The directions the Corrected hints give, worked out the same way. */
         static const char *const dirs[] = {"east", "west", "south", "north"};
@@ -5672,7 +5760,7 @@ static void spoiler_log(dw_rom *rom, const char *path)
             {WARP_HAUKSNESS, WARP_CANTLIN, "Cantlin is %s of Hauksness"},
             {WARP_GARINHAM, WARP_HAUKSNESS, "Hauksness is %s of Garinham"},
             {WARP_RIMULDAR, WARP_JERK_CAVE, "The Rainbow Drop shrine is %s of Rimuldar"}};
-        fprintf(out, "\nHints (Corrected)\n");
+        fprintf(out, "\n== Hints ==\n(Corrected text)\n");
         for (i = 0; i < sizeof(said) / sizeof(said[0]); i++) {
             enum Direction d = find_direction(rom, said[i].from, said[i].to);
             fprintf(out, "  ");
@@ -5894,7 +5982,7 @@ static uint64_t dwr_randomize_once(const char* input_file, uint64_t seed, char *
 
     no_space_handler = NULL;
 
-    spoiler_log(rom, output_file);
+    spoiler_log(rom, output_file, crc);
     if (!dwr_write(rom, output_file)) {
         free(rom->header);
         free(rom->expansion);
@@ -5916,10 +6004,35 @@ BOOL dwr_last_repacked(void)
     return last_repacked;
 }
 
+/* Turns off the personal options in decoded flag bytes. print_race_card in cli/main.c and drop_personal below
+ * use it, so the bits are written once. */
+void dwr_clear_personal(uint8_t raw[28], BOOL flashing)
+{
+    raw[3] &= 0x3f;     /* Menu Wrapping */
+    raw[14] &= 0xb3;    /* Disable Music, Custom Spell Names, Skip Credits; keeps 0x20 and 0x02 unless flashing */
+    raw[16] &= 0xef;    /* Don't Mute Jingles */
+    raw[22] &= 0xfe;    /* Winter Theme */
+    raw[26] &= 0xbf;    /* Disable Cursor Blink */
+    if (flashing) {
+        raw[14] &= 0xd1;    /* Spell Flashing (0x20), Screen Shake (0x02) */
+        raw[17] &= 0x7f;    /* Red Flashes */
+    }
+    raw[27] &= FLAGS_27_USED;   /* keep No Sword in Charlock and Bigger Radiant */
+}
+
+/* The names of the BETA flags that are on (Zelda II Map, its Shuffle and Lock Tantegel), or "" when none is. */
+void dwr_beta_names(const uint8_t raw[28], char *out, size_t size)
+{
+    out[0] = 0;
+    if (raw[26] & 0x10)
+        snprintf(out, size, "Zelda II Map%s%s", (raw[26] & 0x0c) ? ", Zelda II Shuffle" : "",
+                (raw[26] & 0x02) ? ", Lock Tantegel" : "");
+}
+
 /* Turns off personal options in a flag string (the ones the race card leaves out), so a build that is out
  * of room can go without them. The harmless ones go first. With flashing TRUE, Spell Flashing, Red Flashes and
  * Screen Shake are turned off too, and only once the harmless ones are gone. Returns FALSE when none was on.
- * The same bits as print_race_card in cli/main.c. */
+ * The bits are in dwr_clear_personal. */
 static BOOL drop_personal(char *flags, BOOL flashing)
 {
     uint8_t raw[28] = {0};
@@ -5943,16 +6056,7 @@ static BOOL drop_personal(char *flags, BOOL flashing)
     }
     if (!names[0])
         return FALSE;
-    raw[3] &= 0x3f;     /* Menu Wrapping */
-    raw[14] &= 0xb3;    /* Disable Music, Custom Spell Names, Skip Credits; keeps 0x20 and 0x02 unless flashing */
-    raw[16] &= 0xef;    /* Don't Mute Jingles */
-    raw[22] &= 0xfe;    /* Winter Theme */
-    raw[26] &= 0xbf;    /* Disable Cursor Blink */
-    if (flashing) {
-        raw[14] &= 0xd1;    /* Spell Flashing (0x20), Screen Shake (0x02) */
-        raw[17] &= 0x7f;    /* Red Flashes */
-    }
-    raw[27] &= FLAGS_27_USED;   /* keep No Sword in Charlock and Bigger Radiant */
+    dwr_clear_personal(raw, flashing);
     length = FLAG_CODE_LENGTH(raw);
     base32_encode(raw, 28, (unsigned char *)code);
     code[length] = '\0';

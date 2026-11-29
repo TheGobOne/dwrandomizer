@@ -639,9 +639,10 @@ static BOOL has_tag(const song_t *s, const char *const tags[4])
  * (add_reset_stubs in dwr.c). The credits hook is at $8000 in
  * banks 4 and 6, below the driver. Each bank holds its own copy of the driver at FT_BASE. */
 #define MUSIC_BANKS 5
-#define BANK4_HIGH 0xb3e8
+#define BANK4_HIGH 0xb378   /* site: 0xbfd8 - this = 3168 */
 /* The site plans the same room (BANK4_HIGH in site/index.html): if the credits code grows past this, move both. */
 _Static_assert(CREDITS_CODE_END <= BANK4_HIGH, "bank 4 credits code runs into BANK4_HIGH");
+_Static_assert(EXP_BANK_3_END <= FT_BASE, "bank 3 credits code runs into the music driver at FT_BASE");
 static int music_bank_count = 2;
 /* Bank 4's top piece also stops below its reset stub at $BFD8: bank 5's RESET vector points there for a
  * reset during the credits, which run in 32 KB mode with banks 4 and 5. */

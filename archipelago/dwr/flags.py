@@ -42,6 +42,8 @@ def decode(flags: str) -> List[int]:
         if count >= 8:
             count -= 8
             out.append((bits >> count) & 0xFF)
+    if count:   # a 44-letter code ends with 4 bits of byte 27, padded with zeros
+        out.append((bits << (8 - count)) & 0xFF)
     if len(out) < 25:
         raise ValueError("the DWR flag string is too short (copy the whole string from the DWR site)")
     return out
@@ -83,7 +85,7 @@ def unknown_values(flags: str) -> List[str]:
     """Names of the dropdown options whose value no option uses. The game builds them with the option's
     normal setting instead (the same as common/dwr.c update_flags and the site), so the ROM differs
     from what the code seems to say. Build Options 5 to 7, Run Mechanics 5 and 6, Gold Chest 6 and 7,
-    Leveling Speed 3, Crit Chance 7, and a Biome pattern the site has no choice for (only checked
+    Leveling Speed 3, Crit Chance 7, No Sword in Charlock with both bits set (used as on), and a Biome pattern the site has no choice for (only checked
     when byte 25 is 0, because a Biome past Riverlands is kept there)."""
     data = decode(flags)
     byte = lambda i: data[i] if i < len(data) else 0
@@ -92,8 +94,9 @@ def unknown_values(flags: str) -> List[str]:
         ("Build Options", (byte(24) & 0x1C) >> 2 >= 5, "Original"),
         ("Run Mechanics", (byte(21) & 0xE0) >> 5 in (5, 6), "Vanilla"),
         ("Gold Chest", (byte(21) & 0x1C) >> 2 >= 6, "the normal 500 to 755 G"),
-        ("Leveling Speed", byte(13) & 0x30 == 0x30, "Normal"),
+        ("Leveling Speed", (byte(13) & 0x30) == 0x30, "Normal"),
         ("Crit Chance", (byte(17) & 0x70) >> 4 == 7, "Vanilla"),
+        ("No Sword in Charlock", (byte(27) & 0xC0) == 0xC0, "on"),
         ("Biome", not byte(25) and biome not in (0x00, 0x01, 0x10, 0x11, 0x22), "Continent"),
     ]
     return [f"{name} (used as {normal})" for name, odd, normal in checks if odd]

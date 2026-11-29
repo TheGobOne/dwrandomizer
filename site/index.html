@@ -19,7 +19,7 @@ a{color:var(--link,inherit)}
 .opt .tog[data-state="2"]{background:var(--tog-rnd,var(--accent2,var(--accent)));color:var(--tog-on-fg,var(--bg));border-style:dashed}
 .opt .name{font-weight:700;align-self:center;cursor:pointer}
 .opt .desc{grid-column:2;margin:0;font-size:.85rem;color:var(--muted)}
-.opt[data-id=build] .desc,.opt[data-id=biome] .desc{white-space:pre-line}
+.opt[data-id=build] .desc,.opt[data-id=biome] .desc,.opt[data-id=freecharlock] .desc{white-space:pre-line}
 .opt.k-select,.opt.k-pack{grid-template-columns:1fr}
 .opt .hint{color:#ffd23f}
 .opt.k-select .desc,.opt.k-pack .desc{grid-column:1}
@@ -667,7 +667,7 @@ const TABS = [
    ["runmech","Run Mechanics","How escaping from battle is decided.","s",["Vanilla","Safer Vanilla - 100% on 4th run","DW2 - Always flat 2/3 chance","DW4 - 50% first 2, 75% 3rd, 100% 4th","Costs XP","Random"]],
    ["altrun","Alternate Running Algorithm","The run-blocking multiplier will depend on where you are. Random Monster Stats turns it on by itself.","t"],
    ["returnesc","Return Escapes","Return can be used in battle for a guaranteed escape.","t"],
-   ["bank","Run Bank","Kills earn banked escapes, faster for tougher monsters. Spend one with the BANK battle command. The number beside BANK is how many escapes you have. A dot after it means a third of the way to the next escape, and 2 dots mean 2 thirds. For example, BANK 2.. means 2 escapes and 2 thirds of the next. Not usable on the Dragonlord. Recommended with Run Mechanics set to Vanilla.","t","bank"],
+   ["bank","Run Bank","Kills earn banked escapes, faster for tougher monsters. Spend one with the BANK battle command. The number beside BANK is how many escapes you have. A dot after it means a third of the way to the next escape, and 2 dots mean 2 thirds. For example, BANK 2.. means 2 escapes and 2 thirds of the next. Dots show only while you have fewer than 10 escapes. Not usable on the Dragonlord. Recommended with Run Mechanics set to Vanilla.","t","bank"],
    ["quickspell","Quick Spell","Adds a battle command that casts your last spell again. Until a spell is cast, the command reads -----.","c"],
    ["quickswap","Swap Quick Spell","Puts SPELL in the top right slot and the quick spell command under it. Needs Quick Spell.","c"],
    ["torches","Torches in Battle","Torches and Fairy Water can be thrown at monsters.","t"]
@@ -694,11 +694,11 @@ const TABS = [
   "label":"Quest",
   "long":"Quest",
   "blurb":"The route to the end, how you win and who helps you find it.",
-  "sections":[{"title":"Route","note":"Free Charlock turns off the Charlock flags it cannot work with. Easy Charlock is turned off while Run Mechanics is anything but Vanilla, Random included.","ids":["opencharlock","shortcharlock","easycharlock","freecharlock","charlockinn","autoreturn","princessloc"]},{"title":"How You Win","note":"","ids":["disguised","cursed","three","radish"]},{"title":"People","note":"","ids":["hints","invnpc","guillotine"]}],
+  "sections":[{"title":"Route","note":"Free Charlock turns off the Charlock flags it cannot work with and turns No Armor and No Sword in Charlock on. Easy Charlock is turned off while Run Mechanics is anything but Vanilla, Random included.","ids":["opencharlock","shortcharlock","easycharlock","freecharlock","charlockinn","autoreturn","princessloc"]},{"title":"How You Win","note":"","ids":["disguised","cursed","three","radish"]},{"title":"People","note":"","ids":["hints","invnpc","guillotine"]}],
   "items":[
    ["opencharlock","Open Charlock","No need to create a bridge to enter Charlock Castle.","t"],
    ["shortcharlock","Short Charlock","Charlock Dungeon will be much shorter.","t"],
-   ["freecharlock","Free Charlock","Entering Charlock puts you beside the Dragonlord. Talk to him when you are ready to fight. Erdrick's Sword and Armor are never in a Charlock chest. Turns on No Armor and No Sword in Charlock. Turns off Short Charlock, Easy Charlock, Three's Company, Cursed Princess, Radish Finish and Disguised Dragonlord.","c"],
+   ["freecharlock","Free Charlock","Entering Charlock puts you beside the Dragonlord. Talk to him when you are ready to fight. Erdrick's Sword and Armor are never in a Charlock chest.\nTurns on No Armor and No Sword in Charlock.\nTurns off Short Charlock, Easy Charlock, Three's Company, Cursed Princess, Radish Finish and Disguised Dragonlord.","c"],
    ["autoreturn","Auto Return","When the Dragonlord's second form falls, Return is cast for you, and you arrive in front of Tantegel, or at your Return to Town point.","c"],
    ["disguised","Disguised Dragonlord","The Dragonlord roams Alefgard as a random NPC. The original location hints at where he is.","t"],
    ["cursed","Cursed Princess","Get Gwaelin to take a Cursed Belt when you return her to win.","t"],
@@ -888,6 +888,7 @@ const State = {
     if((bytes[26]&0x02)&&!(bytes[26]&0x0c)){ this.v.locktantegel=0; this.oddBits=true; }
     if((bytes[26]&0x10)&&(bytes[0]&0x03)) this.oddBits=true;
     if((bytes[26]&~FLAGS_26_USED&255)||(bytes[27]&~FLAGS_27_USED&255)) this.oddBits=true;
+    if((bytes[27]&0xc0)===0xc0) this.oddBits=true; /* No Sword in Charlock: both bits is read as on, as dwr.c does */
     this.bankCap=(bytes[12]&0x7f)||9;
     this.bankLevel=((bytes[12]&0x80)>>6)|(bytes[14]&1);
     this.emit('*'); return true;
@@ -991,12 +992,12 @@ function songsFromPack(text){
 /* Room per music bank, from gen_driver.py's output (FT_SONGS), and the randomizer's song limit. */
 /* These room figures are a guess for picking songs, so the build is the truth: songs it could not place are read from its log and
    shown in the result window and the space line, and the picks are only a plan. */
-const BANK_ROOM=8627, MAX_MUSIC_SONGS=24;
+const BANK_ROOM=8657, MAX_MUSIC_SONGS=24;
 /* Bank 5 ends below the reset vectors; bank 4 holds songs below and above the credits code
    (pick_room in custom_music.c). */
 /* Bank 6 and bank 4's top piece stop below the reset stub at $BFD8 (40 bytes less), and bank 3 below the
    vectors at $BFFA (6 less). */
-const BANK5_ROOM=8621, BANK4_LOW=435, BANK4_HIGH=3056, ROOMS=[BANK_ROOM-40,BANK_ROOM-6,BANK5_ROOM,BANK4_LOW,BANK4_HIGH];
+const BANK5_ROOM=8651, BANK4_LOW=465, BANK4_HIGH=3168, ROOMS=[BANK_ROOM-40,BANK_ROOM-6,BANK5_ROOM,BANK4_LOW,BANK4_HIGH];
 /* The order custom_music_apply places songs in, which decides what fits. */
 const PLACE_ORDER=['StatScroll','Overworld','Encounter','Charlock','Cave','Town','Tantegel','Dragonlord','Title','OriginalCredits','CharlockFinalFloor','Hauksness'];
 /* Who gets first claim on the space when slots are on Random. */
@@ -1211,15 +1212,17 @@ const DEP_NAME={map:'Random Map',z2map:'Zelda II Map',z2shuffle:'Zelda II Shuffl
 /* What a blocker has to be doing, where "is on" would not make sense (Run Mechanics is a dropdown). */
 const DEP_PHRASE={map:'Random Map is on. Turn Random Map off first',runmech:'Run Mechanics is not Vanilla'};
 function needsOff(id){ const d=DEPENDS[id]; if(!d) return false;
-  if(d.needs){ const v=State.v[d.needs]|0; if(!(d.ok?d.ok(v):v)) return true; }
+  if(d.needs){ const v=State.v[d.needs]|0; if(!(d.ok?d.ok(v):v)||needsOff(d.needs)) return true; }
   return !!(d.blockedBy&&d.blockedBy.some(o=>State.v[o]|0)); }
+/* The parent that is really missing: a needed flag that is itself off points at its own parent. */
+const rootNeed=n=>needsOff(n)&&DEPENDS[n].needs?rootNeed(DEPENDS[n].needs):n;
 /* The key under a tab's title, only naming what that tab has. */
 function legendFor(items){ const tri=items.some(it=>it[3]===T), remix=items.some(it=>REMIX_IDS.includes(it[0])), pers=items.some(it=>PERSONAL.includes(it[0]));
   return '[ ] off  [x] on'+(tri?'  [?] random':'')+'  Click, or press Enter, to '+(tri?'cycle':'switch')+'.'+(remix?'  REMIX marks flags added in this version.':'')+(pers?'  PERSONAL options are yours only: not in the shared code.':''); }
 /* Flags still being tested: a BETA tag, and the build may change before the next release. */
 const BETA_IDS=['z2map','z2shuffle','locktantegel'];
 /* The Copy text's BETA line: the BETA flags that are on, or nothing. */
-const betaLine=()=>{ const on=BETA_IDS.filter(id=>State.v[id]|0).map(id=>State.find(id)[1]); return on.length?'BETA: '+on.join(', ')+' (the map may change in a later version)\n':''; };
+const betaLine=()=>{ const on=BETA_IDS.filter(id=>(State.v[id]|0)&&!needsOff(id)).map(id=>State.find(id)[1]); return on.length?'BETA: '+on.join(', ')+' (the map may change in a later version)\n':''; };
 const REMIX_IDS=['nosword','bigradiant','autostairs','flutefast','discardflute','responsive','autoreturn','bank','biome','encounters','freecharlock','keyherb','noshake','pack','quickspell','quickswap','safestart','nocursorblink','fasthills','z2map','z2shuffle','locktantegel'];
 REMIX_IDS.forEach(id=>{ if(!State.find(id)) console.warn('REMIX_IDS names an option that does not exist: '+id); });
 /* An option with no place in the flag bytes would be dropped from every code without a word. Encounters and Swap Quick Spell are written by hand in flags(). */
@@ -1272,17 +1275,17 @@ function control(it, opts){
     /* Only an option another flag forces off is disabled. One that merely needs a parent stays clickable, so a stray bit in a code can be cleared. */
     root.querySelector('.name').classList.add('hasneed');
     const dep=()=>{ const forcer=d.forcedOnBy&&d.forcedOnBy.find(o=>State.v[o]|0);
-      if(forcer){ root.classList.remove('needsoff'); if(input){ if(input.tagName==='BUTTON') input.setAttribute('aria-disabled','true'); else input.disabled=true; } tag.hidden=false; tag.textContent='On while '+DEP_NAME[forcer]+' is on'; tag.title=tag.textContent; return; }
+      if(forcer){ root.classList.remove('needsoff'); if(input){ if(input.tagName==='BUTTON') input.setAttribute('aria-disabled','true'); else input.disabled=true; } tag.hidden=false; tag.textContent='On while '+DEP_NAME[forcer]+' is on'; tag.title=tag.textContent; root.title=(baseTitle?baseTitle+' ':'')+'Turned on by '+DEP_NAME[forcer]+'.'; return; }
       const off=needsOff(id), by=d.blockedBy&&d.blockedBy.find(o=>State.v[o]|0); root.classList.toggle('needsoff',off); tag.hidden=!off;
       /* A blocked toggle keeps its Tab stop (aria-disabled, and triBtn ignores the click), so a keyboard user can still reach it and hear why. */
       if(input){ if(input.tagName==='BUTTON') input.setAttribute('aria-disabled',off&&!!by?'true':'false'); else input.disabled=off&&!!by; }
       root.title=baseTitle;
       if(off){ /* The blocker is the reason when there is one: turning on what it needs would not help. */
-        tag.textContent=by?'Off while '+(DEP_PHRASE[by]||DEP_NAME[by]+' is on'):'Needs '+(d.label||DEP_NAME[d.needs]); tag.title=tag.textContent;
+        tag.textContent=by?'Off while '+(DEP_PHRASE[by]||DEP_NAME[by]+' is on'):'Needs '+(d.label||DEP_NAME[rootNeed(d.needs)]); tag.title=tag.textContent;
         root.title=(baseTitle?baseTitle+' ':'')+tag.textContent+'.'; }
       /* The Random note only matters while the option is on or random. */
       else if(d.maybe&&d.maybe(State.v[d.needs]|0)&&(State.v[id]|0)){ tag.hidden=false; tag.textContent=d.maybeText; tag.title=d.maybeTitle||''; } else tag.hidden=true; };
-    const watch=[d.needs,...(d.blockedBy||[]),...(d.forcedOnBy||[]),id];
+    const watch=[d.needs,...(DEPENDS[d.needs]?[DEPENDS[d.needs].needs]:[]),...(d.blockedBy||[]),...(d.forcedOnBy||[]),id];
     State.on(i=>{ if(watch.includes(i)||i==='*') dep(); }); dep(); }
   return root;
 }
@@ -1458,6 +1461,14 @@ function personalAloneFixes(){
   if(personalFixCache&&personalFixCache.key===key&&personalFixCache.rom===State.rom) return personalFixCache.ok;
   let ok=false; try{ ok=!!buildOnce(false,true).data; }catch(e){ ok=false; }
   personalFixCache={key,rom:State.rom,ok}; return ok; }
+/* Whether the build without the personal options still lacks the music wait loop (that is a log warning, not a failure). */
+let waitFixCache=null;
+function personalFixesWaitLoop(){
+  if(!personalAloneFixes()) return false;
+  const key=buildKey(false);
+  if(waitFixCache&&waitFixCache.key===key&&waitFixCache.rom===State.rom) return waitFixCache.ok;
+  let ok=false; try{ const b=buildOnce(false,true); ok=!!b.data&&!(b.log||[]).some(t=>t.includes('No room for the music wait loop')); }catch(e){ ok=false; }
+  waitFixCache={key,rom:State.rom,ok}; return ok; }
 function spaceMessage(){ if(personalAloneFixes()) return 'Not enough ROM space with your personal options on. Turn some of them off (the ones marked PERSONAL) and it will fit.'; const on=SPACE_FLAGS.filter(id=>State.v[id]).map(id=>State.find(id)[1]);
   if(State.pack) on.splice(1,0,'Custom Music Pack');
   return 'Not enough ROM space for these flags. '+(on.length?'Try turning off one of: '+on.slice(0,5).join(', ')+'.':'Try turning some flags off.'); }
@@ -1694,7 +1705,7 @@ function goBlock(out){
       if(log.some(t=>t.includes('Repacked the game code'))) lines.push({text:'The game code was repacked to make room, so this checksum can differ from racers on the same flags and seed with other personal options.'});
       { const drop=log.find(t=>t.startsWith('Out of room, so these personal options are left out'));
         if(drop) lines.push({text:'Out of room, so these personal options are left out of this ROM: '+drop.slice(drop.indexOf(': ')+2).replace(/\.\s*$/,'')+'.'}); }
-      if(log.some(t=>t.includes('No room for the music wait loop'))) lines.push({text:'This ROM is short on space, so the custom music may slow down a little when the game is busy.'});
+      if(log.some(t=>t.includes('No room for the music wait loop'))) lines.push({text:'This ROM is short on space, so the custom music may slow down a little when the game is busy. '+(personalFixesWaitLoop()?'Turn off a personal option to fix it.':(()=>{ const on=SPACE_FLAGS.filter(id=>State.v[id]).map(id=>State.find(id)[1]); if(State.pack) on.splice(1,0,'Custom Music Pack'); return on.length?'Try turning off one of: '+on.slice(0,5).join(', ')+'.':'Turn off a flag or a music pick to fix it.'; })())});
       if(last.some(t=>t.includes('No room for the Hauksness whistle stop'))) lines.push({text:'The Hauksness Warp Whistle stop did not fit in this ROM, so the whistle has the 6 towns only.'});
       if(picks.count&&((State.v.nomusic|0)||log.some(t=>t.includes('Disable Music is on')))){
         /* Nothing failed to fit: the pack was never put in the ROM. */
@@ -1860,9 +1871,9 @@ try{ const q=new URLSearchParams(location.hash.slice(1)), f=q.get('f'), sd=q.get
 /* A link made with another version can give a different ROM, so it says which version it came from. */
 State.checkLinkVersion=()=>{ const cur=dwrVersion(); if(!cur||!State.addNote) return;
   if(State.linkNoVersion){ State.linkNoVersion=false; State.linkVersion='';
-    State.addNote('This link has no version. Links made before v1.2.2 have none, and every checksum changed in 1.2.2, so compare checksums.'); return; }
+    State.addNote('Link from before v1.2.2; this page is v'+cur+'. The ROM differs, so compare checksums.'); return; }
   const v=State.linkVersion; if(!v) return; State.linkVersion='';
-  if(v!==cur) State.addNote('This link was made with DWR v'+v+'; this page is v'+cur+'. The same flags and seed can make a different ROM, so compare checksums.'); };
+  if(v!==cur) State.addNote('Link from v'+v+'; this page is v'+cur+'. The ROM may differ, so compare checksums.'); };
 State.on(()=>{ try{ const v=dwrVersion(); history.replaceState(null,'','#f='+State.flags(true)+'&s='+State.seed+(v?'&v='+v:'')); }catch(e){} });
 State.on(()=>{ try{ localStorage.setItem(COMFORT_KEY,JSON.stringify(Object.fromEntries(COMFORT.map(id=>[id,State.v[id]?1:0])))); }catch(e){} });
 State.on(()=>{ try{ localStorage.setItem('dwrSprite',State.find('sprite')[4][State.v.sprite|0]||'Random'); }catch(e){} });
@@ -2016,13 +2027,15 @@ const apCount=()=>{ const n=AP_REJECT.filter(id=>(State.v[id]|0)===1).length; co
 /* Patch notes. Put each new update first in CHANGELOG with a new id: the tab glows for anyone who has not opened that id yet. */
 const CHANGELOG=[
   {id:'2026-11-28-fixes',title:'Fixes and small features',notes:[
-    'Bigger Radiant: the full radius 7 light lasts 160 steps before it shrinks, twice the original 80.',
-    'Fixed: casting Bigger Radiant no longer hangs the game (thanks Vriaeliss). The end stats show Steps with 5 digits.',
-    'Fixed: No Sword in Charlock and Bigger Radiant were dropped from codes the generator rewrites (command line options, repaired codes, Archipelago patches, the race card).',
-    'Fixed: turning Free Charlock off gives No Armor and No Sword in Charlock back the values they had before.',
-    'Steps stop at 65535. The other end stats stop at 9999, the most their 4 digits can show.',
-    'Fixed: the Costs XP run mechanic halved enemy XP of 1024 and up wrongly. No current monster gives that much.',
-    'The Copy text and the command line race card name the BETA flags that are on.',
+    'Bigger Radiant: the full light lasts 160 steps, twice the original 80.',
+    'The end stats show Steps with 5 digits.',
+    'No Sword in Charlock and Bigger Radiant are kept in codes the generator rewrites (command line options, repaired codes, Archipelago patches, the race card).',
+    'Turning Free Charlock off gives No Armor and No Sword in Charlock back the values they had before.',
+    'Steps stop at 65535. The other end stats and the monster stat counters stop at 9999, the most their 4 digits can show.',
+    'Costs XP no longer shrinks enemy XP of 1024 and up wrongly. No option gives an enemy that much XP (Random Monster XP & Gold stays under 500), so no current seed changes.',
+    'The Copy text and the command line race card name the BETA flags that are on. The Copy text BETA line leaves out flags that are off because Zelda II Map is off.',
+    'No Sword in Charlock can be set to Random.',
+    'The spoiler log has section headings.',
     'Help text: Free Charlock says it turns No Armor and No Sword in Charlock on, Zelda II Shuffle says a shuffle has no Golem, and Run Bank has an example.']},
   {id:'2026-11-28-polish',title:'Site polish',notes:[
     'The page fits a desktop window up to 1400 px high. The left column scrolls inside it.',
@@ -2050,7 +2063,7 @@ const tabsApi=makeTabs(tabList,panel,tabs,(t,p)=>{
     return; }
   if(t.id==='changelog'){ clogMark(); tabsApi.btns.changelog.classList.remove('glow');
     p.append(el('h2',{text:'Changelog'}),el('p',{class:'blurb',text:'What changed in each update, newest first.'}),
-      el('div',{class:'clog'},CHANGELOG.flatMap(e=>[el('h3',{class:'optsec',text:e.title+'  ('+e.id+')'}),el('ul',null,e.notes.map(n=>el('li',{text:n})))])));
+      el('div',{class:'clog'},CHANGELOG.flatMap(e=>[el('h3',{class:'optsec',text:e.title+'  ('+e.id.slice(0,10)+')'}),el('ul',null,e.notes.map(n=>el('li',{text:n})))])));
     return; }
   const tab=tabById(t.id);
   p.append(el('h2',{text:tab.long}),el('p',{class:'legend',text:legendFor(tab.items)}),el('div',{class:'opts'},tab.sections.flatMap(s=>[

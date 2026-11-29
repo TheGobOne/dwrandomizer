@@ -111,25 +111,20 @@ static void print_race_card(const char *flags, uint64_t seed, uint64_t crc)
 {
     uint8_t raw[28] = {0};
     char code[64] = {0};
+    char beta[64];
     int length;
 
     strncpy(code, flags, 44);
     base32_decode((uint8_t *)code, raw);
-    raw[3] &= 0x3f;     /* Menu Wrapping */
-    raw[14] &= 0x91;    /* Disable Music, Spell Flashing, Custom Spell Names, Skip Credits, Screen Shake */
-    raw[16] &= 0xef;    /* Don't Mute Jingles */
-    raw[17] &= 0x7f;    /* Red Flashes */
-    raw[22] &= 0xfe;    /* Winter Theme */
-    raw[26] &= 0xbf;    /* Disable Cursor Blink */
-    raw[27] &= FLAGS_27_USED;
+    dwr_clear_personal(raw, TRUE);
     length = FLAG_CODE_LENGTH(raw);
     base32_encode(raw, 28, (uint8_t *)code);
     code[length] = '\0';
     printf("\nDWR - %s\n", VERSION);
     printf("Flags: %s\n", code);
-    if (raw[26] & 0x10)   /* Zelda II Map, Shuffle (0x0c) and Lock Tantegel (0x02) are BETA, as on the site */
-        printf("BETA: Zelda II Map%s%s (the map may change in a later version)\n",
-                (raw[26] & 0x0c) ? ", Zelda II Shuffle" : "", (raw[26] & 0x02) ? ", Lock Tantegel" : "");
+    dwr_beta_names(raw, beta, sizeof beta);
+    if (beta[0])   /* Zelda II Map, Shuffle and Lock Tantegel are BETA, as on the site */
+        printf("BETA: %s (the map may change in a later version)\n", beta);
     printf("Seed: %"PRIu64"\n", seed);
     if (dwr_title_checksum_left_out())
         printf("Checksum: %016"PRIX64" (this ROM had no room to show it on the title screen)\n", crc);
@@ -352,14 +347,22 @@ int main(int argc, char **argv)
     uint8_t raw[28] = {0};
     strncpy(encoded, flags, 44);
     base32_decode((uint8_t *)encoded, raw);
+    /* Free Charlock from the command line (or an AP patch) goes in before the 1st normalize, which forces No Armor
+     * and No Sword on from that bit. */
+    if (free_charlock >= 0)
+        raw[11] = (uint8_t)((raw[11] & 0xfd) | (free_charlock ? 0x02 : 0));
+    uint8_t raw_before[28];
+    memcpy(raw_before, raw, sizeof(raw));
     /* Dropdown values no option uses get their normal setting here, as on the site, so the file name and the
      * race card show the code the ROM is built from. dwr_randomize then finds nothing left to change. */
-    const BOOL odd_flags = dwr_normalize_flags(raw);
+    BOOL odd_flags = dwr_normalize_flags(raw);
     if (odd_flags)
         printf("Some flag values are not recognized, so those options use their normal setting.\n");
+    /* Forced bits (Free Charlock turns No Armor and No Sword on) are not a repair, but the code must show them. */
+    const BOOL forced = memcmp(raw_before, raw, sizeof(raw)) != 0;
     /* A cap or level with Run Bank off is cleared below even when no option is given, so a code gives the
      * same flags and file name with or without other options. */
-    if (odd_flags || bank_cap || bank_level >= 0 || encounters >= 0 || quick_spell >= 0 || quick_swap >= 0 || no_blink >= 0 || fast_hills >= 0 || key_herb >= 0 || free_charlock >= 0 || auto_return >= 0 || responsive >= 0 || auto_stairs >= 0 || biome >= 0 || z2_map >= 0 || lock_tantegel >= 0 ||
+    if (odd_flags || forced || bank_cap || bank_level >= 0 || encounters >= 0 || quick_spell >= 0 || quick_swap >= 0 || no_blink >= 0 || fast_hills >= 0 || key_herb >= 0 || free_charlock >= 0 || auto_return >= 0 || responsive >= 0 || auto_stairs >= 0 || biome >= 0 || z2_map >= 0 || lock_tantegel >= 0 ||
             run_bank >= 0 || safe_start >= 0 || fast_flute >= 0 || discard_flute >= 0 || no_shake >= 0 ||
             no_spell_flash >= 0 || no_red_flash >= 0 || no_music >= 0 || dont_mute_jingles >= 0 || skip_credits >= 0 || menu_wrap >= 0 ||
             (!(raw[11] & 0x0c) && (raw[12] || (raw[14] & 0x01)))) {
@@ -382,8 +385,6 @@ int main(int argc, char **argv)
             raw[3] = (uint8_t)((raw[3] & 0xfd) | (auto_return ? 0x02 : 0));
         if (auto_stairs >= 0)
             raw[22] = (uint8_t)((raw[22] & 0xef) | (auto_stairs ? 0x10 : 0));
-        if (free_charlock >= 0)
-            raw[11] = (uint8_t)((raw[11] & 0xfd) | (free_charlock ? 0x02 : 0));
         /* The bits are those in common/dwr.h. For pairs, the low bit is on and the high bit is random. */
         if (run_bank >= 0)
             raw[11] = (uint8_t)((raw[11] & 0xf3) | (run_bank << 2));

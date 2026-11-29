@@ -90,15 +90,16 @@ A step onto a hill takes as long as a step onto grass. The original game waits e
 
 #### No Sword in Charlock ####
 
-Erdrick's Sword is never in a chest in Charlock Castle. It works like No Armor in Charlock, and the two can be on together. Free Charlock turns it on. It uses the top 2 bits of the 27th flag byte, so a code with it on is 44 characters.
+Erdrick's Sword is never in a chest in Charlock Castle. It works like No Armor in Charlock, and the two can be on together. Free Charlock turns it on. It is the second bit of the 28th flag byte, so a code with it on is 44 characters.
 
 
 #### Bigger Radiant ####
 
-Radiant lights the full radius 7 circle for 160 steps before it starts to shrink, where the original lasts 80. After that it shrinks by 2 every 60 steps, as in the original. The spell also starts growing from radius 5 in a cave instead of 3, which only shortens the grow animation. It is the third bit of the 27th flag byte, so a code with it on is 44 characters.
+Radiant lights the full radius 7 circle for 160 steps before it starts to shrink, where the original lasts 80. The spell also starts growing from radius 5 in a cave instead of 3. It is the third bit of the 28th flag byte, so a code with it on is 44 characters.
+
 #### Zelda II Map ####
 
-Beta: the site marks the 3 Zelda II flags BETA, and the maps they make may change before the next release.
+Beta: the site marks the 3 Zelda II flags BETA, and the maps they make may change before the next release. A BETA seed may build differently in a later version. The site warns when a link's version differs from the page's version.
 
 The overworld is the Zelda II overworld map. Tantegel stands at the north palace, and the Dragon Warrior towns and caves stand on Zelda II towns and caves. It cannot go with Random Map: with Random Map on, it is turned off, and on the site it is greyed out. It uses the 27th flag byte, so a code with it on is 44 characters. Command line: `--z2-map on`.
 
@@ -114,7 +115,7 @@ Stepping onto stairs takes them at once, the way stepping onto a town enters it,
 
 #### Free Charlock ####
 
-Entering Charlock from the overworld puts you in the Dragonlord's room, beside him and facing him. Nothing starts by itself: talk to him when you are ready, and the usual dialogue and fight follow. Erdrick's Sword and Erdrick's Armor are never in a Charlock chest, since most of Charlock is skipped. Short Charlock, Easy Charlock, Three's Company, Cursed Princess, Radish Finish and Disguised Dragonlord are turned off and disabled while it is on. No Armor in Charlock and No Sword in Charlock are turned on and locked while it is on, on the website and in the generator. On a very full ROM the build stops, as it does for other flags that need space. It is part of the checksum, along with Auto Return. Command line: `--free-charlock on`.
+Entering Charlock from the overworld puts you in the Dragonlord's room, beside him and facing him. Nothing starts by itself: talk to him when you are ready, and the usual dialogue and fight follow. Erdrick's Sword and Erdrick's Armor are never in a Charlock chest, since most of Charlock is skipped. Short Charlock, Easy Charlock, Three's Company, Cursed Princess, Radish Finish and Disguised Dragonlord are turned off and disabled while it is on. No Armor in Charlock and No Sword in Charlock are turned on and locked while it is on, on the website and in the generator. Because it forces No Sword in Charlock on, every Free Charlock code is 44 characters. On a very full ROM the build stops, as it does for other flags that need space. It is part of the checksum, along with Auto Return. Command line: `--free-charlock on`.
 
 
 #### Show Key & Herb Counter ####
@@ -350,7 +351,7 @@ Adds a row to the stats window showing how many times you've died. With Show Key
 
 #### Step Counter ####
 
-The post-credits sequence will show how many steps you've taken in your entire playthrough.
+The post-credits sequence will show how many steps you've taken in your entire playthrough. Steps stops at 65535. The other end stats stop at 9999, the most their 4 digits can show.
 
 
 #### Summer Sale Chance ####
@@ -506,7 +507,7 @@ Usage: `dwrandomizer [options] <rom_file> [flags [seed [sprite]]] <output_dir>`.
 | `--original-credits` | `on` or `off`. `off` turns on Skip Original Credits |
 | `--menu-wrap` | `on` or `off`: Menu Wrapping |
 | `--race-card` | `on` or `off`. `on` prints a card after the build to paste into a race: version, the flags without your personal options, the seed and the checksum. It has the same flags, seed and checksum as the site's Copy text, without the link |
-| `--spoiler` | `on` or `off`: `on` writes a `.spoiler.txt` next to the ROM. It changes the checksum, so a spoiler seed never matches one without |
+| `--spoiler` | `on` or `off`: `on` writes a `.spoiler.txt` next to the ROM (the sections that apply, in order: Settings, Places, Chests, Search spots, Vendors (x, y in town), Notes, Hints). It changes the checksum, so a spoiler seed never matches one without |
 
 Most of these also exist as options on the website, including the spoiler log.
 
@@ -517,5 +518,6 @@ Most of these also exist as options on the website, including the spoiler log.
 - `NPC Guillotine` can also trigger the above problem, but if that happens, the block is not replaced with a water tile.
 - With the `Disguised Dragonlord` flag, there will likely be some graphical glitches in both Dragonlord fights, depending on his location. They are purely cosmetic and do not affect the ability to run away or to complete the game.
 - The village music plays after spending the night at the `Charlock Inn`, but it fixes itself as the music changes to something else (e.g. enemy encounter, death necklace use, …).
+- The site remembers your personal options (Disable Music, Disable Spell Flashing, Disable Cursor Blink, Disable Red Flashes, Disable Screen Shake, Custom Spell Names, Skip Original Credits, Winter Theme, Don't Mute Jingles, Menu Wrapping) and the hero sprite between visits. Gameplay flags and the seed are not saved between visits: reopen the page from a link (it holds the flags, seed and version), a saved preset or the seed history to get them back.
 - Copying a save does not copy its `Warp Whistle` list. Continuing a game at 0 XP is treated as a new game and clears the list and the `Run Bank`.
 - If too many flags that require ROM space are active at the same time, it might not be possible to generate a seed. Flags that add a lot of code are Free Charlock, Run Bank, Warp Whistle, Hurtmore Doors and Build Options (not measured since the bank 6 fallbacks), so turn one of those off if you run into that problem.

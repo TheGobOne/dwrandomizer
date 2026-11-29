@@ -31,6 +31,7 @@ CASES = [
     ("Gold Chest 5", 21, 0x1C, 5 << 2), ("Gold Chest 6", 21, 0x1C, 6 << 2), ("Gold Chest 7", 21, 0x1C, 7 << 2),
     ("Leveling Speed 2", 13, 0x30, 0x20), ("Leveling Speed 3", 13, 0x30, 0x30),
     ("Crit Chance 6", 17, 0x70, 0x60), ("Crit Chance 7", 17, 0x70, 0x70),
+    ("No Sword in Charlock 3", 27, 0xC0, 0xC0),
     ("Biome 0x02", 2, 0x33, 0x02), ("Biome 0x22", 2, 0x33, 0x22),
 ]
 
@@ -43,9 +44,13 @@ def with_value(code, index, mask, value):
         for bit in range(8):
             if m & (0x80 >> bit):
                 bits[i * 8 + bit] = 1 if v & (0x80 >> bit) else 0
+    bits += [0] * (-len(bits) % 5)
+    while len(bits) < (index + 1) * 8:   # byte 27 is past the end of the 44 letter code
+        bits += [0] * 5
     put(index, mask, value)
     if index == 2:
         put(25, 0xFF, 0)
+    del bits[max(220, len(code) * 5):]   # a 44 letter code holds 220 bits; the padding above is all zero past them
     return "".join(F.BASE32[int("".join(map(str, bits[i:i + 5])), 2)] for i in range(0, len(bits), 5))
 
 

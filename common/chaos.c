@@ -300,6 +300,9 @@ static void chaos_running(dw_rom *rom)
 
     printf("Enabling alternate running algorithm...\n");
 
+    /* This writes its whole 53-byte run code even when Run Mechanics will replace it. That is safe only because
+     * chaos_mode() runs before modify_run_rate() in dwr.c, so the Run Mechanics patch lands last. */
+
     vpatch(rom, 0xee94, 53,
       /*EE94*/ 0xa5, 0x45,       /* LDA $45   ; Load the current map.         */
       /*EE96*/ 0xc9, 0x14,       /* CMP #$14  ; If it's 20 or more...         */

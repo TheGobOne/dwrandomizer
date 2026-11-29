@@ -240,6 +240,12 @@ BOOL dwr_normalize_flags(uint8_t raw[28]);
 BOOL dwr_last_repacked(void);
 /* TRUE when the last build had no room for the checksum on the title menu (Archipelago builds only). */
 BOOL dwr_title_checksum_left_out(void);
+/* Turns off the personal options (the ones the race card leaves out) in the 28 decoded flag bytes. With flashing
+ * FALSE, Spell Flashing, Red Flashes and Screen Shake stay as they are. */
+void dwr_clear_personal(uint8_t raw[28], BOOL flashing);
+/* Writes "Zelda II Map, Zelda II Shuffle, Lock Tantegel" style names (no leading comma)  of the BETA flags that are on in raw
+ * (empty when none), so the race card names them. */
+void dwr_beta_names(const uint8_t raw[28], char *out, size_t size);
 void dwr_give_up(const char *why);
 /* Adds text to the spoiler log. Each build starts with none, so a retried build does not repeat lines. */
 void dwr_spoiler_note(const char *fmt, ...);

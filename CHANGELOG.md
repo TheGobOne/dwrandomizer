@@ -1,17 +1,16 @@
 # AP support and a Zelda II map #
 
-* New flag: No Sword in Charlock. Erdrick's Sword is never in a Charlock chest, like No Armor in Charlock. Free Charlock turns both on.
+* New flag: No Sword in Charlock. Erdrick's Sword is never in a Charlock chest, like No Armor in Charlock. Free Charlock turns both on. No Sword in Charlock can be set to Random.
 * New flag: Bigger Radiant. Radiant's full radius 7 light lasts 160 steps before it shrinks, twice the original 80. It also starts growing from radius 5 in a cave instead of 3.
-* Fixed: Bigger Radiant no longer hangs the game when cast (thanks Vriaeliss).
 * The end stats show Steps with 5 digits.
-* Fixed: No Sword in Charlock and Bigger Radiant were dropped from codes the generator rewrites (command line options, repaired codes, Archipelago patches, the race card).
-* Fixed: turning Free Charlock off on the site gives No Armor and No Sword in Charlock back the values they had before.
-* Steps stop at 65535. The other end stats stop at 9999, the most their 4 digits can show.
-* Fixed: Costs XP divided enemy XP of 1024 and up wrongly (no current monster gives that much).
+* Steps stop at 65535. The other end stats and the monster stat counters stop at 9999, the most their 4 digits can show.
+* Costs XP no longer shrinks enemy XP of 1024 and up wrongly. No option gives an enemy that much XP (Random Monster XP & Gold stays under 500), so no current seed changes.
 * The site's Copy text, the race card and the command line log name the BETA flags that are on.
-* Flag codes with either one are 44 characters (they are in the 27th flag byte).
+* The spoiler log has section headings. The sections are Settings (version, seed, flags, checksum, and the gameplay flags that are on), Places, Chests, Search spots, Vendors, Notes (Dragonlord, Princess and Flute song) and Hints. Hints shows the corrected text below each hint as "(Corrected text)".
+* Flag codes with No Sword in Charlock, Bigger Radiant or Free Charlock are 44 characters (these flags are in the 28th flag byte). Free Charlock forces No Sword in Charlock on, so every Free Charlock code is 44 characters. 40 and 42 character codes still work.
 * New flag (beta): Zelda II Map. The overworld is the Zelda II map, with the Dragon Warrior places on its towns, caves and palaces. Cannot go with Random Map. CLI: --z2-map on
 * New flag (beta): Zelda II Shuffle. Lite swaps towns with towns and caves with caves; Deep mixes every place. CLI: --z2-map lite or --z2-map deep
+* Thanks to Vriaeliss for the Radiant hang report.
 * Site: Archipelago tab, replacing the ??? tab. It makes your player YAML and downloads dwr.apworld. The host installs that world file, since this remix is not built into Archipelago.
 * New flag (beta): Lock Tantegel. Tantegel stays at the north palace while the rest shuffle (Lite or Deep). CLI: --lock-tantegel on
 

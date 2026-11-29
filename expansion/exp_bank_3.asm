@@ -49,11 +49,20 @@ exp_count_encounter:
     asl
 exp_inc_mon_counter:
     tax
+    lda $6671,x
+    ldy $6670,x
+    jsr exp_at_cap
+    bcs +
     inc $6670,x
     bne +
     inc $6671,x
-+
-    rts
++   rts
+
+exp_at_cap:                ; A = high byte, Y = low byte; carry set if the counter is 9999 ($270F) or more
+    cmp #$27
+    bne +                  ; the carry from cmp already says higher or lower
+    cpy #$0f
++   rts
 
 exp_count_spell_use:
     lda SELECTED_ITEM
@@ -63,12 +72,10 @@ exp_count_spell_use:
 exp_inc_counter:           ; the end stats print 4 digits, so these stop at 9999 ($270F)
     tax
     lda $6631,x
-    cmp #$27
-    bne +
-    lda $6630,x
-    cmp #$0f
-    beq ++
-+   inc $6630,x
+    ldy $6630,x
+    jsr exp_at_cap
+    bcs ++
+    inc $6630,x
     bne +
     inc $6631,x
 +
@@ -108,5 +115,6 @@ exp_sort_inventory:
     sta $a8,x
     beq --
 +   jmp exp_load_last_bank
+exp_bank_3_end:
 
 .org $c000

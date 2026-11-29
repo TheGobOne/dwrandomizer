@@ -121,8 +121,8 @@ start_music:
     lda #>credits_data
     sta STATS_ADDR+1
 
--   ldx #0
-    lda (STATS_ADDR,x)
+-   ldy #0                  ; every handler starts with Y=0: nothing below changes Y before it runs
+    lda (STATS_ADDR),y
     pha
     jsr inc_stats_addr
     pla
@@ -131,10 +131,8 @@ start_music:
     jsr handle_instruction
     jmp -
 +   jsr convert_character
-    sta NEXT_TILE
-    jsr exp_wait_for_nmi
-    jsr inc_ppu_position
-    jmp - 
+    jsr put_tile
+    bpl -                   ; always: put_tile returns with N=0 (the PPU position is below $8000)
 
 convert_character:
     pha
@@ -162,37 +160,30 @@ convert_character:
     rts
 
 handle_instruction:
-    cmp #INSTR_REPEAT_CHAR
+    cmp #INSTR_REPEAT_CHAR      ; prints the character count+1 times, for counts up to $80 (the bpl loop stops early at $81 and up)
     bne +next_instr
-    ldy #0
     lda (STATS_ADDR),y
     tax
     iny
 -   lda (STATS_ADDR),y
     jsr convert_character
-    sta NEXT_TILE
-    jsr exp_wait_for_nmi
-    jsr inc_ppu_position
+    jsr put_tile
     dex
     bpl -
     iny
     tya
-    jsr add_stats_addr
-    rts
+    jmp add_stats_addr
 
 +next_instr:
     cmp #INSTR_LOAD_CHR
     bne +next_instr
-    ldy #0
     lda (STATS_ADDR),y
     jsr load_chr_bank_0
-    jsr inc_stats_addr
-    rts
+    jmp inc_stats_addr
 
 +next_instr:
     cmp #INSTR_WRITE_ZP
     bne +next_instr
-    ldy #0
     lda (STATS_ADDR),y
     tax
     iny
@@ -200,13 +191,11 @@ handle_instruction:
     sta $00,x
     iny
     tya
-    jsr add_stats_addr
-    rts
+    jmp add_stats_addr
 
 +next_instr:
     cmp #INSTR_SET_PPUATTR
     bne +next_instr
-    ldy #0
     lda (STATS_ADDR),y
     sta PPUATTR_LEN
     pha
@@ -218,26 +207,24 @@ handle_instruction:
     jsr add_stats_addr
     jsr exp_wait_for_nmi
     pla
-    jsr add_ppu_position
-    rts
+    jmp add_ppu_position
 
 +next_instr:
     cmp #INSTR_WAIT
     bne +next_instr
-    ldx #0
-    lda (STATS_ADDR,x)      ; load the number of frames to wait into X
+    lda (STATS_ADDR),y      ; load the number of frames to wait into X
     tax
     jsr inc_stats_addr      ; increment the stats script pointer
 -   jsr exp_wait_for_nmi    ; wait one frame
     dex                     ; decrement X
     bne -                   ; If X is not zero, wait longer
+handler_rts:
     rts
 
 +next_instr:
     cmp #INSTR_MON_STAT
     bne +next_instr
-    ldx #0
-    lda (STATS_ADDR,x)      ; load the monster index
+    lda (STATS_ADDR),y      ; load the monster index
     asl                     ; double it (2 bytes per monster)
     clc
     adc #$70                ; Add @$6670 to this number and store in the
@@ -247,108 +234,74 @@ handle_instruction:
     sta TMP_ADDR+1
     jsr inc_stats_addr      ; increment the stats script pointer
 
+    ldx #2                  ; 3 columns, 80 bytes apart
+-   txa
+    pha                     ; keep the count: the BCD code uses X and Y
     jsr addr_to_bcd         ; convert the value at TMP_ADDR to a BCD
     jsr print_bcd           ; print the result to the screen
-    lda #$5f                ; queue up a blank space
-    sta NEXT_TILE           ; print the blank space
-    jsr exp_wait_for_nmi
-    jsr inc_ppu_position    ; move the cursor
+    pla
+    tax
+    dex
+    bmi handler_rts         ; no blank after the last column
+    jsr put_blank           ; print a blank space and move the cursor (keeps X)
     lda TMP_ADDR
     clc
     adc #80                 ; add 80 to the temporary address
     sta TMP_ADDR
-    bcc +
+    bcc -
     inc TMP_ADDR+1
-+
-    jsr addr_to_bcd         ; convert the value at TMP_ADDR to a BCD
-    jsr print_bcd           ; print the result to the screen
-    lda #$5f                ; queue up a blank space
-    sta NEXT_TILE           ; print the blank space
-    jsr exp_wait_for_nmi
-    jsr inc_ppu_position
-    lda TMP_ADDR
-    clc
-    adc #80                 ; add 80 to the temporary address
-    sta TMP_ADDR
-    bcc +
-    inc TMP_ADDR+1
-+
-    jsr addr_to_bcd         ; convert the value at TMP_ADDR to a BCD
-    jsr print_bcd           ; print the result to the screen
-    rts
+    bcs -                   ; always: C is still 1
 
 +next_instr:
     cmp #INSTR_PLAY_TIME
     bne +next_instr
     lda #0
-    sta BCD_INPUT+1
-    lda HOURS
+    sta BCD_INPUT+1         ; bin_to_bcd leaves BCD_INPUT at 0, so this holds for all 4 values
+    ldx #3                  ; HOURS, MINUTES, SECONDS, FRAMES are FRAMES+3 down to FRAMES
+-   txa
+    pha                     ; keep the index: bin_to_bcd and print_bcd_x use X and Y
+    lda FRAMES,x
     sta BCD_INPUT
     jsr bin_to_bcd
-    jsr clear_bcd_zeros
-    ldx #2
+    pla
+    pha
+    cmp #3
+    bne +
+    jsr clear_bcd_zeros     ; only the hours lose their leading zero
++   ldx #2
     jsr print_bcd_x
+    pla
+    tax
+    dex
+    bmi handler_rts         ; no separator after the frames
+    lda time_separators,x
+    jsr put_tile            ; keeps X
+    bpl -                   ; always: put_tile returns with N=0
 
-    lda #$44
-    sta NEXT_TILE
-    jsr exp_wait_for_nmi
-    jsr inc_ppu_position
-
-    lda MINUTES
-    sta BCD_INPUT
-    jsr bin_to_bcd
-    ldx #2
-    jsr print_bcd_x
-
-    lda #$44
-    sta NEXT_TILE
-    jsr exp_wait_for_nmi
-    jsr inc_ppu_position
-
-    lda SECONDS
-    sta BCD_INPUT
-    jsr bin_to_bcd
-    ldx #2
-    jsr print_bcd_x
-
-    lda #$47
-    sta NEXT_TILE
-    jsr exp_wait_for_nmi
-    jsr inc_ppu_position
-
-    lda FRAMES
-    sta BCD_INPUT
-    jsr bin_to_bcd
-    ldx #2
-    jsr print_bcd_x
-    rts
+time_separators:            ; after SECONDS, MINUTES, HOURS
+    .db $47, $44, $44
 
 +next_instr:
     cmp #INSTR_SHOW_NUMBER
     bne +next_instr
-    ldy #0
     lda (STATS_ADDR),y      ; copy the data at the stats pointer into TMP_ADDR
     sta TMP_ADDR
     iny
     lda (STATS_ADDR),y
     sta TMP_ADDR + 1
-    jsr addr_to_bcd         ; convert the value at the address to BCD; A is still the address high byte
+    jsr addr_to_bcd         ; convert the value at the address to BCD
     ldx #4                  ; print 4 digits ...
-    cmp #>$6804             ; ... or 5 for the steps ($6804), the only stat that passes 9999
-    bne +
-    lda TMP_ADDR
-    cmp #<$6804
+    lda TMP_ADDR            ; ... or 5 for the steps ($6804), the only stat that passes 9999
+    cmp #<$6804             ; (no other SHOW_NUMBER address ends in $04)
     bne +
     inx
 +   jsr print_bcd_x
     lda #2
-    jsr add_stats_addr      ; Add 2 to the script pointer
-    rts
+    jmp add_stats_addr      ; Add 2 to the script pointer
 
 +next_instr:
     cmp #INSTR_SET_PPU
     bne +next_instr
-    ldy #0
     lda (STATS_ADDR),y      ; move the cursor to the indicated position
     sta PPU_POSITION
     iny
@@ -356,8 +309,7 @@ handle_instruction:
     sta PPU_POSITION+1
     iny
     tya
-    jsr add_stats_addr
-    rts
+    jmp add_stats_addr
 
 +next_instr:
     cmp #INSTR_FINISH 
@@ -369,31 +321,31 @@ handle_instruction:
 +   rts
 
 addr_to_bcd:                ; converts a 2 byte value at TMP_ADDR to a BCD
-    pha
     ldy #0
     lda (TMP_ADDR),y
     sta BCD_INPUT
     iny
     lda (TMP_ADDR),y
-    sta BCD_INPUT,y
+    sta BCD_INPUT+1
     jsr bin_to_bcd
-    jsr clear_bcd_zeros
-    pla
-    tay
-    rts
+    jmp clear_bcd_zeros
 
 print_bcd:                  ; prints 4 characters of the BCD to the screen
     ldx #4
 print_bcd_x:                ; prints X characters of the BCD to the screen
     dex
 -   lda BCD_RESULT,x
-    sta NEXT_TILE
-    jsr exp_wait_for_nmi
-    jsr inc_ppu_position
+    jsr put_tile
     dex
     bpl -
     rts
 
+put_blank:                  ; prints a blank space, then moves the cursor
+    lda #$5f
+put_tile:                   ; prints the tile in A, then moves the cursor (keeps X and Y). Returns with N=0, since
+                            ; the cursor's high byte is a PPU address below $8000: callers use bpl as an always-branch
+    sta NEXT_TILE
+    jsr exp_wait_for_nmi
 inc_ppu_position:           ; increments the position of the cursor
     lda #1
 add_ppu_position:           ; adds A to the position of the cursor
@@ -878,7 +830,7 @@ stats_data:
     .word $22D1 ; PPU address
     .db "Steps   "              ; 1 space shorter: its 5 digits end in the same column as the 4 above
     .db INSTR_SHOW_NUMBER
-    .word $6804 ; Data address
+    .word $6804 ; Data address (the 5-digit test in the number routine compares its low byte, $04)
 
     .db INSTR_SET_PPU
     .word $2311 ; PPU address

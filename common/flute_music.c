@@ -263,7 +263,7 @@ void randomize_flute_song(dw_rom *rom)
     for(i = 0; i<sizeof(songs[choice]); i++) {
         vpatch(rom, FLUTE_MUSIC_ADDRESS + i, 1, songs[choice][i]);
     }
-    dwr_spoiler_note("\nFlute song: %s\n", names[choice]);
+    dwr_spoiler_note("Flute song: %s\n", names[choice]);
 }
 
 

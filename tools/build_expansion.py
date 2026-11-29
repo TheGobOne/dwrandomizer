@@ -18,6 +18,8 @@ CREDITS_LABELS = (
     ('CREDITS_FAMISTUDIO_UPDATE', 'famistudio_update'),
     # End of bank 4's credits code: custom music puts songs above it (BANK4_HIGH in custom_music.c).
     ('CREDITS_CODE_END', 'credits_code_end'),
+    # End of bank 3's credits code: custom music copies its driver to FT_BASE, so this must stay below it.
+    ('EXP_BANK_3_END', 'exp_bank_3_end'),
     # End of the bank 3 patch: the unused flag-only routines are cleared up to here (dwr.c).
     ('BANK_3_PATCH_END', 'bank_3_patch_end'),
     # Where new fixed-bank code may go: from the first flag-only routine of the bank 3 patch. Routines whose flag
@@ -142,7 +144,7 @@ def main():
     asm6 = environ.get('ASM6F') or which('asm6f') or which('asm6')
     if not asm6:
         raise SystemExit("asm6f not found: add it to PATH or set ASM6F")
-    if run([asm6, '-q', '-f', '-dDWR_BUILD', 'credits.asm', 'credits.nes']
+    if run([asm6, '-q', '-m', '-f', '-dDWR_BUILD', 'credits.asm', 'credits.nes']
             ).returncode:
         return -1
 

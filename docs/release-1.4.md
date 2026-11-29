@@ -6,17 +6,16 @@ This is a hobby remix of [juef17's fork](https://github.com/juef17/dwrandomizer)
 
 ## New flags
 
-- No Sword in Charlock: Erdrick's Sword is never in a Charlock chest, like No Armor in Charlock. The 2 can be on together.
+- No Sword in Charlock: Erdrick's Sword is never in a Charlock chest, like No Armor in Charlock. The 2 can be on together. Free Charlock turns both on and locks them. No Sword in Charlock can be set to Random.
 - Bigger Radiant: Radiant's full radius 7 light lasts 160 steps before it shrinks, twice the original 80. It also starts growing from radius 5 in a cave instead of 3.
-- Fixed: casting Bigger Radiant no longer hangs the game (thanks Vriaeliss).
-- The end stats show Steps with 5 digits.
-- Fixed: No Sword in Charlock and Bigger Radiant were dropped from codes the generator rewrites (command line options, repaired codes, Archipelago patches, the race card).
-- Fixed: turning Free Charlock off on the site gives No Armor and No Sword in Charlock back the values they had before.
-- Steps stop at 65535. The other end stats stop at 9999, the most their 4 digits can show.
-- Fixed: Costs XP divided enemy XP of 1024 and up wrongly (no current monster gives that much).
+- Flag codes with No Sword in Charlock, Bigger Radiant or Free Charlock are 44 characters (these flags are in the 28th flag byte). Free Charlock forces No Sword in Charlock on, so every Free Charlock code is 44 characters. 40 and 42 character codes still work.
+
+## Other changes
+
+- The end stats show Steps with 5 digits. Steps stop at 65535. The other end stats and the monster stat counters stop at 9999, the most their 4 digits can show.
+- Costs XP no longer shrinks enemy XP of 1024 and up wrongly. No option gives an enemy that much XP (Random Monster XP & Gold stays under 500), so no current seed changes.
 - The site's Copy text, the race card and the command line log name the BETA flags that are on.
-- Free Charlock now turns No Armor in Charlock and No Sword in Charlock on and locks them.
-- Flag codes with either new flag are 44 characters. 40 and 42 character codes still work.
+- The spoiler log has section headings. The sections are Settings (version, seed, flags, checksum, and the gameplay flags that are on), Places, Chests, Search spots, Vendors, Notes (Dragonlord, Princess and Flute song) and Hints. Hints shows the corrected text below each hint as "(Corrected text)".
 
 ## Zelda II map (BETA)
 
