@@ -1461,15 +1461,6 @@ function personalAloneFixes(){
 function spaceMessage(){ if(personalAloneFixes()) return 'Not enough ROM space with your personal options on. Turn some of them off (the ones marked PERSONAL) and it will fit.'; const on=SPACE_FLAGS.filter(id=>State.v[id]).map(id=>State.find(id)[1]);
   if(State.pack) on.splice(1,0,'Custom Music Pack');
   return 'Not enough ROM space for these flags. '+(on.length?'Try turning off one of: '+on.slice(0,5).join(', ')+'.':'Try turning some flags off.'); }
-/* "Make it fit": tries each flag in SPACE_FLAGS that is on, smallest first, and turns off the 1st whose removal
-   lets the build fit. Returns its id, or null when no single flag is enough (nothing is changed then). */
-function fitBySpace(){
-  for(const id of SPACE_FLAGS.filter(id=>State.v[id]|0).reverse()){
-    const old=State.v[id]; State.v[id]=0; let ok=false;
-    try{ ok=!!buildOnce(false).data; }catch(e){ ok=false; }
-    if(ok){ State.emit(id); return id; }
-    State.v[id]=old; }
-  return null; }
 /* One full build in the browser. The button downloads it, and the space check only measures it. */
 function buildOnce(spoiler,gameplayOnly){
   /* The build writes a file named for the full flags. The download is named for the game flags (see the end of this function). */
@@ -1726,11 +1717,7 @@ function goBlock(out){
       }
       o.textContent=''; if(State.logSeed) State.logSeed();
       showResult(out_name,lines,data);
-    }catch(e){ o.textContent=e.message||'Something went wrong while randomizing.';
-      if(/^Not enough ROM space for these flags/.test(o.textContent)&&SPACE_FLAGS.some(id=>State.v[id]|0)){
-        const fit=el('button',{type:'button',class:'mini',text:'Make it fit',title:'Turns off the 1 flag from this list with the least code that makes the ROM fit, and says which.',onclick:()=>{
-          fit.disabled=true; const id=fitBySpace(); o.textContent=id?'Turned off '+State.find(id)[1]+' to make room. Press Randomize again.':'No single flag makes it fit. Turn off 2 or more of them.'; }});
-        o.append(' ',fit); } }
+    }catch(e){ o.textContent=e.message||'Something went wrong while randomizing.'; }
     b.disabled=false; }});
   /* Not kept between visits, so a racer never gets a spoiler checksum by accident. */
   const sp=el('button',{type:'button',class:'tog',role:'checkbox',id:'spoilerlog','aria-labelledby':'spoilerlogn','aria-describedby':'spoilerlogd'});
@@ -2036,7 +2023,6 @@ const CHANGELOG=[
     'Steps stop at 65535. The other end stats stop at 9999, the most their 4 digits can show.',
     'Fixed: the Costs XP run mechanic halved enemy XP of 1024 and up wrongly. No current monster gives that much.',
     'The Copy text and the command line race card name the BETA flags that are on.',
-    'New: a "Make it fit" button when the flags do not fit. It turns off the 1 flag with the least code that makes the ROM fit and says which.',
     'Help text: Free Charlock says it turns No Armor and No Sword in Charlock on, Zelda II Shuffle says a shuffle has no Golem, and Run Bank has an example.']},
   {id:'2026-11-28-polish',title:'Site polish',notes:[
     'The page fits a desktop window up to 1400 px high. The left column scrolls inside it.',

@@ -15,7 +15,6 @@ This is a hobby remix of [juef17's fork](https://github.com/juef17/dwrandomizer)
 - Steps stop at 65535. The other end stats stop at 9999, the most their 4 digits can show.
 - Fixed: Costs XP divided enemy XP of 1024 and up wrongly (no current monster gives that much).
 - The site's Copy text, the race card and the command line log name the BETA flags that are on.
-- Site: a Make it fit button when the flags do not fit. It turns off the 1 flag with the least code that makes the ROM fit and says which.
 - Free Charlock now turns No Armor in Charlock and No Sword in Charlock on and locks them.
 - Flag codes with either new flag are 44 characters. 40 and 42 character codes still work.
 
