@@ -1,5 +1,10 @@
 
 #include <setjmp.h>
+#if defined(__MINGW64__)
+/* mingw-w64 longjmp does an SEH unwind that crashes in -O2 builds; a NULL frame makes it a plain jump. */
+#undef setjmp
+#define setjmp(buf) _setjmp((buf), NULL)
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <stddef.h>
