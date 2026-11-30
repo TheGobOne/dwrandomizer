@@ -418,6 +418,10 @@ static BOOL add_bridges(dw_map *map)
 #define LAKE_RADIUS(m) ((m)->size * 22 / 100)
 #define LAKE_ISLAND 7
 
+#define CALDERA_MAX 3
+/* Where biome_caldera put its rings, for Charlock and Tantegel. */
+static int caldera_n, caldera_x[CALDERA_MAX], caldera_y[CALDERA_MAX], caldera_r;
+
 /* Set when a land mass has no free spot left, so the map is thrown away and drawn again. */
 static BOOL land_missing;
 /* Set once Tantegel and its Return point are placed on this try. */
@@ -664,8 +668,12 @@ static void place_charlock(dw_map *map, int largest, int next)
     } else {
         warp = &map->warps_from[WARP_CHARLOCK];
 
-        if (BIOME(map) == BIOME_CALDERA || BIOME(map) == BIOME_LAKE) {
-            /* The castle sits in the middle of the basin, or of the lake's island. */
+        if (BIOME(map) == BIOME_CALDERA) {
+            /* The castle sits in the middle of the 1st basin. */
+            x = caldera_x[0] + 3;
+            y = caldera_y[0];
+        } else if (BIOME(map) == BIOME_LAKE) {
+            /* The castle sits in the middle of the lake's island. */
             x = 63;
             y = 60;
         } else if (TEMPLATE_BIOME(map) || BIOME(map) == BIOME_ISLES) {
@@ -1110,13 +1118,17 @@ static BOOL place_landmarks(dw_map *map)
     }
 
     if (RANDOM_MAP(map) && BIOME(map) == BIOME_CALDERA) {
-        /* Tantegel inside the basin would skip the whole journey to Charlock. */
+        /* Tantegel inside a basin would skip the journey, or start it walled in. */
         const dw_warp *t = &map->warps_from[WARP_TANTEGEL];
-        const int dx = (int)t->x - 60, dy = (int)t->y - 60, r = map->size * 27 / 100 + 3;
+        const int r = caldera_r + 3;
+        int i;
 
-        if (dx * dx + dy * dy < r * r) {
-            printf("Tantegel is inside the caldera, retrying...\n");
-            return FALSE;
+        for (i = 0; i < caldera_n; i++) {
+            const int dx = (int)t->x - caldera_x[i], dy = (int)t->y - caldera_y[i];
+            if (dx * dx + dy * dy < r * r) {
+                printf("Tantegel is inside a caldera, retrying...\n");
+                return FALSE;
+            }
         }
     }
     if (RANDOM_MAP(map) && BIOME(map) == BIOME_LAKE) {
@@ -1372,18 +1384,19 @@ static void biome_coast(dw_map *map)
     }
 }
 
-/* A mountain ring around a basin with two passes. Charlock goes in the middle. */
-static void biome_caldera(dw_map *map)
+/* A mountain ring around a basin at (cx, cy), with passes on 2 different sides. */
+static void caldera_ring(dw_map *map, int cx, int cy, int r_out)
 {
     int x, y, dy, t, dist, outer, inner, first, second, side;
     int left = 0, right = 0;
-    int r_out = map->size * 27 / 100;
     int r_in = r_out - 5;
 
     /* The coast is already cut, so only water inside the land is changed here. */
-    for (y = 60 - r_out - 8; y <= 60 + r_out + 8; y++) {
-        for (x = 60 - r_out - 8; x <= 60 + r_out + 8; x++) {
-            dist = (x - 60) * (x - 60) + (y - 60) * (y - 60);
+    for (y = cy - r_out - 8; y <= cy + r_out + 8; y++) {
+        for (x = cx - r_out - 8; x <= cx + r_out + 8; x++) {
+            if (map_ob(x) || map_ob(y))
+                continue;
+            dist = (x - cx) * (x - cx) + (y - cy) * (y - cy);
             if (dist >= (r_out + 8) * (r_out + 8))
                 continue;
             if (map->tiles[x][y] == TILE_WATER) {
@@ -1393,14 +1406,14 @@ static void biome_caldera(dw_map *map)
             }
         }
     }
-    for (y = 60 - r_out; y <= 60 + r_out; y++) {
-        dy = y < 60 ? 60 - y : y - 60;
+    for (y = cy - r_out; y <= cy + r_out; y++) {
+        dy = y < cy ? cy - y : y - cy;
         left = biome_drift(left, 2);
         right = biome_drift(right, 2);
         outer = biome_isqrt(r_out * r_out - dy * dy);
         inner = dy < r_in ? biome_isqrt(r_in * r_in - dy * dy) : -1;
-        for (x = 60 - outer + left; x <= 60 + outer + right; x++) {
-            if (inner < 0 || x < 60 - inner + left || x > 60 + inner + right)
+        for (x = cx - outer + left; x <= cx + outer + right; x++) {
+            if (inner < 0 || x < cx - inner + left || x > cx + inner + right)
                 map->tiles[x][y] = TILE_MOUNTAIN;
         }
     }
@@ -1411,10 +1424,10 @@ static void biome_caldera(dw_map *map)
         for (dist = 0; dist < 2; dist++) {
             for (side = 0; side < 2; side++) {
                 int dir = side ? second : first;
-                if (dir == 0) map->tiles[60 + dist][60 - t] = TILE_GRASS;
-                if (dir == 1) map->tiles[60 + dist][60 + t] = TILE_GRASS;
-                if (dir == 2) map->tiles[60 - t][60 + dist] = TILE_GRASS;
-                if (dir == 3) map->tiles[60 + t][60 + dist] = TILE_GRASS;
+                if (dir == 0) map->tiles[cx + dist][cy - t] = TILE_GRASS;
+                if (dir == 1) map->tiles[cx + dist][cy + t] = TILE_GRASS;
+                if (dir == 2) map->tiles[cx - t][cy + dist] = TILE_GRASS;
+                if (dir == 3) map->tiles[cx + t][cy + dist] = TILE_GRASS;
             }
         }
     }
@@ -1422,14 +1435,13 @@ static void biome_caldera(dw_map *map)
      * pass always opens onto land that can be walked. */
     for (side = 0; side < 2; side++) {
         int dir = side ? second : first;
-        for (t = r_out + 5; t <= 59; t++) {
+        for (t = r_out + 5; ; t++) {
             BOOL cut = FALSE;
             for (dist = 0; dist < 2; dist++) {
-                uint8_t *tile = dir == 0 ? &map->tiles[60 + dist][60 - t] :
-                                dir == 1 ? &map->tiles[60 + dist][60 + t] :
-                                dir == 2 ? &map->tiles[60 - t][60 + dist] : &map->tiles[60 + t][60 + dist];
-                if (*tile == TILE_MOUNTAIN) {
-                    *tile = TILE_GRASS;
+                x = dir == 0 || dir == 1 ? cx + dist : dir == 2 ? cx - t : cx + t;
+                y = dir == 2 || dir == 3 ? cy + dist : dir == 0 ? cy - t : cy + t;
+                if (!map_ob(x) && !map_ob(y) && map->tiles[x][y] == TILE_MOUNTAIN) {
+                    map->tiles[x][y] = TILE_GRASS;
                     cut = TRUE;
                 }
             }
@@ -1437,6 +1449,43 @@ static void biome_caldera(dw_map *map)
                 break;
         }
     }
+}
+
+/* 1 to 3 calderas (Very Small 1, Small up to 2) at random spots on the land, smaller when there are more, never
+ * touching. Charlock goes in the middle of the 1st. */
+static void biome_caldera(dw_map *map)
+{
+    const int most = map->size >= 120 ? 3 : map->size >= 90 ? 2 : 1;
+    const int land = map->size * 36 / 100;    /* the coast is never nearer the middle than this */
+    int i, j, x, y, lo, hi, tries;
+    BOOL ok;
+
+    caldera_n = (int)mt_rand(1, most);
+    for (;;) {
+        /* A lone ring is smaller below Normal, so it still has room to move off the middle. */
+        caldera_r = map->size * (caldera_n == 1 ? (most == 3 ? 27 : 22) : caldera_n == 2 ? 19 : 16) / 100;
+        /* The ring and the 8 tiles of land around it stay on the map. */
+        lo = (120 - map->size) / 2 + caldera_r + 9;
+        hi = 119 - lo;
+        for (i = 0, tries = 0; i < caldera_n && tries < 1000; tries++) {
+            x = (int)mt_rand(lo, hi);
+            y = (int)mt_rand(lo, hi);
+            /* The middle on the land, so the land around the ring joins the rest. */
+            ok = (x - 60) * (x - 60) + (y - 60) * (y - 60) <= land * land;
+            for (j = 0; j < i && ok; j++)
+                ok = (x - caldera_x[j]) * (x - caldera_x[j]) + (y - caldera_y[j]) * (y - caldera_y[j]) >=
+                        (2 * caldera_r + 6) * (2 * caldera_r + 6);
+            if (ok) {
+                caldera_x[i] = x;
+                caldera_y[i++] = y;
+            }
+        }
+        if (i == caldera_n)
+            break;
+        caldera_n--;    /* too crowded: fewer, bigger rings */
+    }
+    for (i = 0; i < caldera_n; i++)
+        caldera_ring(map, caldera_x[i], caldera_y[i], caldera_r);
 }
 
 /* Runs a one tile wide river across the land from one coast to the other. */
@@ -2630,8 +2679,17 @@ retry_map:
         find_walkable_area(&rom->map, lm_sizes, &largest, &next);
         if (!largest)
             goto retry_map;
-        if (BIOME(rom) == BIOME_ISLES) {
-            /* Isles too far to bridge sink, so every island left is reachable. The land gate below judges what stays. */
+        if (BIOME(rom) == BIOME_ISLES || BIOME(rom) == BIOME_CALDERA) {
+            /* Isles too far to bridge sink, so every island left is reachable. The land gate below judges what stays.
+             * A caldera's land can be cut by the fill's mountains: the smaller side sinks the same way. */
+            if (BIOME(rom) == BIOME_CALDERA) {
+                for (i = 0; i < caldera_n; i++) {
+                    if (rom->map.walkable[caldera_x[i]][caldera_y[i]] != largest) {
+                        printf("A caldera is cut off from the rest of the land, retrying...\n");
+                        goto retry_map;
+                    }
+                }
+            }
             for (y = 0; y < 120; y++)
                 for (x = 0; x < 120; x++)
                     if (rom->map.walkable[x][y] && rom->map.walkable[x][y] != largest)
