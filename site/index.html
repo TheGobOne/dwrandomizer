@@ -239,9 +239,8 @@ body *{font-size:inherit!important}
 .clog ul{margin:.1rem .3rem .3rem 1.4rem;padding:0}
 .clog li{margin:.2rem 0}
 .idfields .row label{min-width:7.4rem}
-@media (min-width:1000px){.main{grid-template-columns:238px minmax(0,1fr) 252px}}
-/* Wide screens: the page fills the width, and the side columns grow with it so the middle column is not the only thing that stretches. */
-@media (min-width:1800px){.main{grid-template-columns:clamp(238px,16vw,364px) minmax(0,1fr) clamp(238px,16vw,364px)}}
+/* Side columns grow with the window. 270px is the least that keeps every Command tab and its count on 1 line at 14px text. */
+@media (min-width:1000px){.main{grid-template-columns:clamp(270px,17vw,364px) minmax(0,1fr) clamp(252px,19vw,364px)}}
 .title h1{white-space:nowrap;font-size:min(24px,calc((100vw - 4rem) / 53))!important}
 .btn.go,.btn.go:hover{background:#fff!important;color:var(--blue)!important;border-color:#fff!important}
 .opt .btag{display:inline-block;margin-left:.6em;padding:0 .3em;border:2px solid #ff9f43;color:#ff9f43;line-height:1.1;white-space:nowrap;font-weight:400}
@@ -325,7 +324,7 @@ html[data-font]:not([data-font=Pixel]) body{-webkit-font-smoothing:auto;font-smo
 input[type=file]{min-width:0;max-width:100%}
 /* Every command always shows. The hero picture gives up the space on short screens. */
 @media (min-width:1000px){
- .leftcol{display:flex;flex-direction:column;overflow:hidden auto;padding-top:.7rem;margin-top:-.7rem;height:calc(100% + .7rem)!important}
+ .leftcol{display:flex;flex-direction:column;overflow:hidden auto;padding-top:.7rem;margin-top:-.7rem;height:calc(100% + .7rem)!important;scrollbar-width:thin;scrollbar-color:currentColor transparent}
  .leftcol>*{flex:none}
  .leftcol>.herostack{flex:none;display:flex;flex-direction:column;min-height:0}
  .herostack>.herowin{flex:none}
@@ -604,7 +603,7 @@ const TABS = [
    {"title":"Travel","note":"","ids":["permrepel","repeldun","encounters","returntown"]}
   ],
   "items":[
-   ["maptype","Map Style","Generated: a new land drawn for each seed. Vanilla: the original land, with towns and caves shuffled. Zelda II (BETA): the Zelda II overworld, with the Dragon Warrior places on its towns, caves and palaces. Random (any of the above): for now it picks Vanilla or Generated; Zelda II is not in the pick yet.","s",["Generated","Vanilla","Zelda II (BETA)","Random (any of the above)"]],
+   ["maptype","Map Style","Generated: a new land drawn for each seed. Vanilla: the original land, with towns and caves shuffled. Zelda II (BETA): the Zelda II overworld, with the Dragon Warrior places on its towns, caves and palaces. Random (Generated or Vanilla): picks 1 of those 2 for each seed. Zelda II is not in the pick.","s",["Generated","Vanilla","Zelda II (BETA)","Random (Generated or Vanilla)"]],
    ["map","Generated Map","The overworld map will be randomly generated. Off: the original land, with towns and caves shuffled. Zelda II Map needs this off.","t"],
    ["mapsize","Generated Size","Size of a generated overworld. Needs Map Style: Generated.","s",["Normal","Small","Very Small","Random"]],
    ["biome","Biome","The shape of a generated overworld. Needs Map Style: Generated.","s",["Continents (Remix)","Caldera","Wasteland","Riverlands","Lake","Earth","Westeros","Highlands","Provinces","Isles","Serpent","Labyrinth","Fjords","Random"]],
@@ -2155,6 +2154,7 @@ const clogSeen=()=>{ try{ return localStorage.getItem(CLOG_KEY); }catch(e){ retu
 const clogMark=()=>{ try{ localStorage.setItem(CLOG_KEY,CHANGELOG[0].id); }catch(e){} };
 if(AP_SHOWN) tabs.push({id:'ap',label:'Archipelago',contents:()=>[document.createTextNode('Archipelago'),apCount()]});
 tabs.push({id:'changelog',label:'Changelog',contents:()=>[document.createTextNode('Changelog')]});
+let lastTab=TABS[0].id;
 const tabsApi=makeTabs(tabList,panel,tabs,(t,p)=>{
   if(t.id==='ap'){ p.append(el('h2',{text:'Archipelago'}),
     el('p',{class:'blurb',text:'Makes the player file for an Archipelago game from your flags and personal options.'}),
@@ -2164,6 +2164,7 @@ const tabsApi=makeTabs(tabList,panel,tabs,(t,p)=>{
     p.append(el('h2',{text:'Changelog'}),el('p',{class:'blurb',text:'What changed in each update, newest first.'}),
       el('div',{class:'clog'},CHANGELOG.flatMap(e=>[el('h3',{class:'optsec',text:e.title+'  ('+e.id.slice(0,10)+')'}),el('ul',null,e.notes.map(n=>el('li',{text:n})))])));
     return; }
+  lastTab=t.id;
   const tab=tabById(t.id);
   p.append(el('h2',{text:tab.long}),el('p',{class:'legend',text:legendFor(tab.items)}),el('div',{class:'opts'},tab.sections.flatMap(s=>[
     s.title?el('h3',{class:'optsec',text:s.title}):null,
@@ -2171,6 +2172,8 @@ const tabsApi=makeTabs(tabList,panel,tabs,(t,p)=>{
     s.ids[0]==='noflash'?flashMaster():null,
     ...s.ids.map(id=>control(State.find(id)))].filter(Boolean)).concat(t.id==='speed'?[gb.spoiler]:[]))); },'v','Settings categories');
 tabsApi.select(TABS[0].id);
+/* Escape leaves the Changelog for the settings tab you were on. */
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&tabsApi.current()==='changelog'){ tabsApi.select(lastTab); tabsApi.btns[lastTab].focus(); } });
 /* The Changelog button sits in the title header. It glows until the newest entry has been opened. */
 { const cb=tabsApi.btns.changelog; cb.classList.add('clogbtn'); if(clogSeen()!==CHANGELOG[0].id) cb.classList.add('glow'); setTimeout(()=>document.querySelector('.title').append(cb),0); }
 cmd.append(tabList);
