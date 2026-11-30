@@ -107,7 +107,13 @@ class FakeCtx:
         self.item_names = types.SimpleNamespace(lookup_in_game=lambda item: self._names[item])
         self.player_names = {1: "Tester", 2: "Friend"}
         self.slot = 1
+        self.team = 0
         self.bizhawk_ctx = None
+        self.sent = []
+
+    async def send_msgs(self, msgs):
+        # _give_item publishes the applied count for the tracker; keep the messages for tests to read.
+        self.sent.extend(msgs)
 
 
 def give(names, ram, received=0, mail_flag=0, guard_ok=True, client=None, chests=0, **ctx_args):
