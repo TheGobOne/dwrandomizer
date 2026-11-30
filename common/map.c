@@ -418,6 +418,15 @@ static BOOL add_bridges(dw_map *map)
 #define LAKE_RADIUS(m) ((m)->size * 22 / 100)
 #define LAKE_ISLAND 7
 
+/* Land a lake map needs. The usual gate grows with the map's width and asks for most of a Very Small map, where
+ * the round coast and the lake leave less than that, so it is capped at 45% of the square. */
+static int lake_min_area(const dw_map *m)
+{
+    int a = m->size * 42 - 3 * LAKE_RADIUS(m) * LAKE_RADIUS(m), cap = m->size * m->size * 45 / 100;
+
+    return a < cap ? a : cap;
+}
+
 #define CALDERA_MAX 3
 /* Where biome_caldera put its rings, for Charlock and Tantegel. */
 static int caldera_n, caldera_x[CALDERA_MAX], caldera_y[CALDERA_MAX], caldera_r;
@@ -2863,6 +2872,27 @@ static void biome_remix(dw_rom *rom)
     highland_despeckle(map);
 }
 
+/* Big Swamp for biomes that pick terrain from their own noise: a moisture map turns the wettest third of the
+ * grass, desert and forest into swamp, in large patches. */
+static void biome_more_swamp(dw_map *map)
+{
+    static int m[120][120];
+    int x, y, min, max, wet;
+
+    min = (120 - map->size) / 2;
+    max = 120 - min;
+    memset(m, 0, sizeof(m));
+    highland_noise(m, map->size / 4, 4);
+    highland_noise(m, map->size / 8, 2);
+    wet = highland_level(m, min, max, 660);
+    for (y = 0; y < 120; y++)
+        for (x = 0; x < 120; x++)
+            if (m[x][y] > wet && (map->tiles[x][y] == TILE_GRASS || map->tiles[x][y] == TILE_DESERT ||
+                    map->tiles[x][y] == TILE_TREES))
+                map->tiles[x][y] = TILE_SWAMP;
+    highland_despeckle(map);
+}
+
 /* Connects land masses across a one tile river in either direction. */
 static BOOL biome_add_bridge(dw_map *map)
 {
@@ -2928,30 +2958,44 @@ static BOOL biome_terrain(dw_rom *rom)
         case BIOME_HIGHLANDS:
             printf("Drawing highlands\n");
             biome_highlands(map);
+            if (BIG_SWAMP(rom))
+                biome_more_swamp(map);
             break;
         case BIOME_PROVINCES:
             printf("Drawing provinces\n");
             biome_provinces(map);
+            if (BIG_SWAMP(rom))
+                biome_more_swamp(map);
             break;
         case BIOME_ISLES:
             printf("Drawing isles\n");
             biome_isles(map);
+            if (BIG_SWAMP(rom))
+                biome_more_swamp(map);
             break;
         case BIOME_SERPENT:
             printf("Drawing a serpent\n");
             biome_serpent(map);
+            if (BIG_SWAMP(rom))
+                biome_more_swamp(map);
             break;
         case BIOME_LABYRINTH:
             printf("Drawing a labyrinth\n");
             biome_labyrinth(map);
+            if (BIG_SWAMP(rom))
+                biome_more_swamp(map);
             break;
         case BIOME_FJORDS:
             printf("Drawing fjords\n");
             biome_fjords(map);
+            if (BIG_SWAMP(rom))
+                biome_more_swamp(map);
             break;
         case BIOME_REMIX:
             printf("Drawing a remix\n");
             biome_remix(rom);
+            if (BIG_SWAMP(rom))
+                biome_more_swamp(map);
             break;
         case BIOME_LAKE:
             printf("Drawing a lake\n");
@@ -3219,8 +3263,7 @@ retry_map:
                 NEW_BIOME(rom) ? rom->map.size * rom->map.size / 10 :
                 BIOME(rom) == BIOME_CALDERA || BIOME(rom) == BIOME_ISLES ?
                 rom->map.size * rom->map.size * 3 / 10 :
-                rom->map.size * 42 - (BIOME(rom) == BIOME_LAKE ?
-                3 * LAKE_RADIUS(&rom->map) * LAKE_RADIUS(&rom->map) : 0))) {
+                BIOME(rom) == BIOME_LAKE ? lake_min_area(&rom->map) : rom->map.size * 42)) {
             printf("Total map area (%d) is too small, retrying...\n",
                     total_area);
             goto retry_map;
