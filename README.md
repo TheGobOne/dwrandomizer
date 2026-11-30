@@ -129,6 +129,7 @@ Each item says whether it was measured (an emulator run or a build sweep) or onl
 - mcgrew (Thomas McGrew) wrote the original [Dragon Warrior Randomizer](https://dwrandomizer.com/), which everything here is built on.
 - juef17 created the [fork](https://github.com/juef17/dwrandomizer) that this remix extends: Disguised Dragonlord, Vendor Shuffle, Warp Whistle, Hints, Normalized XP/Gold and many other flags.
 - Others credited in [docs/FLAGS.md](docs/FLAGS.md): Crump's Brother (Build Options, Forfeit Trigger), AsmadiGames (flute music), Cyberdark86 and Angel_FM (Winter Theme), aaron2u2 and omegastrep (XP/Gold limits), and bran, auriplane and nicetas (credits music).
+- 53 of the hero sprites come from the [dabbit edition](https://github.com/sillydabbit/dwrandomizer) (MIT license). Their authors are Angel FM, sillydabbit, Zatrex17, Dwedit and HoodyTwoShoes, and most were made with Avodroc42's sprite tool. The dabbit edition also found the key access and Fast Text search fixes in this release.
 - Custom music plays through a Dn-FamiTracker driver; see the licenses in [`tools/custom-music/`](tools/custom-music/).
 
 ## License

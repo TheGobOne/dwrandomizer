@@ -1184,18 +1184,27 @@ static void map_add_river(dw_map *map) {
 static void check_keys(dw_rom *rom)
 {
     dw_chest *chest, *chest_end;
+    size_t index;
 
     printf("Checking for key availability...\n");
     chest_end = rom->chests + CHEST_COUNT;
 
+    /* Rebuilt from scratch. check_quest_items() runs after stair_shuffle() has
+     * set these flags and can swap a key into Charlock while moving a quest item
+     * out. A flag left set from before the swap could put Rimuldar on a land mass
+     * the player cannot reach, with no other way to buy keys. */
+    rom->map.key_access = 0;
+
     for ( chest = rom->chests; chest < chest_end; chest++) {
-        if (chest->item == KEY) {
-            switch(chest->map) {
-                case TANTEGEL_BASEMENT:
-                    rom->map.key_access |= KEY_IN_BASEMENT;
-                    break;
-            }
-        }
+        if (chest->item != KEY)
+            continue;
+        index = chest - rom->chests;
+        /* The low nibble of chest_access is the dungeon entrances that reach this
+         * chest without needing a key. The high nibble is the same set with keys,
+         * which says nothing about whether a key can be obtained. */
+        rom->map.key_access |= rom->chest_access[index] & 0xf;
+        if (chest->map == TANTEGEL_BASEMENT)
+            rom->map.key_access |= KEY_IN_BASEMENT;
     }
 }
 
