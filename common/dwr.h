@@ -40,7 +40,11 @@
 #define BIOME_HIGHLANDS 7
 #define BIOME_PROVINCES 8
 #define BIOME_ISLES 9
-#define BIOME_COUNT 10
+#define BIOME_SERPENT 10
+#define BIOME_LABYRINTH 11
+#define BIOME_FJORDS 12
+#define BIOME_REMIX 13
+#define BIOME_COUNT 14
 /* The biome names, in BIOME_* order. The one list for the spoiler log and the command line: a new biome
  * goes here, in BIOME_COUNT and in the site's Biome list. */
 extern const char *const dwr_biome_names[BIOME_COUNT];
