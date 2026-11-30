@@ -80,6 +80,8 @@ body{font-weight:700;letter-spacing:.02em}
 .fsrow{display:flex;justify-content:space-between;gap:.6rem}
 @media (max-width:720px){.main{grid-template-columns:1fr}.cmd{display:grid;grid-template-columns:1fr 1fr}.sumwin .sumlist{columns:1}}
 
+/* OpenDyslexic, under the SIL Open Font License (fonts/OFL-OpenDyslexic.txt) */
+@font-face{font-family:"OpenDyslexic";src:url(fonts/OpenDyslexic-Regular.woff2) format("woff2");font-display:swap}
 /* DWR font, built from the player's own ROM tiles */
 @font-face{font-family:"DWR Mockup";unicode-range:U+0000-0020,U+0022-10FFFF;src:url(data:font/woff;base64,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) format("woff");font-weight:100 900;font-display:block}
 :root{--font:"DWR Mockup","Courier New",monospace}
@@ -130,13 +132,13 @@ body *{font-size:inherit!important}
 .cmd .tab{min-height:1.9rem;padding-top:.2rem;padding-bottom:.2rem}
 .opt{padding:.3rem .5rem}
 .opt .tog{min-height:2rem;min-width:2.6rem}
-.main{grid-template-columns:17rem minmax(0,1fr) 17rem;gap:1rem}
+.main{grid-template-columns:238px minmax(0,1fr) 238px;gap:1rem}
 .leftcol,.rightcol{display:grid;gap:1rem;align-content:start;min-height:0;min-width:0}
 @media (min-width:1000px){
  /* The page is one screen tall when the windows fit. The left column sets the least height of the main row
     (the options and Status do not count toward it, so they scroll inside their windows), and when the screen is
     shorter than that the whole page scrolls. */
- .screen{min-height:100vh;max-width:1500px;grid-template-rows:auto auto auto minmax(0,1fr);gap:.8rem;padding-bottom:.6rem}
+ .screen{min-height:100vh;max-width:none;grid-template-rows:auto auto auto minmax(0,1fr);gap:.8rem;padding-bottom:.6rem}
  .main{min-height:0;align-items:stretch}
  .panel{min-height:22rem;contain:size;display:flex;flex-direction:column}
  .panel>*{min-height:0}
@@ -146,7 +148,7 @@ body *{font-size:inherit!important}
  .sumwin{min-height:0;display:flex;flex-direction:column}
  .sumwin .sumlist{overflow:auto;columns:1}
 }
-@media (max-width:999px){.main{grid-template-columns:17rem minmax(0,1fr)}.rightcol{grid-column:1/-1}}
+@media (max-width:999px){.main{grid-template-columns:238px minmax(0,1fr)}.rightcol{grid-column:1/-1}}
 @media (max-width:720px){.main{grid-template-columns:minmax(0,1fr)}}
 .idfields .row:not(.idbtns){flex-wrap:nowrap}
 .idfields{flex:0 0 auto}
@@ -165,7 +167,7 @@ body *{font-size:inherit!important}
 @media (min-width:1000px){.sumwin .sumlist{height:100%;display:block}}
 @media (max-width:720px){.idfields .row label{flex:1 1 100%}.idbtns{margin-left:0}.cmd .tab{padding-left:1.2rem}}
 @media (min-width:1000px){
- .main{grid-template-columns:13.5rem minmax(0,1fr) 17rem}
+ .main{grid-template-columns:189px minmax(0,1fr) 238px}
  .leftcol,.rightcol{grid-template-rows:minmax(0,max-content) auto!important;align-content:start}
  .sumwin .sumlist{height:auto;flex:1 1 auto;min-height:0;overflow-y:auto}
 }
@@ -237,7 +239,9 @@ body *{font-size:inherit!important}
 .clog ul{margin:.1rem .3rem .3rem 1.4rem;padding:0}
 .clog li{margin:.2rem 0}
 .idfields .row label{min-width:7.4rem}
-@media (min-width:1000px){.main{grid-template-columns:17rem minmax(0,1fr) 18rem}}
+@media (min-width:1000px){.main{grid-template-columns:238px minmax(0,1fr) 252px}}
+/* Wide screens: the page fills the width, and the side columns grow with it so the middle column is not the only thing that stretches. */
+@media (min-width:1800px){.main{grid-template-columns:clamp(238px,16vw,364px) minmax(0,1fr) clamp(238px,16vw,364px)}}
 .title h1{white-space:nowrap;font-size:min(24px,calc((100vw - 4rem) / 53))!important}
 .btn.go,.btn.go:hover{background:#fff!important;color:var(--blue)!important;border-color:#fff!important}
 .opt .btag{display:inline-block;margin-left:.6em;padding:0 .3em;border:2px solid #ff9f43;color:#ff9f43;line-height:1.1;white-space:nowrap;font-weight:400}
@@ -279,7 +283,11 @@ body *{font-size:inherit!important}
  .idfields .row .btn{flex:1 1 0;min-width:0;min-height:0!important;margin:0;padding:.1rem .3rem;box-sizing:border-box;white-space:nowrap}
  .idfields .row .btn.go{flex:2 1 0}
 }
+.opt.z2hide{display:none!important}
 .colorwin{padding-top:.6rem;padding-bottom:.4rem}
+.colorrow label{flex:none;min-width:3.6rem}
+/* Smoothing is off for the pixel font only. */
+html[data-font]:not([data-font=Pixel]) body{-webkit-font-smoothing:auto;font-smooth:auto}
 .colorwin .colorrow{margin-top:.1rem}
 .herowalk{width:100%;height:100%;image-rendering:pixelated;display:block}
 .herowalk[hidden]{display:none}
@@ -422,7 +430,6 @@ dialog.resultwin::backdrop{background:rgba(0,0,0,.65)}
 /* The layout follows the width of the preset box itself, not the window. Narrow boxes put the presets in a 2x2 grid with
    everything else under them. */
 .idpresets{container-type:inline-size;container-name:presets}
-@container presets (min-width:901px){.idpresets .presetleft .presetgrid{display:grid;grid-template-columns:repeat(2,max-content)}}
 @container presets (max-width:600px){
  .idpresets .presetarea{grid-template-columns:minmax(0,1fr);grid-template-areas:"left" "msg" "save" "saved"}
  .idpresets .presetleft .presetgrid{display:grid;grid-template-columns:1fr 1fr;gap:.25rem}
@@ -431,6 +438,16 @@ dialog.resultwin::backdrop{background:rgba(0,0,0,.65)}
 @container presets (max-width:430px){
  .idpresets .presetleft .presetgrid .mini{white-space:normal;line-height:1.2;padding:.15rem .3rem}
 }
+/* Every desktop box: PRESETS heads 1 column of built-in presets (Fast Standard last); Name and Save head the saved presets beside it. */
+@container presets (min-width:300px){
+ .idpresets .presetleft,.idpresets .presettop{display:contents}
+ .idpresets .presetarea{grid-template-columns:minmax(0,18rem) minmax(0,1fr);grid-template-rows:auto auto 1fr;grid-template-areas:"head phead" "btns saved" "btns msg"}
+ .idpresets .presethead.phead{grid-area:phead;justify-self:start;white-space:nowrap;width:16.5rem}
+ .idpresets .presethead{grid-area:head;align-self:center}
+ .idpresets .presetsave{grid-area:phead;justify-self:start;margin-left:17.5rem;max-width:calc(100% - 17.5rem)}
+ .idpresets .presetleft .presetgrid{grid-area:btns;display:flex;flex-direction:column;align-self:start}
+}
+.idpresets .presetleft .presetgrid>:nth-child(2){order:1}
 input[type=file]{color:transparent}
 input[type=file]::file-selector-button{color:buttontext}
 .herostack{display:grid;gap:.65rem;min-width:0}
@@ -514,7 +531,7 @@ body.compact .opt .tog{min-height:1.5rem}
 /* Big screens get larger text and a wider window. */
 @media (min-width:2200px) and (min-height:1200px){
  html{font-size:112.5%}
- .screen{max-width:1800px}
+ .screen{max-width:none}
 }
 /* Desktop windows up to 1400 px high: the page fits the window, and the left column and options panel scroll inside it. */
 @media (min-width:1000px) and (max-height:1400px){ .screen{height:100vh;min-height:0;overflow:hidden} }
@@ -535,6 +552,24 @@ body.compact .opt .tog{min-height:1.5rem}
  .leftcol{contain:size;min-height:10rem}
  .rightcol{min-height:10rem}
 }
+/* 1000 to 1199 px wide: the windows are too narrow to fit one screen, so the page scrolls instead. */
+@media (min-width:1000px) and (max-width:1199px){.screen{height:auto;min-height:100vh;overflow:visible}}
+/* Site Look keeps its full height at large text sizes; Status shrinks and scrolls its own list instead. */
+@media (min-width:1000px){.rightcol{grid-template-rows:minmax(0,1fr) auto!important}.rightcol>.sumwin{min-height:0}.screen{overflow-y:auto}}
+/* Desktop Setup fields shrink with the window instead of pushing past its right edge at large text. */
+@media (min-width:1000px){.idfields{max-width:100%;min-width:0}.idfields .row input[type=text]{flex:1 1 0;min-width:0;width:auto}.idfields .row input#flags{flex:1 1 0!important;width:auto;min-width:0}.idfields .btn.go{min-width:0}}
+@media (min-width:1000px) and (max-width:1199px){.idfields .row:not(.idbtns){flex-wrap:wrap}.idfields .row input#flags{flex:1 1 100%!important}.idpresets .presethead.phead{width:auto;white-space:normal}}
+/* Presets under 54rem: Name and Save sit on their own row under PERSONAL PRESETS. */
+@container presets (max-width:54rem){
+ .idpresets .presetarea{grid-template-columns:minmax(0,18rem) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;grid-template-areas:"head phead" "btns save" "btns saved" "btns msg"}
+ .idpresets .presetsave{grid-area:save;margin-left:0;max-width:100%;min-width:0}
+ .idpresets .presetsave .presetname{min-width:0;flex:1 1 0}
+}
+.title{position:relative;padding-left:7rem!important;padding-right:7rem!important}
+.title h1{font-size:min(24px,calc((100vw - 20rem) / 53))!important}
+.title .clogbtn{position:absolute;left:.6rem;top:50%;transform:translateY(-50%);background:#000;color:#fff;border:2px solid currentColor;padding:.2rem .6rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:.8rem;z-index:2}
+.title .clogbtn.glow{color:#ffd23f;animation:glowpulse 1.6s ease-in-out infinite alternate}
+.title .clogbtn.active{background:#ffd23f;color:#000}
 </style>
 </head>
 <body>
@@ -566,14 +601,14 @@ const TABS = [
    {"title":"Travel","note":"","ids":["permrepel","repeldun","encounters","returntown"]}
   ],
   "items":[
-   ["maptype","Map Style","Vanilla: the original land, with towns and caves shuffled. Zelda II (BETA): the Zelda II overworld, with the Dragon Warrior places on its towns, caves and palaces. Random: a new land drawn for each seed. Random (any of the above): for now it picks Vanilla or Random; Zelda II is not in the pick yet.","s",["Vanilla","Zelda II (BETA)","Random","Random (any of the above)"]],
+   ["maptype","Map Style","Generated: a new land drawn for each seed. Vanilla: the original land, with towns and caves shuffled. Zelda II (BETA): the Zelda II overworld, with the Dragon Warrior places on its towns, caves and palaces. Random (any of the above): for now it picks Vanilla or Generated; Zelda II is not in the pick yet.","s",["Generated","Vanilla","Zelda II (BETA)","Random (any of the above)"]],
    ["map","Random Map","The overworld map will be randomly generated. Off: the original land, with towns and caves shuffled. Zelda II Map needs this off.","t"],
-   ["mapsize","Random Map Size","Size of a generated overworld. Needs Map Style: Random.","s",["Normal","Small","Very Small","Random"]],
-   ["biome","Biome","The shape of a generated overworld. Needs Map Style: Random.","s",["Continents (Remix)","Caldera","Wasteland","Riverlands","Lake","Earth","Westeros","Highlands","Provinces","Isles","Serpent","Labyrinth","Fjords","Random"]],
+   ["mapsize","Random Map Size","Size of a generated overworld. Needs Map Style: Generated.","s",["Normal","Small","Very Small","Random"]],
+   ["biome","Biome","The shape of a generated overworld. Needs Map Style: Generated.","s",["Continents (Remix)","Caldera","Wasteland","Riverlands","Lake","Earth","Westeros","Highlands","Provinces","Isles","Serpent","Labyrinth","Fjords","Random"]],
    ["z2map","Zelda II Map","The overworld is the Zelda II map. The Dragon Warrior towns and caves stand where its towns, caves and palaces are. Cannot go with Random Map.","c"],
    ["z2shuffle","Shuffle","Moves the places on the Zelda II map. Shuffle for Vanilla Map and Random are coming. Lite: towns swap with towns and caves with caves, and Tantegel moves among the palaces. Deep: any place can go in any spot. Every seed can still be finished, but a BETA seed may not repeat in a later version. A shuffle has no Golem, so Flute Is For: Golem does nothing, and no town is placed near Tantegel on purpose. Needs Zelda II Map.","s",["No Shuffle","Lite Shuffle","Deep Shuffle","Random"]],
    ["locktantegel","Lock Tantegel","Tantegel stays at the north palace while the other places move. Needs Shuffle (Lite or Deep).","c"],
-   ["safestart","Safe Start","A swamp within 3 tiles of Tantegel becomes grass, so your first steps are safe. On the original land that almost never happens, so this matters most with Map Style: Random.","c"],
+   ["safestart","Safe Start","A swamp within 3 tiles of Tantegel becomes grass, so your first steps are safe. On the original land that almost never happens, so this matters most with Map Style: Generated.","c"],
    ["swamp","Big Swamp","Much more poisonous swamp. On Highlands, Provinces, Isles, Serpent, Labyrinth, Fjords and Continents (Remix), the wettest third of the grass, desert and forest turns to swamp. Other maps get about 60% swamp. Off while Map Style is Zelda II (BETA).","t"],
    ["masked","Masked Overworld Locations","Is it a cave, or is it a town? Enter to find out!","t"],
    ["townentr","Random Town Entrances","The player's location upon entering a town will be changed.","t"],
@@ -1221,9 +1256,9 @@ const DEPENDS={
   noarmor:{forcedOnBy:['freecharlock']}, nosword:{forcedOnBy:['freecharlock']}
 };
 /* The one list of names a dependency tag can point at. */
-const DEP_NAME={map:'Map Style: Random',z2map:'Map Style: Zelda II (BETA)',z2shuffle:'Shuffle',spells:'Random Spell Learning',quickspell:'Quick Spell',guards:'Treasure Guards',nomusic:'Disable Music',sale:'Summer Sale',runmech:'Run Mechanics',freecharlock:'Free Charlock'};
+const DEP_NAME={map:'Map Style: Generated',z2map:'Map Style: Zelda II (BETA)',z2shuffle:'Shuffle',spells:'Random Spell Learning',quickspell:'Quick Spell',guards:'Treasure Guards',nomusic:'Disable Music',sale:'Summer Sale',runmech:'Run Mechanics',freecharlock:'Free Charlock'};
 /* What a blocker has to be doing, where "is on" would not make sense (Run Mechanics is a dropdown). */
-const DEP_PHRASE={map:'Map Style is Random',z2map:'Map Style is Zelda II (BETA)',runmech:'Run Mechanics is not Vanilla'};
+const DEP_PHRASE={map:'Map Style is Generated',z2map:'Map Style is Zelda II (BETA)',runmech:'Run Mechanics is not Vanilla'};
 function needsOff(id){ const d=DEPENDS[id]; if(!d) return false;
   if(d.needs){ const v=State.v[d.needs]|0; if(!(d.ok?d.ok(v):v)||needsOff(d.needs)) return true; }
   return !!(d.blockedBy&&d.blockedBy.some(o=>State.v[o]|0)); }
@@ -1234,6 +1269,7 @@ function legendFor(items){ const tri=items.some(it=>it[3]===T), remix=items.some
   return '[ ] off  [x] on'+(tri?'  [?] random':'')+'  Click, or press Enter, to '+(tri?'cycle':'switch')+'.'+(remix?'  REMIX marks flags added in this version.':'')+(pers?'  PERSONAL options are yours only: not in the shared code.':''); }
 /* Flags still being tested: a BETA tag, and the build may change before the next release. */
 const BETA_IDS=['z2map','z2shuffle','locktantegel'];
+const Z2_ONLY=['z2shuffle','locktantegel'];
 /* The Copy text's BETA line: the BETA flags that are on, or nothing. */
 const betaLine=()=>{ const on=BETA_IDS.filter(id=>(State.v[id]|0)&&!needsOff(id)).map(id=>State.find(id)[1]); return on.length?'BETA: '+on.join(', ')+' (the map may change in a later version)\n':''; };
 const REMIX_IDS=['nosword','bigradiant','autostairs','flutefast','discardflute','responsive','autoreturn','bank','biome','encounters','freecharlock','keyherb','noshake','pack','quickspell','quickswap','safestart','nocursorblink','fasthills','z2map','z2shuffle','locktantegel'];
@@ -1242,11 +1278,11 @@ REMIX_IDS.forEach(id=>{ if(!State.find(id)) console.warn('REMIX_IDS names an opt
 State.all().forEach(it=>{ if(it[3]!=='pack'&&!FLAG_MAP[it[0]]&&!['sprite','encounters','quickswap','maptype'].includes(it[0])) console.warn('FLAG_MAP has no entry for '+it[0]); });
 /* Help for the chosen Biome only. Looked up by name, so a new biome needs one line here and in the list. */
 const BIOME_HELP={'Caldera':'1 to 3 mountain rings anywhere on the land (up to 2 on Small, 1 on Very Small). Charlock is in 1 of them.','Wasteland':'Mostly desert and swamp.','Riverlands':'Land cut up by rivers and bridges.','Lake':'A lake ring, Charlock on an island, 2 to 4 long bridges.','Earth':'The world map. Bridges to Australia, Japan and the poles; rafts from piers to the Americas. Always normal size.','Westeros':'Charlock beyond a Wall with one pass. Always normal size.','Highlands':'Mountain ranges on high ground. Forest, desert and swamp fill the lower land, wetter ground getting more swamp.','Provinces':'Land split into regions of one terrain each, with mountain ridges between some of them.','Isles':'Islands joined by bridges.','Serpent':'Long winding roads of land that fork across the sea.','Labyrinth':'Twisting corridors of land walled by mountains and lakes.','Fjords':'A round continent cut by branching sea inlets.','Continents (Remix)':'Land regrown from the coasts and ranges of the vanilla map, in a new arrangement.','Random':'Any of the biomes above, picked when the ROM is made.'};
-/* Map dropdown: 0 Vanilla, 1 Zelda II (z2map), 2 Random Map (map on), 3 Random (map random). It writes map and z2map,
+/* Map dropdown: 0 Generated (map 1), 1 Vanilla, 2 Zelda II (z2map), 3 Random (map 2). It writes map and z2map,
    and follows them when a code or preset sets them. */
-const MAPTYPE_OF=()=>(State.v.z2map|0)?1:(State.v.map|0)===1?2:(State.v.map|0)===2?3:0;
+const MAPTYPE_OF=()=>(State.v.z2map|0)?2:(State.v.map|0)===1?0:(State.v.map|0)===2?3:1;
 State.on(i=>{ const v=State.v;
-  if(i==='maptype'){ const t=v.maptype|0; v.map=t===2?1:t===3?2:0; v.z2map=t===1?1:0; State.emit('map'); State.emit('z2map'); }
+  if(i==='maptype'){ const t=v.maptype|0; v.map=t===0?1:t===3?2:0; v.z2map=t===2?1:0; State.emit('map'); State.emit('z2map'); }
   else if((i==='map'||i==='z2map'||i==='*')&&(v.maptype|0)!==MAPTYPE_OF()){ v.maptype=MAPTYPE_OF(); State.emit('maptype'); } });
 State.v.maptype=MAPTYPE_OF();
 /* A blocker turned on clears what it blocks, and turning it off again brings those choices back. Loading a code
@@ -1286,6 +1322,8 @@ function control(it, opts){
       h.textContent=slow&&(n==='Caldera'||n==='Wasteland')?'Tip: '+n+' is mostly desert, where fights come fastest. Encounter Rate Low or Medium gives longer walks.':slow&&n==='Random'?'Tip: if Random picks Caldera or Wasteland, most of the land is desert, where fights come fastest. Encounter Rate Low or Medium gives longer walks.':'';
       h.hidden=!h.textContent; };
     State.on(i=>{ if(i==='biome'||i==='encounters'||i==='*') upd(); }); upd(); root.append(h); }
+  /* The Zelda II options only show once Map Style is Zelda II. */
+  if(Z2_ONLY.includes(id)){ const vis=()=>{ root.classList.toggle('z2hide',!(State.v.z2map|0)); }; State.on(i=>{ if(i==='z2map'||i==='maptype'||i==='*') vis(); }); vis(); }
   if(REMIX_IDS.includes(id)) root.setAttribute('data-remix','');
   if(BETA_IDS.includes(id)){ const nm=root.querySelector('.name'); if(nm) nm.append(el('span',{class:'btag',text:'BETA',title:'BETA: still being tested, and the maps it makes may change before the next release.'})); }
   if(PERSONAL.includes(id)){ root.setAttribute('data-personal',''); const nm=root.querySelector('.name'); if(nm) nm.append(el('span',{class:'ptag',text:'PERSONAL'})); }
@@ -1772,7 +1810,7 @@ function presetArea(){
   const name=el('input',{type:'text',maxlength:20,class:'presetname','aria-label':'New preset name',placeholder:'Name'});
   const msg=el('span',{class:'presetmsg',role:'status'});
   /* Page order: preset buttons, then the message with Undo, then the saved presets, then the name box. */
-  const root=el('div',{class:'presetarea'},el('div',{class:'presetleft'},el('div',{class:'presettop'},el('span',{class:'presethead',text:'PRESETS'})),grid),msg,saved);
+  const root=el('div',{class:'presetarea'},el('div',{class:'presetleft'},el('div',{class:'presettop'},el('span',{class:'presethead',text:'PRESETS'}),el('span',{class:'presethead phead',text:'PERSONAL PRESETS'})),grid),msg,saved);
   /* A preset replaces every setting except the personal ones, so say so and keep a way back.
      Undo goes away at the first change you make after the preset, because it would throw that change away too. */
   msg.tabIndex=-1;
@@ -1954,9 +1992,17 @@ function applyColor(h){ const safe=readable(h), c=hexRgb(safe), mix=t=>rgbHex(c.
   r.setProperty('--blue',safe); r.setProperty('--line',mix(.35)); r.setProperty('--soft',mix(.78)); return safe; }
 function loadColor(){ try{ const v=JSON.parse(localStorage.getItem(COLOR_KEY)); if(v&&/^#[0-9a-f]{6}$/i.test(v.hex)) return v; }catch(e){} return {name:'Black',hex:'#111111'}; }
 function saveColor(v){ try{ localStorage.setItem(COLOR_KEY,JSON.stringify(v)); }catch(e){} }
+/* Hide help hides the descriptions on every tab. The choice is kept in this browser. */
+function compactRow(){
+  const CKEY='dwrOptCompact';
+  const cmp=el('input',{type:'checkbox',id:'optcompact'}); let cmpOn=false; try{ cmpOn=localStorage.getItem(CKEY)==='1'; }catch(e){}
+  cmp.checked=cmpOn; document.body.classList.toggle('compact',cmpOn);
+  cmp.addEventListener('change',()=>{ document.body.classList.toggle('compact',cmp.checked); try{ localStorage.setItem(CKEY,cmp.checked?'1':'0'); }catch(e){} });
+  return el('label',{class:'animrow',for:'optcompact',title:'Hide the option descriptions'},cmp,el('span',{text:'Hide help'}));
+}
 function colorRow(){
   const cur=loadColor(); applyColor(cur.hex);
-  const sel=el('select',{'aria-label':'Site color'},[...COLORS.map(c=>el('option',{value:c[0],text:c[0]})),el('option',{value:'Custom',text:'Custom'})]);
+  const sel=el('select',{id:'sitecolor'},[...COLORS.map(c=>el('option',{value:c[0],text:c[0]})),el('option',{value:'Custom',text:'Custom'})]);
   const pick=el('input',{type:'color','aria-label':'Custom site color',value:cur.hex,class:'colorpick'});
   sel.value=cur.name;
   const show=()=>{ pick.hidden=sel.value!=='Custom'; };
@@ -1965,7 +2011,29 @@ function colorRow(){
   pick.addEventListener('input',()=>{ applyColor(pick.value); });
   pick.addEventListener('change',()=>set('Custom',pick.value));
   show();
-  return el('section',{class:'win colorwin'},el('h2',{text:'Site Color'}),el('div',{class:'colorrow'},sel,pick));
+  return el('section',{class:'win colorwin'},el('h2',{text:'Site Look'}),el('div',{class:'colorrow'},el('label',{for:'sitecolor',text:'Color -'}),sel,pick),fontSelect(),sizeSelect(),compactRow());
+}
+/* Site font. Kept in this browser like the color; no effect on the game. */
+const FONTS=[['Pixel','"DWR Mockup","Courier New",monospace'],['Plain','"Segoe UI",system-ui,sans-serif'],['Monospace','Consolas,"Courier New",monospace'],['Dyslexia','"OpenDyslexic","Segoe UI",sans-serif'],['Verdana','Verdana,Geneva,sans-serif'],['Serif','Georgia,"Times New Roman",serif'],['Typewriter','"Courier New",Courier,monospace'],['Comic','"Comic Sans MS","Comic Neue",cursive,sans-serif'],['Rounded','"Trebuchet MS","Segoe UI",sans-serif']];
+const FONT_KEY='dwrSiteFont';
+function applyFont(name){ const f=FONTS.find(x=>x[0]===name)||FONTS[0]; document.documentElement.style.setProperty('--font',f[1]); document.documentElement.dataset.font=f[0]; return f[0]; }
+/* Site text size in pixels. 14 is the layout's own size, so it clears the override. */
+const SIZES=[10,12,13,14,16,18,20,22,24];
+const SIZE_KEY='dwrSiteSize';
+function applySize(px){ px=SIZES.includes(+px)?+px:14; if(px===14) document.documentElement.style.removeProperty('font-size'); else document.documentElement.style.setProperty('font-size',(px/14*100)+'%','important'); return px; }
+function sizeSelect(){
+  let cur=14; try{ cur=+localStorage.getItem(SIZE_KEY)||14; }catch(e){}
+  const sel=el('select',{id:'sitesize'},SIZES.map(z=>el('option',{value:z,text:z+' px'})));
+  sel.value=applySize(cur);
+  sel.addEventListener('change',()=>{ applySize(sel.value); try{ localStorage.setItem(SIZE_KEY,sel.value); }catch(e){} });
+  return el('div',{class:'colorrow'},el('label',{for:'sitesize',text:'Size -'}),sel);
+}
+function fontSelect(){
+  let cur='Pixel'; try{ cur=localStorage.getItem(FONT_KEY)||'Pixel'; }catch(e){}
+  const sel=el('select',{id:'sitefont'},FONTS.map(f=>el('option',{value:f[0],text:f[0]})));
+  sel.value=applyFont(cur);
+  sel.addEventListener('change',()=>{ applyFont(sel.value); try{ localStorage.setItem(FONT_KEY,sel.value); }catch(e){} });
+  return el('div',{class:'colorrow'},el('label',{for:'sitefont',text:'Font -'}),sel);
 }
 /* Walking frames come from a ROM built with that sprite, so they're exactly what the game shows. */
 const NES_COLORS='74747424188C0000A844009C8C0074A80010A400007C0800402C00004400005000003C14183C5C000000000000000000BCBCBC0070EC2038EC8000F0BC00BCE40058D82800C84C0C88700000940000A800009038008088000000000000000000FCFCFC3CBCFC5C94FCCC88FCF478FCFC74B4FC7460FC9838F0BC3C80D0104CDC4858F89800E8D8787878000000000000FCFCFCA8E4FCC4D4FCD4C8FCFCC4FCFCC4D8FCBCB0FCD8A8FCE4A0E0FCA0A8F0BCB0FCCC9CFCF0C4C4C4000000000000';
@@ -2058,7 +2126,8 @@ const CHANGELOG=[
     'Caldera has 1 to 3 rings at random spots. Riverlands and Wasteland draw their land from a heightmap, and rivers run downhill to the coast.',
     'Big Swamp now works on the new biomes and Continents (Remix).',
     'Lake on Very Small no longer stalls while drawing a map.',
-    'Map Style dropdown: Vanilla, Zelda II (BETA), Random, or Random (any of the above).',
+    'Map Style dropdown: Generated, Vanilla, Zelda II (BETA), or Random (any of the above).',
+    'Site Look has a Font choice: Pixel, Plain, Monospace or Dyslexia (OpenDyslexic). It is kept in your browser.',
     '53 more hero sprites, ported from the dabbit edition.',
     'Fixed: Rimuldar can no longer land where no key is reachable.',
     'Fixed: with Fast Text, the "searched the ground all about" line is no longer cut off.']},
@@ -2079,13 +2148,13 @@ const CLOG_KEY='dwrChangelogSeen';
 const clogSeen=()=>{ try{ return localStorage.getItem(CLOG_KEY); }catch(e){ return null; } };
 const clogMark=()=>{ try{ localStorage.setItem(CLOG_KEY,CHANGELOG[0].id); }catch(e){} };
 if(AP_SHOWN) tabs.push({id:'ap',label:'Archipelago',contents:()=>[document.createTextNode('Archipelago'),apCount()]});
-tabs.push({id:'changelog',label:'Changelog',sep:true,contents:()=>[document.createTextNode('Changelog')]});
+tabs.push({id:'changelog',label:'Changelog',contents:()=>[document.createTextNode('Changelog')]});
 const tabsApi=makeTabs(tabList,panel,tabs,(t,p)=>{
   if(t.id==='ap'){ p.append(el('h2',{text:'Archipelago'}),
     el('p',{class:'blurb',text:'Makes the player file for an Archipelago game from your flags and personal options.'}),
     fb.apPanel);
     return; }
-  if(t.id==='changelog'){ clogMark(); tabsApi.btns.changelog.classList.remove('glow');
+  if(t.id==='changelog'){ clogMark();
     p.append(el('h2',{text:'Changelog'}),el('p',{class:'blurb',text:'What changed in each update, newest first.'}),
       el('div',{class:'clog'},CHANGELOG.flatMap(e=>[el('h3',{class:'optsec',text:e.title+'  ('+e.id.slice(0,10)+')'}),el('ul',null,e.notes.map(n=>el('li',{text:n})))])));
     return; }
@@ -2096,18 +2165,13 @@ const tabsApi=makeTabs(tabList,panel,tabs,(t,p)=>{
     s.ids[0]==='noflash'?flashMaster():null,
     ...s.ids.map(id=>control(State.find(id)))].filter(Boolean)).concat(t.id==='speed'?[gb.spoiler]:[]))); },'v','Settings categories');
 tabsApi.select(TABS[0].id);
-if(clogSeen()!==CHANGELOG[0].id) tabsApi.btns.changelog.classList.add('glow');
+/* Test look: the Changelog button sits in the title header and always glows. */
+{ const cb=tabsApi.btns.changelog; cb.classList.add('clogbtn','glow'); setTimeout(()=>document.querySelector('.title').append(cb),0); }
 cmd.append(tabList);
 /* Search: shows every matching setting from all categories in the main panel. */
 function searchWin(){
   const inp=el('input',{type:'search',id:'flagsearch',placeholder:'Search  ( / )','aria-label':'Search flags',autocomplete:'off',maxlength:40});
   const note=el('p',{class:'searchnote',role:'status'});
-  /* Compact hides the descriptions on every tab. The choice is kept in this browser. */
-  const CKEY='dwrOptCompact';
-  const cmp=el('input',{type:'checkbox',id:'optcompact'}); let cmpOn=false; try{ cmpOn=localStorage.getItem(CKEY)==='1'; }catch(e){}
-  cmp.checked=cmpOn; document.body.classList.toggle('compact',cmpOn);
-  cmp.addEventListener('change',()=>{ document.body.classList.toggle('compact',cmp.checked); try{ localStorage.setItem(CKEY,cmp.checked?'1':'0'); }catch(e){} });
-  const compactRow=el('label',{class:'animrow',for:'optcompact',title:'Hide the option descriptions'},cmp,el('span',{text:'Hide help'}));
   const chg=el('input',{type:'checkbox',id:'searchchanged'}), chgRow=el('label',{class:'animrow',for:'searchchanged',title:'Show only the flags you have changed'},chg,el('span',{text:'Changed'}));
   const rmx=el('input',{type:'checkbox',id:'searchremix'}), rmxRow=el('label',{class:'animrow',for:'searchremix',title:'Show only the flags added in this version'},rmx,el('span',{text:'Remix'}));
   function show(){ const q=inp.value.trim(), only=chg.checked, remix=rmx.checked;
@@ -2125,7 +2189,7 @@ function searchWin(){
   /* Choosing a category ends the search. */
   tabList.addEventListener('click',()=>{ inp.value=''; chg.checked=false; rmx.checked=false; note.textContent=''; });
   tabList.addEventListener('keydown',()=>{ inp.value=''; chg.checked=false; rmx.checked=false; note.textContent=''; });
-  return el('section',{class:'win searchwin'},el('h2',{text:'Flags'}),inp,el('div',{class:'searchrow'},chgRow,rmxRow,compactRow),note);
+  return el('section',{class:'win searchwin'},el('h2',{text:'Flags'}),inp,el('div',{class:'searchrow'},chgRow,rmxRow),note);
 }
 const spaceLine=el('p',{class:'spaceline',role:'status'});
 let spaceTimer=null;

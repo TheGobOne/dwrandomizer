@@ -8,7 +8,7 @@ Changes since 1.4.1. The 1.4.1 notes still describe the flags, the Zelda II map 
 
 ## New map shapes
 
-Pick a shape with Map Style: Random and the Biome list. Each new biome works at Normal, Small and Very Small.
+Pick a shape with Map Style: Generated and the Biome list. Each new biome works at Normal, Small and Very Small.
 
 - Highlands: mountain ranges on high ground. Forest, desert and swamp fill the lower land, wetter ground getting more swamp.
 - Provinces: land split into regions of one terrain each, with mountain ridges between some of them.
@@ -28,11 +28,12 @@ Pick a shape with Map Style: Random and the Biome list. Each new biome works at 
 
 ## Site
 
-- Map Style dropdown on the World tab: Vanilla, Zelda II (BETA), Random, or Random (any of the above). It replaces the separate Random Map and Zelda II Map toggles.
+- Map Style dropdown on the World tab: Generated, Vanilla, Zelda II (BETA), or Random (any of the above). It replaces the separate Random Map and Zelda II Map toggles.
 - The 7 new biome choices are marked (new) in the Biome list.
 - The Archipelago tab shows a green check when Archipelago accepts the flags and a red X when a flag that is on is refused.
 - Download map is offered only when the build made a spoiler log, since the map shows every place.
 - The site can be installed as an app, and an installed copy opens without the old link note.
+- Site Look (was Site Color) has a Font choice: Pixel, Plain, Monospace or Dyslexia. Dyslexia uses OpenDyslexic, under the SIL Open Font License. The choice is kept in your browser and does not change the ROM.
 
 ## Sprites
 
