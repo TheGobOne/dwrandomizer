@@ -2223,7 +2223,7 @@ static void biome_riverlands(dw_map *map)
         for (x = 0; x < 120; x++)
             if (x < min || y < min || x >= max || y >= max || biome_h[x][y] < sea || !biome_h[x][y])
                 map->tiles[x][y] = TILE_WATER;
-    biome_downhill_rivers(map, map->size / 10, 14, highland_level(biome_h, min, max, 650));
+    biome_downhill_rivers(map, map->size / 5, 10, highland_level(biome_h, min, max, 650));
 }
 
 /* Wasteland: Highlands' heightmap and moisture noise, set dry. Low wet ground is swamp and the rest of the low land
@@ -2573,7 +2573,7 @@ static void biome_dress(dw_map *map, BOOL ridges)
 
 /* A coast that fills the map square: a noise heightmap that loses 40 per tile within 30 tiles of the square's edge at the square's
  * edge, with the lowest quarter under water. Bays and points everywhere, no circle. Everything is cut to it. */
-static void biome_ragged(dw_map *map)
+static void biome_ragged(dw_map *map, int slope, int sea_per)
 {
     int x, y, min, max, d, sea;
 
@@ -2589,12 +2589,12 @@ static void biome_ragged(dw_map *map)
             if (y - min < d) d = y - min;
             if (max - 1 - y < d) d = max - 1 - y;
             /* Near the edge the noise has to be higher to stay land, so the coast wanders up to 30 tiles in. */
-            biome_h[x][y] -= d < 30 ? (30 - d) * 40 : 0;
+            biome_h[x][y] -= d < 30 ? (30 - d) * slope : 0;
             if (biome_h[x][y] < 0)
                 biome_h[x][y] = 0;
         }
     }
-    sea = highland_level(biome_h, min, max, 150);
+    sea = highland_level(biome_h, min, max, sea_per);
     for (y = 0; y < 120; y++)
         for (x = 0; x < 120; x++)
             if (x < min || y < min || x >= max || y >= max || !biome_h[x][y] || biome_h[x][y] < sea)
@@ -2694,7 +2694,7 @@ static void biome_labyrinth(dw_map *map)
         for (x = 0; x < 120; x++)
             map->tiles[x][y] = (x < min || y < min || x >= max || y >= max) ? TILE_WATER :
                     !w[x][y] ? TILE_GRASS : c[x][y] > mid ? TILE_WATER : TILE_MOUNTAIN;
-    biome_ragged(map);
+    biome_ragged(map, 40, 150);
     biome_dress(map, FALSE);
 }
 
@@ -2729,7 +2729,7 @@ static void biome_fjords(dw_map *map)
     min = (120 - map->size) / 2;
     max = 120 - min;
     memset(map->tiles, TILE_GRASS, 120 * 120);
-    biome_ragged(map);
+    biome_ragged(map, 24, 80);
     memset(cut, 0, sizeof(cut));
     count = map->size / 11 + 2;
     for (k = 0; k < count; k++) {
@@ -2858,7 +2858,7 @@ static void biome_remix(dw_rom *rom)
     for (y = 0; y < 120; y++)
         for (x = 0; x < 120; x++)
             map->tiles[x][y] = (x < min || y < min || x >= max || y >= max) ? TILE_WATER : remix_out[x][y];
-    biome_ragged(map);
+    biome_ragged(map, 40, 150);
     map_smooth(map);
     highland_despeckle(map);
 }
