@@ -27,7 +27,7 @@
 #define RANDOM_XP_REQS(x)         (x->flags[ 1] & 0x03)
 #define HEAL_HURT_B4_MORE(x)      (x->flags[ 2] & 0xc0)
 #define STAIR_SHUFFLE(x)          (x->flags[ 2] & 0x0c)
-/* 0 continent, 1 caldera, 2 wasteland, 3 riverlands. Two maybe pairs, so "random" is both set to maybe. */
+/* 0 Continents (Remix), 1 caldera, 2 wasteland, 3 riverlands. Two maybe pairs, so "random" is both set to maybe. */
 /* Biomes 4 and up are a number in byte 25, which is 0 for the first four. */
 #define BIOME(x)                  (x->flags[25] ? x->flags[25] : (((x->flags[2] & 0x10) >> 3) | (x->flags[2] & 0x01)))
 #define BIOME_CONTINENT 0
@@ -43,8 +43,7 @@
 #define BIOME_SERPENT 10
 #define BIOME_LABYRINTH 11
 #define BIOME_FJORDS 12
-#define BIOME_REMIX 13
-#define BIOME_COUNT 14
+#define BIOME_COUNT 13
 /* The biome names, in BIOME_* order. The one list for the spoiler log and the command line: a new biome
  * goes here, in BIOME_COUNT and in the site's Biome list. */
 extern const char *const dwr_biome_names[BIOME_COUNT];

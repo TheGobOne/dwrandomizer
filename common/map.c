@@ -440,7 +440,7 @@ static BOOL tantegel_placed;
  * The letters are listed in biome_maps.h. */
 static char map_region[120][120];
 /* Biomes whose land can be cut by its own walls: everything off the main land sinks. */
-#define NEW_BIOME(m) (RANDOM_MAP(m) && (BIOME(m) >= BIOME_SERPENT && BIOME(m) <= BIOME_REMIX))
+#define NEW_BIOME(m) (RANDOM_MAP(m) && (BIOME(m) == BIOME_CONTINENT || (BIOME(m) >= BIOME_SERPENT && BIOME(m) <= BIOME_FJORDS)))
 #define TEMPLATE_BIOME(m) (RANDOM_MAP(m) && (BIOME(m) == BIOME_EARTH || BIOME(m) == BIOME_WESTEROS))
 #define EARTH_MAIN(c)     ((c) == 'E' || (c) == 'A' || (c) == 'F')
 #define EARTH_AMERICAS(c) ((c) == 'N' || (c) == 'S')
@@ -2991,8 +2991,8 @@ static BOOL biome_terrain(dw_rom *rom)
             if (BIG_SWAMP(rom))
                 biome_more_swamp(map);
             break;
-        case BIOME_REMIX:
-            printf("Drawing a remix\n");
+        case BIOME_CONTINENT:
+            printf("Drawing continents (remix)\n");
             biome_remix(rom);
             if (BIG_SWAMP(rom))
                 biome_more_swamp(map);
@@ -3144,7 +3144,7 @@ static void safe_start(dw_map *map)
  */
 void map_generate_terrain(dw_rom *rom)
 {
-    int i, j, x, y, lm_sizes[256], max_fill;
+    int i, x, y, lm_sizes[256];
     int largest, next, total_area, map_tries = 0;
 
     check_keys(rom);
@@ -3186,43 +3186,8 @@ retry_map:
 
     } else {
 
-        if (BIOME(rom) != BIOME_CONTINENT) {
-            if (!biome_terrain(rom))
-                goto retry_map;
-        } else {
-            dw_tile tiles[16] = {
-                    TILE_GRASS, TILE_GRASS, TILE_GRASS, TILE_SWAMP,
-                    TILE_DESERT, TILE_DESERT, TILE_HILL, TILE_MOUNTAIN,
-                    TILE_TREES, TILE_TREES, TILE_TREES, TILE_MOUNTAIN,
-                    TILE_WATER, TILE_WATER, TILE_WATER, TILE_SWAMP
-            };
-
-            if (BIG_SWAMP(rom)) {
-                printf("Adding more swamp...\n");
-                tiles[0] = tiles[1] = tiles[4] = tiles[8] = tiles[9] = TILE_SWAMP;
-            }
-
-            /* first fill the map with water */
-            memset(rom->map.tiles, TILE_WATER, 120 * 120);
-
-            /* now fill it in with some other tiles */
-            for (i = 0; i < rom->map.size / 10; i++) {
-                mt_shuffle(tiles, sizeof(tiles) / sizeof(dw_tile), sizeof(dw_tile));
-                /* size of the fill blob should decrease each iteration */
-                max_fill = rom->map.size * (1 << (10 - i/2));
-                for (j = 0; j < 16; j++) {
-                    map_fill(&rom->map, tiles[j], max_fill);
-                }
-            }
-
-            map_smooth(&rom->map);
-
-            find_walkable_area(&rom->map, lm_sizes, &largest, &next);
-
-            for (i=0; i < RIVER_COUNT; i++) {
-                map_add_river(&rom->map);
-            }
-        }
+        if (!biome_terrain(rom))
+            goto retry_map;
 
         if (BIOME(rom) == BIOME_RIVERLANDS || BIOME(rom) == BIOME_ISLES) {
             /* Rivers and sea cut the land, so bridge it first and then judge the size. */

@@ -64,7 +64,7 @@ static void print_usage(const char *command, char *default_flags)
     printf("  --music <pack.json5>\n");
     printf("  --music-exact <pack.json5>   (testing: songs go in as tagged, no site picks)\n");
     printf("  --encounters default|low|medium|high\n");
-    printf("  --biome continent|caldera|wasteland|riverlands|lake|earth|westeros|highlands|provinces|isles|serpent|labyrinth|fjords|continents (remix)|random\n");
+    printf("  --biome caldera|wasteland|riverlands|lake|earth|westeros|highlands|provinces|isles|serpent|labyrinth|fjords|\"continents (remix)\"|random\n");
     printf("  --free-charlock on|off\n");
     printf("  --z2-map off|on|lite|deep   (Zelda 2 map; blocked with Random Map)\n");
     printf("  --lock-tantegel on|off   (needs --z2-map lite or deep)\n");
@@ -157,8 +157,7 @@ static void print_map_failure_help(const char *flags)
         biome = b < BIOME_COUNT ? dwr_biome_names[b] : "Continent";
     }
     fprintf(stderr, "If the build said it could not draw a map: it could not draw one for this seed with Biome %s and "
-            "Map Size %s. This is rare. Try another seed first, then Map Size Normal or Biome Continent (the original "
-            "land).\n", biome, sizes[(raw[13] >> 6) & 3]);
+            "Map Size %s. This is rare. Try another seed first, then Map Size Normal or Biome Continents (Remix).\n", biome, sizes[(raw[13] >> 6) & 3]);
 }
 
 int main(int argc, char **argv)
@@ -202,7 +201,9 @@ int main(int argc, char **argv)
             if (biome == BIOME_COUNT && strcmp(argv[2], "random")) {
                 fprintf(stderr, "--biome must be");
                 for (biome = 0; biome < BIOME_COUNT; biome++)
-                    fprintf(stderr, " %c%s,", tolower((unsigned char)dwr_biome_names[biome][0]), dwr_biome_names[biome] + 1);
+                    for (const char *p = dwr_biome_names[biome]; *p; p++)
+                        fputc(tolower((unsigned char)*p), stderr);
+                    fprintf(stderr, ",");
                 fprintf(stderr, " or random\n");
                 exit(1);
             }
