@@ -2154,7 +2154,7 @@ const tabsApi=makeTabs(tabList,panel,tabs,(t,p)=>{
     el('p',{class:'blurb',text:'Makes the player file for an Archipelago game from your flags and personal options.'}),
     fb.apPanel);
     return; }
-  if(t.id==='changelog'){ clogMark();
+  if(t.id==='changelog'){ clogMark(); tabsApi.btns.changelog.classList.remove('glow');
     p.append(el('h2',{text:'Changelog'}),el('p',{class:'blurb',text:'What changed in each update, newest first.'}),
       el('div',{class:'clog'},CHANGELOG.flatMap(e=>[el('h3',{class:'optsec',text:e.title+'  ('+e.id.slice(0,10)+')'}),el('ul',null,e.notes.map(n=>el('li',{text:n})))])));
     return; }
@@ -2165,8 +2165,8 @@ const tabsApi=makeTabs(tabList,panel,tabs,(t,p)=>{
     s.ids[0]==='noflash'?flashMaster():null,
     ...s.ids.map(id=>control(State.find(id)))].filter(Boolean)).concat(t.id==='speed'?[gb.spoiler]:[]))); },'v','Settings categories');
 tabsApi.select(TABS[0].id);
-/* Test look: the Changelog button sits in the title header and always glows. */
-{ const cb=tabsApi.btns.changelog; cb.classList.add('clogbtn','glow'); setTimeout(()=>document.querySelector('.title').append(cb),0); }
+/* The Changelog button sits in the title header. It glows until the newest entry has been opened. */
+{ const cb=tabsApi.btns.changelog; cb.classList.add('clogbtn'); if(clogSeen()!==CHANGELOG[0].id) cb.classList.add('glow'); setTimeout(()=>document.querySelector('.title').append(cb),0); }
 cmd.append(tabList);
 /* Search: shows every matching setting from all categories in the main panel. */
 function searchWin(){
