@@ -5658,7 +5658,7 @@ static void spoiler_log(dw_rom *rom, const char *path, uint64_t crc)
         const struct { int on; const char *name; const char *val; } gameplay[] = {
             {SHUFFLE_CHESTS(rom) != 0, "Shuffle Chests & Searches"}, {RANDOM_CHEST_LOCATIONS(rom) != 0, "Random Chest Locations"},
             {RANDOMIZE_GROWTH(rom) != 0, "Random Growth"}, {RANDOM_MAP(rom) != 0, "Random Map"},
-            {RANDOM_MAP_SIZE(rom) != 0, "Random Map Size"},
+            {RANDOM_MAP_SIZE(rom) != 0, "Generated Size"},
             {RANDOMIZE_SPELLS(rom) != 0, "Random Spell Learning"}, {RANDOMIZE_SHOPS(rom) != 0, "Random Weapon Shops"},
             {RANDOM_PRICES(rom) != 0, "Random Weapon Prices"}, {RANDOM_XP_REQS(rom) != 0, "Random XP Requirements"},
             {HEAL_HURT_B4_MORE(rom) != 0, "Heal/Hurt Before \"More\""}, {STAIR_SHUFFLE(rom) != 0, "Stair Shuffle"},
