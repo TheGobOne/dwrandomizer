@@ -1913,7 +1913,12 @@ static void free_raft_stairs(dw_rom *rom)
  * smoothstep so the grid does not show. Integers only, so every build draws the same map for a seed. */
 static void highland_noise(int out[120][120], int cell, int amp)
 {
-    int g[32][32], gw = 120 / cell + 2, x, y, gx, gy, fx, fy, a, b;
+    int g[64][64], gw, x, y, gx, gy, fx, fy, a, b;
+
+    /* A Very Small map asks for cells of 1 tile, which would be per-tile noise and overflow the grid. */
+    if (cell < 3)
+        cell = 3;
+    gw = 120 / cell + 2;
 
     for (y = 0; y < gw; y++)
         for (x = 0; x < gw; x++)
@@ -1949,35 +1954,49 @@ static int highland_level(int v[120][120], int min, int max, int per1000)
     return 7 * 256;
 }
 
-/* Highlands: a heightmap and a moisture map, each 3 octaves of value noise. Height sets sea, grass, hills and
- * mountains, so mountains form ranges on high ground. Moisture picks desert, forest or swamp on the low land. */
+/* Highlands: a heightmap and a moisture map of value noise. Height sets sea, grass and the high ground. On high
+ * ground, mountains follow the ridge lines of a 3rd noise map (where it crosses its middle value), so they come out
+ * as separate ranges with hills around them, not one block. Moisture picks desert, forest or swamp on the low land;
+ * its finest octave roughens the edges so less of the land is plain grass. */
 static void biome_highlands(dw_map *map)
 {
-    static int h[120][120], m[120][120];
-    int x, y, min, max, cell, sea, hill, mtn, dry, wet;
+    static int h[120][120], m[120][120], r[120][120];
+    int x, y, min, max, cell, sea, hill, peak, ridge, mid, dry, wet;
 
     min = (120 - map->size) / 2;
     max = 120 - min;
     cell = map->size / 4;
     memset(h, 0, sizeof(h));
     memset(m, 0, sizeof(m));
+    memset(r, 0, sizeof(r));
+    /* highland_level counts values up to 7 * 255, so each map's octave weights add up to 7 at most */
     highland_noise(h, cell, 4);
     highland_noise(h, cell / 2, 2);
     highland_noise(h, cell / 4, 1);
-    highland_noise(m, cell, 4);
+    highland_noise(m, cell, 3);
     highland_noise(m, cell / 2, 2);
     highland_noise(m, cell / 4, 1);
-    sea = highland_level(h, min, max, 330);
-    hill = highland_level(h, min, max, 860);
-    mtn = highland_level(h, min, max, 945);
-    dry = highland_level(m, min, max, 200);
-    wet = highland_level(m, min, max, 700);
+    highland_noise(m, cell / 8, 1);
+    highland_noise(r, cell / 2, 4);
+    highland_noise(r, cell / 4, 2);
+    mid = highland_level(r, min, max, 500);
+    for (y = 0; y < 120; y++)
+        for (x = 0; x < 120; x++)
+            r[x][y] = r[x][y] > mid ? r[x][y] - mid : mid - r[x][y];
+    /* The land gate in map_generate_terrain wants size * 42 walkable tiles, a bigger share of a smaller square, so
+     * smaller maps get less sea: 33% at Normal, 22% at Small, 12% at Very Small. */
+    sea = highland_level(h, min, max, 330 - (120 - map->size) * 7 / 2);
+    hill = highland_level(h, min, max, 820);
+    peak = highland_level(h, min, max, 985);
+    ridge = highland_level(r, min, max, 300);
+    dry = highland_level(m, min, max, 260);
+    wet = highland_level(m, min, max, 620);
 
     for (y = 0; y < 120; y++) {
         for (x = 0; x < 120; x++) {
             if (x < min || y < min || x >= max || y >= max || h[x][y] < sea)
                 map->tiles[x][y] = TILE_WATER;
-            else if (h[x][y] >= mtn)
+            else if (h[x][y] >= peak || (h[x][y] >= hill && r[x][y] < ridge))
                 map->tiles[x][y] = TILE_MOUNTAIN;
             else if (h[x][y] >= hill)
                 map->tiles[x][y] = TILE_HILL;
@@ -1990,6 +2009,26 @@ static void biome_highlands(dw_map *map)
         }
     }
     map_smooth(map);
+    /* Every change of tile along a row costs a byte of ROM. Grass, desert, forest, hills and swamp runs shorter
+     * than 3 tiles take the tile on their left (or right), unless that is water or mountain, so coasts and the thin
+     * ridge lines stay as drawn. */
+    for (y = 0; y < 120; y++) {
+        for (x = 0; x < 120; ) {
+            int end = x, t = map->tiles[x][y], left, right;
+
+            while (end < 120 && map->tiles[end][y] == t)
+                end++;
+            left = x > 0 ? map->tiles[x - 1][y] : TILE_WATER;
+            right = end < 120 ? map->tiles[end][y] : TILE_WATER;
+            if (end - x < 3 && t != TILE_WATER && t != TILE_MOUNTAIN) {
+                int fill = left != TILE_WATER && left != TILE_MOUNTAIN ? left :
+                        right != TILE_WATER && right != TILE_MOUNTAIN ? right : t;
+                for (; x < end; x++)
+                    map->tiles[x][y] = (uint8_t)fill;
+            }
+            x = end;
+        }
+    }
 }
 
 /* Westeros: the Wall across the North with one pass, the swampy Neck, and Charlock beyond the Wall. */
