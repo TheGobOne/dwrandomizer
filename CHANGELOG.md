@@ -1,3 +1,11 @@
+# New map shapes #
+
+* New biomes: Highlands, Provinces, Isles, Serpent, Labyrinth and Fjords. Each works at every map size.
+* Continents (Remix) replaces the original Continent. It grows new land from the coasts and mountain ranges of the vanilla map. `--biome continent` still picks it.
+* Caldera has 1 to 3 rings at random spots. Riverlands has many more rivers, and Wasteland was reworked.
+* Big Swamp now works on the new biomes and Continents (Remix).
+* Lake on Very Small no longer stalls while drawing a map.
+
 # AP support and a Zelda II map #
 
 * New flag: No Sword in Charlock. Erdrick's Sword is never in a Charlock chest, like No Armor in Charlock. Free Charlock turns both on. No Sword in Charlock can be set to Random.

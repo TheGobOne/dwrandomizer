@@ -10,7 +10,6 @@
 #include "biome_maps.h"
 
 #define MIN_LM_SIZE     250   /* minimum size for a land_mass to use */
-#define RIVER_COUNT     25
 #define MIN_WALKABLE    5000
 #define MAP_ENCODED_SIZE 2294
 
@@ -1204,56 +1203,6 @@ static BOOL place_landmarks(dw_map *map)
         }
     }
     return TRUE;
-}
-
-/**
- * Randomly adds a river to the overworld map
- *
- * @param map The map struct.
- */
-static void map_add_river(dw_map *map) {
-    int x, y, maindir, dir;
-
-    do {
-        x = mt_rand(0, 119);
-        y = mt_rand(0, 119);
-    } while (map->tiles[x][y] != TILE_WATER);
-
-    maindir = mt_rand(0, 3);
-    while (map->tiles[x][y] == TILE_WATER) {
-
-        if (maindir == 0) /* north */
-            --y;
-        else if (maindir == 1) /* south */
-            ++y;
-        else if (maindir == 2) /* west */
-            --x;
-        else if (maindir == 3) /* east */
-            ++x;
-        if (map_ob(x) || map_ob(y)) {
-            return;
-        }
-    }
-    while (map->walkable[x][y] || map->tiles[x][y] != TILE_WATER) {
-        map->tiles[x][y] = TILE_WATER;
-            dir = mt_rand(0, 3);
-         /* keep the general direction */
-        if (dir == (maindir ^ 1)) {
-            dir ^= 1;
-        }
-        if (dir == 0) /* north */
-            --y;
-        else if (dir == 1) /* south */
-            ++y;
-        else if (dir == 2) /* west */
-            --x;
-        else if (dir == 3) /* east */
-            ++x;
-
-        if (map_ob(x) || map_ob(y)) {
-            break;
-        }
-    }
 }
 
 /**

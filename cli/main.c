@@ -64,7 +64,7 @@ static void print_usage(const char *command, char *default_flags)
     printf("  --music <pack.json5>\n");
     printf("  --music-exact <pack.json5>   (testing: songs go in as tagged, no site picks)\n");
     printf("  --encounters default|low|medium|high\n");
-    printf("  --biome caldera|wasteland|riverlands|lake|earth|westeros|highlands|provinces|isles|serpent|labyrinth|fjords|\"continents (remix)\"|random\n");
+    printf("  --biome continent|caldera|wasteland|riverlands|lake|earth|westeros|highlands|provinces|isles|serpent|labyrinth|fjords|\"continents (remix)\"|random\n");
     printf("  --free-charlock on|off\n");
     printf("  --z2-map off|on|lite|deep   (Zelda 2 map; blocked with Random Map)\n");
     printf("  --lock-tantegel on|off   (needs --z2-map lite or deep)\n");
@@ -198,12 +198,18 @@ int main(int argc, char **argv)
             for (biome = 0; biome < BIOME_COUNT; biome++)
                 if (same_word(argv[2], dwr_biome_names[biome]))
                     break;
+            /* Old and short names for Continents (Remix), so scripts that used --biome continent keep working. */
+            if (biome == BIOME_COUNT && (same_word(argv[2], "continent") || same_word(argv[2], "continents")
+                    || same_word(argv[2], "remix")))
+                biome = BIOME_CONTINENT;
             if (biome == BIOME_COUNT && strcmp(argv[2], "random")) {
                 fprintf(stderr, "--biome must be");
-                for (biome = 0; biome < BIOME_COUNT; biome++)
+                for (biome = 0; biome < BIOME_COUNT; biome++) {
+                    fputc(' ', stderr);
                     for (const char *p = dwr_biome_names[biome]; *p; p++)
                         fputc(tolower((unsigned char)*p), stderr);
-                    fprintf(stderr, ",");
+                    fputc(',', stderr);
+                }
                 fprintf(stderr, " or random\n");
                 exit(1);
             }

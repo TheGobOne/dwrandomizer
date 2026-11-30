@@ -565,13 +565,13 @@ const TABS = [
   "items":[
    ["maptype","Map Style","Vanilla: the original land, with towns and caves shuffled. Zelda II (BETA): the Zelda II overworld, with the Dragon Warrior places on its towns, caves and palaces. Random: a new land drawn for each seed. Random (any of the above): for now it picks Vanilla or Random; Zelda II is not in the pick yet.","s",["Vanilla","Zelda II (BETA)","Random","Random (any of the above)"]],
    ["map","Random Map","The overworld map will be randomly generated. Off: the original land, with towns and caves shuffled. Zelda II Map needs this off.","t"],
-   ["mapsize","Random Map Size","Size of a generated overworld. Needs Random Map.","s",["Normal","Small","Very Small","Random"]],
-   ["biome","Biome","The shape of a generated overworld. Needs Random Map.","s",["Continents (Remix)","Caldera","Wasteland","Riverlands","Lake","Earth","Westeros","Highlands","Provinces","Isles","Serpent","Labyrinth","Fjords","Random"]],
+   ["mapsize","Random Map Size","Size of a generated overworld. Needs Map Style: Random.","s",["Normal","Small","Very Small","Random"]],
+   ["biome","Biome","The shape of a generated overworld. Needs Map Style: Random.","s",["Continents (Remix)","Caldera","Wasteland","Riverlands","Lake","Earth","Westeros","Highlands","Provinces","Isles","Serpent","Labyrinth","Fjords","Random"]],
    ["z2map","Zelda II Map","The overworld is the Zelda II map. The Dragon Warrior towns and caves stand where its towns, caves and palaces are. Cannot go with Random Map.","c"],
    ["z2shuffle","Shuffle","Moves the places on the Zelda II map. Shuffle for Vanilla Map and Random are coming. Lite: towns swap with towns and caves with caves, and Tantegel moves among the palaces. Deep: any place can go in any spot. Every seed can still be finished, but a BETA seed may not repeat in a later version. A shuffle has no Golem, so Flute Is For: Golem does nothing, and no town is placed near Tantegel on purpose. Needs Zelda II Map.","s",["No Shuffle","Lite Shuffle","Deep Shuffle","Random"]],
    ["locktantegel","Lock Tantegel","Tantegel stays at the north palace while the other places move. Needs Shuffle (Lite or Deep).","c"],
-   ["safestart","Safe Start","A swamp within 3 tiles of Tantegel becomes grass, so your first steps are safe. On the original land that almost never happens, so this matters most with Random Map.","c"],
-   ["swamp","Big Swamp","Approximately 60% of the overworld will be poisonous swamp. Off while Zelda II Map is on.","t"],
+   ["safestart","Safe Start","A swamp within 3 tiles of Tantegel becomes grass, so your first steps are safe. On the original land that almost never happens, so this matters most with Map Style: Random.","c"],
+   ["swamp","Big Swamp","Much more poisonous swamp. On Highlands, Provinces, Isles, Serpent, Labyrinth, Fjords and Continents (Remix), the wettest third of the grass, desert and forest turns to swamp. Other maps get about 60% swamp. Off while Map Style is Zelda II (BETA).","t"],
    ["masked","Masked Overworld Locations","Is it a cave, or is it a town? Enter to find out!","t"],
    ["townentr","Random Town Entrances","The player's location upon entering a town will be changed.","t"],
    ["bonk","Bonk Damage","Damage taken when walking into walls.","s",["None","1 HP","2 HP","20 HP","Instakill","Random (0-80)","Current HP / 2","Random (any of the above)"]],
@@ -1187,9 +1187,11 @@ function packControls(){
 }
 /* Dropdown choices the ROM cannot make yet: shown, but not selectable. */
 const SOON={z2shuffle:[3]};
+/* Choices new on this branch get a (new) tag in their dropdown. The value stays the index, so lookups by name are unchanged. */
+const NEW_OPT={biome:[0,7,8,9,10,11,12]};
 function selectCtl(it){
   const uid='s'+(++UID);
-  const s=el('select',{id:uid},it[4].map((o,i)=>el('option',{value:i,text:o+((SOON[it[0]]||[]).includes(i)?' (coming soon)':''),disabled:(SOON[it[0]]||[]).includes(i)})));
+  const s=el('select',{id:uid},it[4].map((o,i)=>el('option',{value:i,text:o+((NEW_OPT[it[0]]||[]).includes(i)?' (new)':'')+((SOON[it[0]]||[]).includes(i)?' (coming soon)':''),disabled:(SOON[it[0]]||[]).includes(i)})));
   s.value=State.v[it[0]]|0; s.addEventListener('change',()=>State.set(it[0],+s.value));
   State.on(i=>{ if(i===it[0]||i==='*') s.value=State.v[it[0]]|0; }); s.dataset.for=it[0]; return s;
 }
@@ -1216,9 +1218,9 @@ const DEPENDS={
   noarmor:{forcedOnBy:['freecharlock']}, nosword:{forcedOnBy:['freecharlock']}
 };
 /* The one list of names a dependency tag can point at. */
-const DEP_NAME={map:'Random Map',z2map:'Zelda II Map',z2shuffle:'Shuffle',spells:'Random Spell Learning',quickspell:'Quick Spell',guards:'Treasure Guards',nomusic:'Disable Music',sale:'Summer Sale',runmech:'Run Mechanics',freecharlock:'Free Charlock'};
+const DEP_NAME={map:'Map Style: Random',z2map:'Map Style: Zelda II (BETA)',z2shuffle:'Shuffle',spells:'Random Spell Learning',quickspell:'Quick Spell',guards:'Treasure Guards',nomusic:'Disable Music',sale:'Summer Sale',runmech:'Run Mechanics',freecharlock:'Free Charlock'};
 /* What a blocker has to be doing, where "is on" would not make sense (Run Mechanics is a dropdown). */
-const DEP_PHRASE={map:'Map is Random Map or Random',runmech:'Run Mechanics is not Vanilla'};
+const DEP_PHRASE={map:'Map Style is Random',z2map:'Map Style is Zelda II (BETA)',runmech:'Run Mechanics is not Vanilla'};
 function needsOff(id){ const d=DEPENDS[id]; if(!d) return false;
   if(d.needs){ const v=State.v[d.needs]|0; if(!(d.ok?d.ok(v):v)||needsOff(d.needs)) return true; }
   return !!(d.blockedBy&&d.blockedBy.some(o=>State.v[o]|0)); }
@@ -1522,7 +1524,7 @@ function failMessage(log){
   const has=t=>log.some(x=>x.includes(t));
   if(has('not a Dragon Warrior ROM')) return "That file is not a Dragon Warrior ROM. Choose your Dragon Warrior ROM.";
   if(has('Could not draw a map')){ const b=State.find('biome')[4][State.v.biome|0], z=State.find('mapsize')[4][State.v.mapsize|0];
-    return 'Could not draw a map for this seed with Biome '+b+' and Map Size '+z+'. This is rare. Try another seed first, then Normal map size or the original Continent.'; }
+    return 'Could not draw a map for this seed with Biome '+b+' and Map Size '+z+'. This is rare. Try another seed first, then Normal map size or Biome Continents (Remix).'; }
   if(has('Out of room')) return spaceMessage();
   return 'Something went wrong while randomizing. Your browser console may say more.'; }
 /* After a download: what was built, and anything the music pack could not place. */
@@ -2043,6 +2045,13 @@ const tabs=TABS.map(t=>({id:t.id,label:t.label,head:t.head,contents:()=>[documen
 const apCount=()=>{ const n=AP_REJECT.filter(id=>(State.v[id]|0)===1).length; const s=el('span',{class:'count',title:'Flags that are on and that Archipelago refuses'}); const p=()=>{ const k=AP_REJECT.filter(id=>(State.v[id]|0)===1).length; s.textContent=k+' refused'; }; State.on(p); p(); return s; };
 /* Patch notes. Put each new update first in CHANGELOG with a new id: the tab glows for anyone who has not opened that id yet. */
 const CHANGELOG=[
+  {id:'2026-11-30-maps',title:'New map shapes',notes:[
+    'New biomes: Highlands, Provinces, Isles, Serpent, Labyrinth and Fjords. Each works at every map size.',
+    'Continents (Remix) replaces the original Continent. It grows new land from the coasts and mountain ranges of the vanilla map.',
+    'Caldera has 1 to 3 rings at random spots. Riverlands has many more rivers, and Wasteland was reworked.',
+    'Big Swamp now works on the new biomes and Continents (Remix).',
+    'Lake on Very Small no longer stalls while drawing a map.',
+  ]},
   {id:'2026-11-29-1.4.1',title:'Version 1.4.1',notes:[
     'New: a Download map button on the result popup. The PNG shows place names, zone outlines and each zone\'s monster pictures.',
     'The spoiler log lists the flute song, vendors, and the Dragonlord and princess notes. Each hint shows its corrected text below it.',

@@ -41,16 +41,22 @@ Needs Quick Spell. Puts SPELL in the top right slot of the battle window and the
 
 #### Biome ####
 
-Needs Random Map. Chooses the shape of the generated overworld. The choice is part of the flags, so it is part of the checksum.
+Needs Map Style: Random. Chooses the shape of the generated overworld. The choice is part of the flags, so it is part of the checksum.
 
-- Continent: the usual random map.
+- Continents (Remix): new land grown from the coasts and mountain ranges of the vanilla map, in a new arrangement. It replaced the old Continent generator. `--biome continent` still picks it.
 - Caldera: a mountain ring with two passes. Charlock sits in the middle of the basin and Tantegel is always outside the ring.
 - Wasteland: mostly desert and swamp, with few forests. Pair it with a lower Encounter Rate.
 - Riverlands: one large land cut up by rivers, joined by bridges.
 - Lake: a ring of land around a lake. Charlock sits on an island in the middle, reached by 2 to 4 long bridges. You still need the Rainbow Drop to cross from the island to the castle. Tantegel is never on the island.
 - Earth: a map of the world. Europe, Asia and Africa are one continent, joined by bridges (straight or bent once) to Australia, Japan, the Arctic and Antarctica. North and South America are reached only by raft: each has a pier (a single bridge tile out on the water, next to the coast) that takes you to a pier in Europe, Asia or Africa, a different one for each, and back. Step from the land onto the pier to cross; you arrive on the land beside the other pier. Always normal size.
 - Westeros: one long continent. The Wall, a line of mountains across the North, has a single pass, and Charlock is always beyond it while Tantegel is always south of it. The Neck, partway down, is swamp. Always normal size.
-- Random: picks one of the seven.
+- Highlands: mountain ranges on high ground. Forest, desert and swamp fill the lower land, wetter ground getting more swamp.
+- Provinces: land split into regions of one terrain each, with mountain ridges between some of them.
+- Isles: islands joined by bridges.
+- Serpent: long winding roads of land that fork across the sea.
+- Labyrinth: twisting corridors of land walled by mountains and lakes.
+- Fjords: a round continent cut by branching sea inlets.
+- Random: picks one of the 13.
 
 Random, Lake, Earth, Westeros and later biomes are stored in a 26th flag byte, so their flag codes are at least 42 characters, or 44 with Fast Hills on. Codes for the first four biomes stay 40 characters. A 40 letter code with Biome set to Random still picks from the first four when run from the command line. The website reads it as the new Random and writes a 42 letter code that picks from all seven, so the map can differ.
 
@@ -478,7 +484,7 @@ Usage: `dwrandomizer [options] <rom_file> [flags [seed [sprite]]] <output_dir>`.
 |---|---|
 | `--music` | Path to a JSON5 pack |
 | `--music-exact` | Path to a JSON5 pack. For testing: each song goes in as tagged, with none of the site's picks |
-| `--biome` | `continent`, `caldera`, `wasteland`, `riverlands`, `lake`, `earth`, `westeros`, `random`. Needs Random Map |
+| `--biome` | `continent` (Continents (Remix); `remix` or `"continents (remix)"` also work), `caldera`, `wasteland`, `riverlands`, `lake`, `earth`, `westeros`, `highlands`, `provinces`, `isles`, `serpent`, `labyrinth`, `fjords`, `random`. Needs Map Style: Random |
 | `--free-charlock` | `on` or `off` |
 | `--auto-return` | `on` or `off` |
 | `--responsive-controls` | `on` or `off` |

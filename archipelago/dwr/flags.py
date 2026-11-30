@@ -97,7 +97,7 @@ def unknown_values(flags: str) -> List[str]:
         ("Leveling Speed", (byte(13) & 0x30) == 0x30, "Normal"),
         ("Crit Chance", (byte(17) & 0x70) >> 4 == 7, "Vanilla"),
         ("No Sword in Charlock", (byte(27) & 0xC0) == 0xC0, "on"),
-        ("Biome", not byte(25) and biome not in (0x00, 0x01, 0x10, 0x11, 0x22), "Continent"),
+        ("Biome", not byte(25) and biome not in (0x00, 0x01, 0x10, 0x11, 0x22), "Continents (Remix)"),
     ]
     return [f"{name} (used as {normal})" for name, odd, normal in checks if odd]
 
