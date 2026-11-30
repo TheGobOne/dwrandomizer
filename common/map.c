@@ -431,7 +431,8 @@ static char map_region[120][120];
 #define EARTH_AMERICAS(c) ((c) == 'N' || (c) == 'S')
 
 /* Whether Charlock's castle, walls and moat (x-7..x+1, y-4..y+4, for a drop spot at x, y) fit on the outline:
- * on Earth not over the sea (bridges are there), on Westeros wholly beyond the Wall. */
+ * on Earth not over the sea (bridges are there), on Westeros wholly beyond the Wall. On Isles all of it must be
+ * land, so a ring of land stays around the walls and they can't cut an island in two. */
 static BOOL charlock_fits(dw_map *map, int x, int y)
 {
     int i, j;
@@ -441,6 +442,11 @@ static BOOL charlock_fits(dw_map *map, int x, int y)
         for (j = y - 4; j <= y + 4; j++) {
             if (map_ob(i) || map_ob(j))
                 return FALSE;
+            if (BIOME(map) == BIOME_ISLES) {
+                if (!tile_is_walkable(map->tiles[i][j]) || map->tiles[i][j] == TILE_BRIDGE)
+                    return FALSE;
+                continue;
+            }
             c = map_region[i][j];
             if (BIOME(map) == BIOME_WESTEROS ? c != 'B' : c == '.')
                 return FALSE;
@@ -526,6 +532,54 @@ static dw_border_tile border_for(dw_tile tile)
  * @param lm_two The second acceptable land mass for the location
  * @return The tile type on the overworld which was replaced by the new tile
  */
+static BOOL is_entrance(dw_tile t)
+{
+    return t == TILE_TOWN || t == TILE_CAVE || t == TILE_CASTLE || t == TILE_STAIRS;
+}
+
+/* Whether a town or cave at (x, y) would leave the land beside it in pieces joined only through the entrance,
+ * as on the tile where a bridge lands. */
+static BOOL spot_cuts_land(dw_map *map, int x, int y)
+{
+    static const int d[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+    static uint8_t seen[120][120];
+    static uint8_t qx[120 * 120], qy[120 * 120];
+    int head = 0, tail = 0, i, nx, ny;
+
+    memset(seen, 0, sizeof(seen));
+    seen[x][y] = 1;
+    for (i = 0; i < 4 && !tail; i++) {
+        nx = x + d[i][0];
+        ny = y + d[i][1];
+        if (!map_ob(nx) && !map_ob(ny) && tile_is_walkable(map->tiles[nx][ny]) && !is_entrance(map->tiles[nx][ny])) {
+            seen[nx][ny] = 1;
+            qx[tail] = nx;
+            qy[tail++] = ny;
+        }
+    }
+    while (head < tail) {
+        int cx = qx[head], cy = qy[head++];
+        for (i = 0; i < 4; i++) {
+            nx = cx + d[i][0];
+            ny = cy + d[i][1];
+            if (map_ob(nx) || map_ob(ny) || seen[nx][ny] || !tile_is_walkable(map->tiles[nx][ny]) ||
+                    is_entrance(map->tiles[nx][ny]))
+                continue;
+            seen[nx][ny] = 1;
+            qx[tail] = nx;
+            qy[tail++] = ny;
+        }
+    }
+    for (i = 0; i < 4; i++) {
+        nx = x + d[i][0];
+        ny = y + d[i][1];
+        if (!map_ob(nx) && !map_ob(ny) && tile_is_walkable(map->tiles[nx][ny]) &&
+                !is_entrance(map->tiles[nx][ny]) && !seen[nx][ny])
+            return TRUE;
+    }
+    return FALSE;
+}
+
 /* Extra rules for where a town or cave may go on a random map. */
 static BOOL new_biome_spot(dw_map *map, int x, int y)
 {
@@ -539,6 +593,9 @@ static BOOL new_biome_spot(dw_map *map, int x, int y)
         return FALSE;
     /* On a bridge it would cut the land beyond it off. */
     if (map->tiles[x][y] == TILE_BRIDGE)
+        return FALSE;
+    /* Islands meet only at bridges, so an entrance where one lands would be the only way across. */
+    if (BIOME(map) == BIOME_ISLES && spot_cuts_land(map, x, y))
         return FALSE;
     /* Keep the Rainbow Drop spot and the tiles beside it clear, or the only way to it can be a town. */
     dx = x - (charlock->x + 3);
@@ -611,7 +668,7 @@ static void place_charlock(dw_map *map, int largest, int next)
             /* The castle sits in the middle of the basin, or of the lake's island. */
             x = 63;
             y = 60;
-        } else if (TEMPLATE_BIOME(map)) {
+        } else if (TEMPLATE_BIOME(map) || BIOME(map) == BIOME_ISLES) {
             int spots = 0;
             do {
                 if (!map_find_land(map, largest, next, &x, &y, FALSE) || ++spots > 50000) {
