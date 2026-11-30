@@ -565,6 +565,9 @@ body.compact .opt .tog{min-height:1.5rem}
  .idpresets .presetsave{grid-area:save;margin-left:0;max-width:100%;min-width:0}
  .idpresets .presetsave .presetname{min-width:0;flex:1 1 0}
 }
+/* Saved personal presets in 2 columns instead of 1 wide one. */
+.idpresets .presetarea .presetsaved .presetgrid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem}
+.idpresets .presetarea .presetsaved .savedpreset .preset{max-width:none}
 .title{position:relative;padding-left:7rem!important;padding-right:7rem!important}
 .title h1{font-size:min(24px,calc((100vw - 20rem) / 53))!important}
 .title .clogbtn{position:absolute;left:.6rem;top:50%;transform:translateY(-50%);background:#000;color:#fff;border:2px solid currentColor;padding:.2rem .6rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:.8rem;z-index:2}
