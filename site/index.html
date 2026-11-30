@@ -2030,7 +2030,7 @@ function heroWin(){
   return el('section',{class:'win herowin'},el('h2',{text:'Sprite'}),pic,el('div',{class:'herosel'},prev,s,next),animRow);
 }
 scr.append(...skipLinks(),
- el('section',{class:'win title'},el('h1',null,'DRAGON WARRIOR RANDOMIZER - ',el('span',{class:'gobone',text:'THEGOBONE'}),' REMIX V1.4.1')),
+ el('section',{class:'win title'},el('h1',null,'DRAGON WARRIOR RANDOMIZER - ',el('span',{class:'gobone',text:'THEGOBONE'}),' REMIX V1.5')),
  el('section',{class:'win'},el('h2',{text:'Setup'}),
    el('div',{class:'idrow'},el('div',{class:'idfields'},el('div',{class:'row romrow'},el('label',{text:'ROM'}),rb.label,rb.input,rb.name,rb.status,rb.forget),el('div',{class:'row flagsrow'},el('label',{for:'flags',text:'Flags'}),fb.flags),fb.ap,
    el('div',{class:'row seedrow'},el('label',{for:'seed',text:'Seed'}),fb.seed,fb.rnd,fb.err),
@@ -2050,13 +2050,17 @@ const apCount=()=>{ const s=el('span',{class:'count apmark'}); const p=()=>{ con
   s.replaceChildren(bad?'✗':'✓',el('span',{class:'sr',text:bad?' a flag Archipelago refuses is on':' ok'})); }; State.on(p); p(); return s; };
 /* Patch notes. Put each new update first in CHANGELOG with a new id: the tab glows for anyone who has not opened that id yet. */
 const CHANGELOG=[
-  {id:'2026-11-30-maps',title:'New map shapes',notes:[
+  {id:'2026-11-30-1.5',title:'Version 1.5',notes:[
+    'The title screen and the site say 1.5.',
     'New biomes: Highlands, Provinces, Isles, Serpent, Labyrinth and Fjords. Each works at every map size.',
     'Continents (Remix) replaces the original Continent. It grows new land from the coasts and mountain ranges of the vanilla map.',
-    'Caldera has 1 to 3 rings at random spots. Riverlands has many more rivers, and Wasteland was reworked.',
+    'Caldera has 1 to 3 rings at random spots. Riverlands and Wasteland draw their land from a heightmap, and rivers run downhill to the coast.',
     'Big Swamp now works on the new biomes and Continents (Remix).',
     'Lake on Very Small no longer stalls while drawing a map.',
-  ]},
+    'Map Style dropdown: Vanilla, Zelda II (BETA), Random, or Random (any of the above).',
+    '53 more hero sprites, ported from the dabbit edition.',
+    'Fixed: Rimuldar can no longer land where no key is reachable.',
+    'Fixed: with Fast Text, the "searched the ground all about" line is no longer cut off.']},
   {id:'2026-11-29-1.4.1',title:'Version 1.4.1',notes:[
     'New: a Download map button on the result popup. The PNG shows place names, zone outlines and each zone\'s monster pictures.',
     'The spoiler log lists the flute song, vendors, and the Dragonlord and princess notes. Each hint shows its corrected text below it.',

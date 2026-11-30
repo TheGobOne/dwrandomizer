@@ -1,10 +1,14 @@
-# New map shapes #
+# 1.5 - New map shapes #
 
 * New biomes: Highlands, Provinces, Isles, Serpent, Labyrinth and Fjords. Each works at every map size.
 * Continents (Remix) replaces the original Continent. It grows new land from the coasts and mountain ranges of the vanilla map. `--biome continent` still picks it.
-* Caldera has 1 to 3 rings at random spots. Riverlands has many more rivers, and Wasteland was reworked.
+* Caldera has 1 to 3 rings at random spots. Riverlands and Wasteland draw their land from a heightmap, and rivers run downhill to the coast.
 * Big Swamp now works on the new biomes and Continents (Remix).
 * Lake on Very Small no longer stalls while drawing a map.
+* Map Style dropdown on the site: Vanilla, Zelda II (BETA), Random, or Random (any of the above).
+* 53 more hero sprites, ported from the dabbit edition.
+* Fix: Rimuldar can no longer land on a land mass where no key is reachable.
+* Fix: with Fast Text, the "searched the ground all about" line is no longer cut off.
 
 # AP support and a Zelda II map #
 
