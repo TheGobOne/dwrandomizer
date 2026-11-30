@@ -565,9 +565,9 @@ body.compact .opt .tog{min-height:1.5rem}
  .idpresets .presetsave{grid-area:save;margin-left:0;max-width:100%;min-width:0}
  .idpresets .presetsave .presetname{min-width:0;flex:1 1 0}
 }
-/* Saved personal presets in 2 columns instead of 1 wide one. */
-.idpresets .presetarea .presetsaved .presetgrid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem}
-.idpresets .presetarea .presetsaved .savedpreset .preset{max-width:none}
+/* Saved personal presets are as wide as the PRESETS buttons (18rem), plus the 44px x and its 10px gap; a 2nd column appears when it fits. */
+.idpresets .presetarea .presetsaved .presetgrid{display:grid!important;grid-template-columns:repeat(auto-fill,min(100%,calc(18rem + 54px)));gap:.3rem 1rem}
+.idpresets .presetarea .presetsaved .savedpreset .preset{flex:0 1 18rem;max-width:18rem}
 .title{position:relative;padding-left:7rem!important;padding-right:7rem!important}
 .title h1{font-size:min(24px,calc((100vw - 20rem) / 53))!important}
 .title .clogbtn{position:absolute;left:.6rem;top:50%;transform:translateY(-50%);background:#000;color:#fff;border:2px solid currentColor;padding:.2rem .6rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:.8rem;z-index:2}
@@ -1932,10 +1932,8 @@ try{ const q=new URLSearchParams(location.hash.slice(1)), f=q.get('f'), sd=q.get
   else if(sd) State.loadNote=((State.loadNote||'')+' The seed in the link is not a number of 20 digits or fewer, so a random seed is used.').trim(); }catch(e){}
 /* A link made with another version can give a different ROM, so it says which version it came from. */
 State.checkLinkVersion=()=>{ const cur=dwrVersion(); if(!cur||!State.addNote) return;
-  /* An app installed before the manifest opens with an old address that has no version. That is not an old link, so no note. */
-  if(State.linkNoVersion){ State.linkNoVersion=false; State.linkVersion='';
-    if(window.matchMedia&&matchMedia('(display-mode: standalone)').matches) return;
-    State.addNote('Link from before v1.2.2; this page is v'+cur+'. The ROM differs, so compare checksums.'); return; }
+  /* No version: an installed app or shortcut reopening an old address, which the display-mode check could not tell apart. No note. */
+  if(State.linkNoVersion){ State.linkNoVersion=false; State.linkVersion=''; return; }
   const v=State.linkVersion; if(!v) return; State.linkVersion='';
   if(v!==cur) State.addNote('Link from v'+v+'; this page is v'+cur+'. The ROM may differ, so compare checksums.'); };
 /* No address is written before the version is known, so the page never makes a link that looks older than 1.2.2. */
