@@ -8,7 +8,7 @@ This is a hobby remix of [juef17's fork](https://github.com/juef17/dwrandomizer)
 
 ## What the remix adds
 
-New in 1.5.1: Random Map renamed to Generated Map, and an updated Arle Solis walk animation. Full notes in [docs/release-1.5.1.md](docs/release-1.5.1.md).
+New in 1.5.1: Random Map renamed to Generated Map, site changelog and layout fixes, font style and size options, and an Arle Solis walk animation. Full notes in [docs/release-1.5.1.md](docs/release-1.5.1.md).
 
 New in 1.5: 6 new map shapes (Highlands, Provinces, Isles, Serpent, Labyrinth, Fjords), Continents (Remix), the Map Style dropdown and 53 more hero sprites. See [docs/release-1.5.md](docs/release-1.5.md).
 

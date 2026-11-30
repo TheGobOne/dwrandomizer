@@ -1,7 +1,9 @@
 # 1.5.1 - Generated Map names #
 
 * Random Map is now Generated Map, and Random Map Size is now Generated Size. The options and what they do are the same; only the names changed.
-* Arle Solis has an updated walk animation.
+* Site: Changelog is a button in the title bar that glows only when there is an entry you have not opened, and the changelog window scrolls.
+* Site: added options for font style and size.
+* Arle Solis now animates when walking toward the screen.
 
 # 1.5 - New map shapes #
 
