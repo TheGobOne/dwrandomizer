@@ -1909,6 +1909,89 @@ static void free_raft_stairs(dw_rom *rom)
     }
 }
 
+/* Adds 1 octave of value noise to out: random heights on a grid of cell-sized squares, blended with an integer
+ * smoothstep so the grid does not show. Integers only, so every build draws the same map for a seed. */
+static void highland_noise(int out[120][120], int cell, int amp)
+{
+    int g[32][32], gw = 120 / cell + 2, x, y, gx, gy, fx, fy, a, b;
+
+    for (y = 0; y < gw; y++)
+        for (x = 0; x < gw; x++)
+            g[y][x] = (int)mt_rand(0, 255);
+    for (y = 0; y < 120; y++) {
+        for (x = 0; x < 120; x++) {
+            gx = x / cell; gy = y / cell;
+            fx = (x % cell) * 256 / cell; fy = (y % cell) * 256 / cell;
+            fx = fx * fx * (768 - 2 * fx) >> 16;
+            fy = fy * fy * (768 - 2 * fy) >> 16;
+            a = g[gy][gx] * (256 - fx) + g[gy][gx + 1] * fx;
+            b = g[gy + 1][gx] * (256 - fx) + g[gy + 1][gx + 1] * fx;
+            out[x][y] += ((a * (256 - fy) + b * fy) >> 16) * amp;
+        }
+    }
+}
+
+/* The value that per1000 / 1000 of the tiles inside the map square fall below. Values are at most 7 * 255. */
+static int highland_level(int v[120][120], int min, int max, int per1000)
+{
+    static int hist[7 * 256];
+    int i, x, y, acc = 0, n = (max - min) * (max - min);
+
+    memset(hist, 0, sizeof(hist));
+    for (y = min; y < max; y++)
+        for (x = min; x < max; x++)
+            hist[v[x][y]]++;
+    for (i = 0; i < 7 * 256; i++) {
+        acc += hist[i];
+        if (acc * 1000 >= per1000 * n)
+            return i;
+    }
+    return 7 * 256;
+}
+
+/* Highlands: a heightmap and a moisture map, each 3 octaves of value noise. Height sets sea, grass, hills and
+ * mountains, so mountains form ranges on high ground. Moisture picks desert, forest or swamp on the low land. */
+static void biome_highlands(dw_map *map)
+{
+    static int h[120][120], m[120][120];
+    int x, y, min, max, cell, sea, hill, mtn, dry, wet;
+
+    min = (120 - map->size) / 2;
+    max = 120 - min;
+    cell = map->size / 4;
+    memset(h, 0, sizeof(h));
+    memset(m, 0, sizeof(m));
+    highland_noise(h, cell, 4);
+    highland_noise(h, cell / 2, 2);
+    highland_noise(h, cell / 4, 1);
+    highland_noise(m, cell, 4);
+    highland_noise(m, cell / 2, 2);
+    highland_noise(m, cell / 4, 1);
+    sea = highland_level(h, min, max, 330);
+    hill = highland_level(h, min, max, 860);
+    mtn = highland_level(h, min, max, 945);
+    dry = highland_level(m, min, max, 200);
+    wet = highland_level(m, min, max, 700);
+
+    for (y = 0; y < 120; y++) {
+        for (x = 0; x < 120; x++) {
+            if (x < min || y < min || x >= max || y >= max || h[x][y] < sea)
+                map->tiles[x][y] = TILE_WATER;
+            else if (h[x][y] >= mtn)
+                map->tiles[x][y] = TILE_MOUNTAIN;
+            else if (h[x][y] >= hill)
+                map->tiles[x][y] = TILE_HILL;
+            else if (m[x][y] < dry)
+                map->tiles[x][y] = TILE_DESERT;
+            else if (m[x][y] > wet)
+                map->tiles[x][y] = h[x][y] < sea + 40 ? TILE_SWAMP : TILE_TREES;
+            else
+                map->tiles[x][y] = TILE_GRASS;
+        }
+    }
+    map_smooth(map);
+}
+
 /* Westeros: the Wall across the North with one pass, the swampy Neck, and Charlock beyond the Wall. */
 static BOOL biome_westeros(dw_map *map)
 {
@@ -2040,6 +2123,10 @@ static BOOL biome_terrain(dw_rom *rom)
             printf("Drawing Westeros\n");
             biome_fill(rom, tiles, TILE_GRASS, layers);
             return biome_westeros(map);
+        case BIOME_HIGHLANDS:
+            printf("Drawing highlands\n");
+            biome_highlands(map);
+            break;
         case BIOME_LAKE:
             printf("Drawing a lake\n");
             biome_fill(rom, tiles, TILE_GRASS, layers);
