@@ -1,3 +1,8 @@
+# 1.5.1 - Generated Map names #
+
+* Random Map is now Generated Map, and Random Map Size is now Generated Size. The options and what they do are the same; only the names changed.
+* Arle Solis has an updated walk animation.
+
 # 1.5 - New map shapes #
 
 * New biomes: Highlands, Provinces, Isles, Serpent, Labyrinth and Fjords. Each works at every map size.

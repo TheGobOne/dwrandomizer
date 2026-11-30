@@ -9,10 +9,10 @@
 #include "build.h"
 #include "dwr_types.h"
 
-#define DWR_VERSION "TheGobOne Remix v1.5"
+#define DWR_VERSION "TheGobOne Remix v1.5.1"
 #define VERSION DWR_VERSION
 /* The title screen font has no lower case. */
-#define DWR_EDITION "THEGOBONE REMIX V1.5"
+#define DWR_EDITION "THEGOBONE REMIX V1.5.1"
 
 #define DEFAULT_FLAGS "IVIAAVCEKACAAAAAAAAAAEAUAAQBAAAAABYCAAAA"
 #define CHEST_COUNT 31
