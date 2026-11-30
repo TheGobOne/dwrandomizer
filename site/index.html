@@ -140,7 +140,7 @@ body *{font-size:inherit!important}
  .main{min-height:0;align-items:stretch}
  .panel{min-height:22rem;contain:size;display:flex;flex-direction:column}
  .panel>*{min-height:0}
- .panel .opts{flex:1 1 auto;overflow:auto}
+ .panel .opts,.panel .clog{flex:1 1 auto;overflow:auto}
  .leftcol,.rightcol{height:100%;grid-template-rows:minmax(0,auto) auto}
  .rightcol{grid-template-rows:minmax(0,1fr) auto;contain:size;min-height:22rem}
  .sumwin{min-height:0;display:flex;flex-direction:column}
@@ -1891,7 +1891,9 @@ try{ const q=new URLSearchParams(location.hash.slice(1)), f=q.get('f'), sd=q.get
   else if(sd) State.loadNote=((State.loadNote||'')+' The seed in the link is not a number of 20 digits or fewer, so a random seed is used.').trim(); }catch(e){}
 /* A link made with another version can give a different ROM, so it says which version it came from. */
 State.checkLinkVersion=()=>{ const cur=dwrVersion(); if(!cur||!State.addNote) return;
+  /* An app installed before the manifest opens with an old address that has no version. That is not an old link, so no note. */
   if(State.linkNoVersion){ State.linkNoVersion=false; State.linkVersion='';
+    if(window.matchMedia&&matchMedia('(display-mode: standalone)').matches) return;
     State.addNote('Link from before v1.2.2; this page is v'+cur+'. The ROM differs, so compare checksums.'); return; }
   const v=State.linkVersion; if(!v) return; State.linkVersion='';
   if(v!==cur) State.addNote('Link from v'+v+'; this page is v'+cur+'. The ROM may differ, so compare checksums.'); };
@@ -2051,7 +2053,6 @@ const apCount=()=>{ const s=el('span',{class:'count apmark'}); const p=()=>{ con
 /* Patch notes. Put each new update first in CHANGELOG with a new id: the tab glows for anyone who has not opened that id yet. */
 const CHANGELOG=[
   {id:'2026-11-30-1.5',title:'Version 1.5',notes:[
-    'The title screen and the site say 1.5.',
     'New biomes: Highlands, Provinces, Isles, Serpent, Labyrinth and Fjords. Each works at every map size.',
     'Continents (Remix) replaces the original Continent. It grows new land from the coasts and mountain ranges of the vanilla map.',
     'Caldera has 1 to 3 rings at random spots. Riverlands and Wasteland draw their land from a heightmap, and rivers run downhill to the coast.',
