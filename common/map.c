@@ -10,7 +10,6 @@
 #include "biome_maps.h"
 
 #define MIN_LM_SIZE     250   /* minimum size for a land_mass to use */
-#define RIVER_COUNT     25
 #define MIN_WALKABLE    5000
 #define MAP_ENCODED_SIZE 2294
 
@@ -418,6 +417,19 @@ static BOOL add_bridges(dw_map *map)
 #define LAKE_RADIUS(m) ((m)->size * 22 / 100)
 #define LAKE_ISLAND 7
 
+/* Land a lake map needs. The usual gate grows with the map's width and asks for most of a Very Small map, where
+ * the round coast and the lake leave less than that, so it is capped at 45% of the square. */
+static int lake_min_area(const dw_map *m)
+{
+    int a = m->size * 42 - 3 * LAKE_RADIUS(m) * LAKE_RADIUS(m), cap = m->size * m->size * 45 / 100;
+
+    return a < cap ? a : cap;
+}
+
+#define CALDERA_MAX 3
+/* Where biome_caldera put its rings, for Charlock and Tantegel. */
+static int caldera_n, caldera_x[CALDERA_MAX], caldera_y[CALDERA_MAX], caldera_r;
+
 /* Set when a land mass has no free spot left, so the map is thrown away and drawn again. */
 static BOOL land_missing;
 /* Set once Tantegel and its Return point are placed on this try. */
@@ -426,12 +438,15 @@ static BOOL tantegel_placed;
 /* Earth and Westeros are drawn from an outline. This holds the outline letter under each tile, '.' for sea.
  * The letters are listed in biome_maps.h. */
 static char map_region[120][120];
+/* Biomes whose land can be cut by its own walls: everything off the main land sinks. */
+#define NEW_BIOME(m) (RANDOM_MAP(m) && (BIOME(m) == BIOME_CONTINENT || (BIOME(m) >= BIOME_SERPENT && BIOME(m) <= BIOME_FJORDS)))
 #define TEMPLATE_BIOME(m) (RANDOM_MAP(m) && (BIOME(m) == BIOME_EARTH || BIOME(m) == BIOME_WESTEROS))
 #define EARTH_MAIN(c)     ((c) == 'E' || (c) == 'A' || (c) == 'F')
 #define EARTH_AMERICAS(c) ((c) == 'N' || (c) == 'S')
 
 /* Whether Charlock's castle, walls and moat (x-7..x+1, y-4..y+4, for a drop spot at x, y) fit on the outline:
- * on Earth not over the sea (bridges are there), on Westeros wholly beyond the Wall. */
+ * on Earth not over the sea (bridges are there), on Westeros wholly beyond the Wall. On Isles all of it must be
+ * land, so a ring of land stays around the walls and they can't cut an island in two. */
 static BOOL charlock_fits(dw_map *map, int x, int y)
 {
     int i, j;
@@ -441,6 +456,11 @@ static BOOL charlock_fits(dw_map *map, int x, int y)
         for (j = y - 4; j <= y + 4; j++) {
             if (map_ob(i) || map_ob(j))
                 return FALSE;
+            if (BIOME(map) == BIOME_ISLES) {
+                if (!tile_is_walkable(map->tiles[i][j]) || map->tiles[i][j] == TILE_BRIDGE)
+                    return FALSE;
+                continue;
+            }
             c = map_region[i][j];
             if (BIOME(map) == BIOME_WESTEROS ? c != 'B' : c == '.')
                 return FALSE;
@@ -526,6 +546,54 @@ static dw_border_tile border_for(dw_tile tile)
  * @param lm_two The second acceptable land mass for the location
  * @return The tile type on the overworld which was replaced by the new tile
  */
+static BOOL is_entrance(dw_tile t)
+{
+    return t == TILE_TOWN || t == TILE_CAVE || t == TILE_CASTLE || t == TILE_STAIRS;
+}
+
+/* Whether a town or cave at (x, y) would leave the land beside it in pieces joined only through the entrance,
+ * as on the tile where a bridge lands. */
+static BOOL spot_cuts_land(dw_map *map, int x, int y)
+{
+    static const int d[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+    static uint8_t seen[120][120];
+    static uint8_t qx[120 * 120], qy[120 * 120];
+    int head = 0, tail = 0, i, nx, ny;
+
+    memset(seen, 0, sizeof(seen));
+    seen[x][y] = 1;
+    for (i = 0; i < 4 && !tail; i++) {
+        nx = x + d[i][0];
+        ny = y + d[i][1];
+        if (!map_ob(nx) && !map_ob(ny) && tile_is_walkable(map->tiles[nx][ny]) && !is_entrance(map->tiles[nx][ny])) {
+            seen[nx][ny] = 1;
+            qx[tail] = nx;
+            qy[tail++] = ny;
+        }
+    }
+    while (head < tail) {
+        int cx = qx[head], cy = qy[head++];
+        for (i = 0; i < 4; i++) {
+            nx = cx + d[i][0];
+            ny = cy + d[i][1];
+            if (map_ob(nx) || map_ob(ny) || seen[nx][ny] || !tile_is_walkable(map->tiles[nx][ny]) ||
+                    is_entrance(map->tiles[nx][ny]))
+                continue;
+            seen[nx][ny] = 1;
+            qx[tail] = nx;
+            qy[tail++] = ny;
+        }
+    }
+    for (i = 0; i < 4; i++) {
+        nx = x + d[i][0];
+        ny = y + d[i][1];
+        if (!map_ob(nx) && !map_ob(ny) && tile_is_walkable(map->tiles[nx][ny]) &&
+                !is_entrance(map->tiles[nx][ny]) && !seen[nx][ny])
+            return TRUE;
+    }
+    return FALSE;
+}
+
 /* Extra rules for where a town or cave may go on a random map. */
 static BOOL new_biome_spot(dw_map *map, int x, int y)
 {
@@ -539,6 +607,9 @@ static BOOL new_biome_spot(dw_map *map, int x, int y)
         return FALSE;
     /* On a bridge it would cut the land beyond it off. */
     if (map->tiles[x][y] == TILE_BRIDGE)
+        return FALSE;
+    /* Islands meet only at bridges, so an entrance where one lands would be the only way across. */
+    if (BIOME(map) == BIOME_ISLES && spot_cuts_land(map, x, y))
         return FALSE;
     /* Keep the Rainbow Drop spot and the tiles beside it clear, or the only way to it can be a town. */
     dx = x - (charlock->x + 3);
@@ -607,11 +678,15 @@ static void place_charlock(dw_map *map, int largest, int next)
     } else {
         warp = &map->warps_from[WARP_CHARLOCK];
 
-        if (BIOME(map) == BIOME_CALDERA || BIOME(map) == BIOME_LAKE) {
-            /* The castle sits in the middle of the basin, or of the lake's island. */
+        if (BIOME(map) == BIOME_CALDERA) {
+            /* The castle sits in the middle of the 1st basin. */
+            x = caldera_x[0] + 3;
+            y = caldera_y[0];
+        } else if (BIOME(map) == BIOME_LAKE) {
+            /* The castle sits in the middle of the lake's island. */
             x = 63;
             y = 60;
-        } else if (TEMPLATE_BIOME(map)) {
+        } else if (TEMPLATE_BIOME(map) || BIOME(map) == BIOME_ISLES) {
             int spots = 0;
             do {
                 if (!map_find_land(map, largest, next, &x, &y, FALSE) || ++spots > 50000) {
@@ -1053,13 +1128,17 @@ static BOOL place_landmarks(dw_map *map)
     }
 
     if (RANDOM_MAP(map) && BIOME(map) == BIOME_CALDERA) {
-        /* Tantegel inside the basin would skip the whole journey to Charlock. */
+        /* Tantegel inside a basin would skip the journey, or start it walled in. */
         const dw_warp *t = &map->warps_from[WARP_TANTEGEL];
-        const int dx = (int)t->x - 60, dy = (int)t->y - 60, r = map->size * 27 / 100 + 3;
+        const int r = caldera_r + 3;
+        int i;
 
-        if (dx * dx + dy * dy < r * r) {
-            printf("Tantegel is inside the caldera, retrying...\n");
-            return FALSE;
+        for (i = 0; i < caldera_n; i++) {
+            const int dx = (int)t->x - caldera_x[i], dy = (int)t->y - caldera_y[i];
+            if (dx * dx + dy * dy < r * r) {
+                printf("Tantegel is inside a caldera, retrying...\n");
+                return FALSE;
+            }
         }
     }
     if (RANDOM_MAP(map) && BIOME(map) == BIOME_LAKE) {
@@ -1124,56 +1203,6 @@ static BOOL place_landmarks(dw_map *map)
         }
     }
     return TRUE;
-}
-
-/**
- * Randomly adds a river to the overworld map
- *
- * @param map The map struct.
- */
-static void map_add_river(dw_map *map) {
-    int x, y, maindir, dir;
-
-    do {
-        x = mt_rand(0, 119);
-        y = mt_rand(0, 119);
-    } while (map->tiles[x][y] != TILE_WATER);
-
-    maindir = mt_rand(0, 3);
-    while (map->tiles[x][y] == TILE_WATER) {
-
-        if (maindir == 0) /* north */
-            --y;
-        else if (maindir == 1) /* south */
-            ++y;
-        else if (maindir == 2) /* west */
-            --x;
-        else if (maindir == 3) /* east */
-            ++x;
-        if (map_ob(x) || map_ob(y)) {
-            return;
-        }
-    }
-    while (map->walkable[x][y] || map->tiles[x][y] != TILE_WATER) {
-        map->tiles[x][y] = TILE_WATER;
-            dir = mt_rand(0, 3);
-         /* keep the general direction */
-        if (dir == (maindir ^ 1)) {
-            dir ^= 1;
-        }
-        if (dir == 0) /* north */
-            --y;
-        else if (dir == 1) /* south */
-            ++y;
-        else if (dir == 2) /* west */
-            --x;
-        else if (dir == 3) /* east */
-            ++x;
-
-        if (map_ob(x) || map_ob(y)) {
-            break;
-        }
-    }
 }
 
 /**
@@ -1254,21 +1283,6 @@ static const int coast_dir[64][2] = {
     {707, -707}, {773, -634}, {831, -556}, {882, -471}, {924, -383}, {957, -290}, {981, -195}, {995, -98}
 };
 
-/* Grows land out of open water the way a Continent map does: blobs of the biome's tiles, largest first, so the
- * coast is irregular and there can be lakes and islands. */
-static void biome_landmass(dw_rom *rom, dw_tile *tiles)
-{
-    int i, j;
-
-    memset(rom->map.tiles, TILE_WATER, 120 * 120);
-    for (i = 0; i < rom->map.size / 10; i++) {
-        mt_shuffle(tiles, 16, sizeof(dw_tile));
-        for (j = 0; j < 16; j++)
-            map_fill(&rom->map, tiles[j], rom->map.size * (1 << (10 - i/2)));
-    }
-    map_smooth(&rom->map);
-}
-
 /* Cuts the land down to a wobbly circle around the middle. The radius changes gently from one direction to the
  * next, so the coast has bays and points on every side. The radius starts at 46% of the map size and stays
  * between 36% and size / 2 - 2, so a ring or lake drawn in the middle always fits. Radii are in tiles; the
@@ -1324,18 +1338,19 @@ static void biome_coast(dw_map *map)
     }
 }
 
-/* A mountain ring around a basin with two passes. Charlock goes in the middle. */
-static void biome_caldera(dw_map *map)
+/* A mountain ring around a basin at (cx, cy), with passes on 2 different sides. */
+static void caldera_ring(dw_map *map, int cx, int cy, int r_out)
 {
     int x, y, dy, t, dist, outer, inner, first, second, side;
     int left = 0, right = 0;
-    int r_out = map->size * 27 / 100;
     int r_in = r_out - 5;
 
     /* The coast is already cut, so only water inside the land is changed here. */
-    for (y = 60 - r_out - 8; y <= 60 + r_out + 8; y++) {
-        for (x = 60 - r_out - 8; x <= 60 + r_out + 8; x++) {
-            dist = (x - 60) * (x - 60) + (y - 60) * (y - 60);
+    for (y = cy - r_out - 8; y <= cy + r_out + 8; y++) {
+        for (x = cx - r_out - 8; x <= cx + r_out + 8; x++) {
+            if (map_ob(x) || map_ob(y))
+                continue;
+            dist = (x - cx) * (x - cx) + (y - cy) * (y - cy);
             if (dist >= (r_out + 8) * (r_out + 8))
                 continue;
             if (map->tiles[x][y] == TILE_WATER) {
@@ -1345,14 +1360,14 @@ static void biome_caldera(dw_map *map)
             }
         }
     }
-    for (y = 60 - r_out; y <= 60 + r_out; y++) {
-        dy = y < 60 ? 60 - y : y - 60;
+    for (y = cy - r_out; y <= cy + r_out; y++) {
+        dy = y < cy ? cy - y : y - cy;
         left = biome_drift(left, 2);
         right = biome_drift(right, 2);
         outer = biome_isqrt(r_out * r_out - dy * dy);
         inner = dy < r_in ? biome_isqrt(r_in * r_in - dy * dy) : -1;
-        for (x = 60 - outer + left; x <= 60 + outer + right; x++) {
-            if (inner < 0 || x < 60 - inner + left || x > 60 + inner + right)
+        for (x = cx - outer + left; x <= cx + outer + right; x++) {
+            if (inner < 0 || x < cx - inner + left || x > cx + inner + right)
                 map->tiles[x][y] = TILE_MOUNTAIN;
         }
     }
@@ -1363,10 +1378,10 @@ static void biome_caldera(dw_map *map)
         for (dist = 0; dist < 2; dist++) {
             for (side = 0; side < 2; side++) {
                 int dir = side ? second : first;
-                if (dir == 0) map->tiles[60 + dist][60 - t] = TILE_GRASS;
-                if (dir == 1) map->tiles[60 + dist][60 + t] = TILE_GRASS;
-                if (dir == 2) map->tiles[60 - t][60 + dist] = TILE_GRASS;
-                if (dir == 3) map->tiles[60 + t][60 + dist] = TILE_GRASS;
+                if (dir == 0) map->tiles[cx + dist][cy - t] = TILE_GRASS;
+                if (dir == 1) map->tiles[cx + dist][cy + t] = TILE_GRASS;
+                if (dir == 2) map->tiles[cx - t][cy + dist] = TILE_GRASS;
+                if (dir == 3) map->tiles[cx + t][cy + dist] = TILE_GRASS;
             }
         }
     }
@@ -1374,14 +1389,13 @@ static void biome_caldera(dw_map *map)
      * pass always opens onto land that can be walked. */
     for (side = 0; side < 2; side++) {
         int dir = side ? second : first;
-        for (t = r_out + 5; t <= 59; t++) {
+        for (t = r_out + 5; ; t++) {
             BOOL cut = FALSE;
             for (dist = 0; dist < 2; dist++) {
-                uint8_t *tile = dir == 0 ? &map->tiles[60 + dist][60 - t] :
-                                dir == 1 ? &map->tiles[60 + dist][60 + t] :
-                                dir == 2 ? &map->tiles[60 - t][60 + dist] : &map->tiles[60 + t][60 + dist];
-                if (*tile == TILE_MOUNTAIN) {
-                    *tile = TILE_GRASS;
+                x = dir == 0 || dir == 1 ? cx + dist : dir == 2 ? cx - t : cx + t;
+                y = dir == 2 || dir == 3 ? cy + dist : dir == 0 ? cy - t : cy + t;
+                if (!map_ob(x) && !map_ob(y) && map->tiles[x][y] == TILE_MOUNTAIN) {
+                    map->tiles[x][y] = TILE_GRASS;
                     cut = TRUE;
                 }
             }
@@ -1391,33 +1405,41 @@ static void biome_caldera(dw_map *map)
     }
 }
 
-/* Runs a one tile wide river across the land from one coast to the other. */
-static void biome_river(dw_map *map, BOOL vertical)
+/* 1 to 3 calderas (Very Small 1, Small up to 2) at random spots on the land, smaller when there are more, never
+ * touching. Charlock goes in the middle of the 1st. */
+static void biome_caldera(dw_map *map)
 {
-    int a, b, side, on_land = 0;
-    int half = map->size / 2 - 4;
+    const int most = map->size >= 120 ? 3 : map->size >= 90 ? 2 : 1;
+    const int land = map->size * 36 / 100;    /* the coast is never nearer the middle than this */
+    int i, j, x, y, lo, hi, tries;
+    BOOL ok;
 
-    a = 60 + (int)mt_rand(0, half) - half / 2;
-    b = 60 - map->size / 2;
-    if (b < 0) b = 0;
-    side = mt_rand(0, 1) ? 1 : -1;
-    while (b < 120 && a > 0 && a < 119) {
-        uint8_t *tile = vertical ? &map->tiles[a][b] : &map->tiles[b][a];
-        if (*tile == TILE_WATER) {
-            if (on_land > 8) return; /* reached the far coast */
-        } else {
-            on_land++;
-            *tile = TILE_WATER;
+    caldera_n = (int)mt_rand(1, most);
+    for (;;) {
+        /* A lone ring is smaller below Normal, so it still has room to move off the middle. */
+        caldera_r = map->size * (caldera_n == 1 ? (most == 3 ? 27 : 22) : caldera_n == 2 ? 19 : 16) / 100;
+        /* The ring and the 8 tiles of land around it stay on the map. */
+        lo = (120 - map->size) / 2 + caldera_r + 9;
+        hi = 119 - lo;
+        for (i = 0, tries = 0; i < caldera_n && tries < 1000; tries++) {
+            x = (int)mt_rand(lo, hi);
+            y = (int)mt_rand(lo, hi);
+            /* The middle on the land, so the land around the ring joins the rest. */
+            ok = (x - 60) * (x - 60) + (y - 60) * (y - 60) <= land * land;
+            for (j = 0; j < i && ok; j++)
+                ok = (x - caldera_x[j]) * (x - caldera_x[j]) + (y - caldera_y[j]) * (y - caldera_y[j]) >=
+                        (2 * caldera_r + 6) * (2 * caldera_r + 6);
+            if (ok) {
+                caldera_x[i] = x;
+                caldera_y[i++] = y;
+            }
         }
-        if (mt_rand(0, 9) < 3) {
-            if (mt_rand(0, 4) == 0) side = -side;
-            a += side;
-            /* stay connected when turning */
-            tile = vertical ? &map->tiles[a][b] : &map->tiles[b][a];
-            *tile = TILE_WATER;
-        }
-        b++;
+        if (i == caldera_n)
+            break;
+        caldera_n--;    /* too crowded: fewer, bigger rings */
     }
+    for (i = 0; i < caldera_n; i++)
+        caldera_ring(map, caldera_x[i], caldera_y[i], caldera_r);
 }
 
 /* Lays a straight bridge from the island out to the shore. dx, dy is the direction.
@@ -1918,6 +1940,486 @@ static void free_raft_stairs(dw_rom *rom)
     }
 }
 
+/* Adds 1 octave of value noise to out: random heights on a grid of cell-sized squares, blended with an integer
+ * smoothstep so the grid does not show. Integers only, so every build draws the same map for a seed. */
+static void highland_noise(int out[120][120], int cell, int amp)
+{
+    int g[64][64], gw, x, y, gx, gy, fx, fy, a, b;
+
+    /* A Very Small map asks for cells of 1 tile, which would be per-tile noise and overflow the grid. */
+    if (cell < 3)
+        cell = 3;
+    gw = 120 / cell + 2;
+
+    for (y = 0; y < gw; y++)
+        for (x = 0; x < gw; x++)
+            g[y][x] = (int)mt_rand(0, 255);
+    for (y = 0; y < 120; y++) {
+        for (x = 0; x < 120; x++) {
+            gx = x / cell; gy = y / cell;
+            fx = (x % cell) * 256 / cell; fy = (y % cell) * 256 / cell;
+            fx = fx * fx * (768 - 2 * fx) >> 16;
+            fy = fy * fy * (768 - 2 * fy) >> 16;
+            a = g[gy][gx] * (256 - fx) + g[gy][gx + 1] * fx;
+            b = g[gy + 1][gx] * (256 - fx) + g[gy + 1][gx + 1] * fx;
+            out[x][y] += ((a * (256 - fy) + b * fy) >> 16) * amp;
+        }
+    }
+}
+
+/* The value that per1000 / 1000 of the tiles inside the map square fall below. Values are at most 7 * 255. */
+static int highland_level(int v[120][120], int min, int max, int per1000)
+{
+    static int hist[7 * 256];
+    int i, x, y, acc = 0, n = (max - min) * (max - min);
+
+    memset(hist, 0, sizeof(hist));
+    for (y = min; y < max; y++)
+        for (x = min; x < max; x++)
+            hist[v[x][y]]++;
+    for (i = 0; i < 7 * 256; i++) {
+        acc += hist[i];
+        if (acc * 1000 >= per1000 * n)
+            return i;
+    }
+    return 7 * 256;
+}
+
+static void highland_despeckle(dw_map *map);
+
+/* Highlands: a heightmap and a moisture map of value noise. Height sets sea, grass and the high ground. On high
+ * ground, mountains follow the ridge lines of a 3rd noise map (where it crosses its middle value), so they come out
+ * as separate ranges with hills around them, not one block. Moisture picks desert, forest or swamp on the low land;
+ * its finest octave roughens the edges so less of the land is plain grass. */
+static void biome_highlands(dw_map *map)
+{
+    static int h[120][120], m[120][120], r[120][120];
+    int x, y, min, max, cell, sea, hill, peak, ridge, mid, dry, wet;
+
+    min = (120 - map->size) / 2;
+    max = 120 - min;
+    cell = map->size / 4;
+    memset(h, 0, sizeof(h));
+    memset(m, 0, sizeof(m));
+    memset(r, 0, sizeof(r));
+    /* highland_level counts values up to 7 * 255, so each map's octave weights add up to 7 at most */
+    highland_noise(h, cell, 4);
+    highland_noise(h, cell / 2, 2);
+    highland_noise(h, cell / 4, 1);
+    highland_noise(m, cell, 3);
+    highland_noise(m, cell / 2, 2);
+    highland_noise(m, cell / 4, 1);
+    highland_noise(m, cell / 8, 1);
+    highland_noise(r, cell / 2, 4);
+    highland_noise(r, cell / 4, 2);
+    mid = highland_level(r, min, max, 500);
+    for (y = 0; y < 120; y++)
+        for (x = 0; x < 120; x++)
+            r[x][y] = r[x][y] > mid ? r[x][y] - mid : mid - r[x][y];
+    /* The land gate in map_generate_terrain wants size * 42 walkable tiles, a bigger share of a smaller square, so
+     * smaller maps get less sea: 33% at Normal, 22% at Small, 12% at Very Small. */
+    sea = highland_level(h, min, max, 330 - (120 - map->size) * 7 / 2);
+    hill = highland_level(h, min, max, 820);
+    peak = highland_level(h, min, max, 985);
+    ridge = highland_level(r, min, max, 300);
+    dry = highland_level(m, min, max, 260);
+    wet = highland_level(m, min, max, 620);
+
+    for (y = 0; y < 120; y++) {
+        for (x = 0; x < 120; x++) {
+            if (x < min || y < min || x >= max || y >= max || h[x][y] < sea)
+                map->tiles[x][y] = TILE_WATER;
+            else if (h[x][y] >= peak || (h[x][y] >= hill && r[x][y] < ridge))
+                map->tiles[x][y] = TILE_MOUNTAIN;
+            else if (h[x][y] >= hill)
+                map->tiles[x][y] = TILE_HILL;
+            else if (m[x][y] < dry)
+                map->tiles[x][y] = TILE_DESERT;
+            else if (m[x][y] > wet)
+                map->tiles[x][y] = h[x][y] < sea + 40 ? TILE_SWAMP : TILE_TREES;
+            else
+                map->tiles[x][y] = TILE_GRASS;
+        }
+    }
+    map_smooth(map);
+    highland_despeckle(map);
+}
+
+/* The heightmap Riverlands and Wasteland draw from, kept for their rivers. */
+static int biome_h[120][120];
+
+/* Rivers that start on high ground and run downhill over biome_h until they reach water, joining any river they
+ * meet, so they branch like real ones. Where no way leads down, the river heads straight for the nearest water
+ * instead, so it never fills a dip. count sources at least spacing tiles apart, each at biome_h of src or more. */
+static void biome_downhill_rivers(dw_map *map, int count, int spacing, int src)
+{
+    static uint8_t mine[120][120], qx[120 * 120], qy[120 * 120];
+    static int d[120][120], rh[120][120];
+    static const int dir[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+    int sx[64], sy[64], n = 0, tries, i, j, k, x, y, nx, ny, best, bx, by, steps, head = 0, tail = 0;
+    BOOL ok, joined, stuck;
+
+    /* The rivers follow biome_h with a fine noise on top, so they meander. */
+    memcpy(rh, biome_h, sizeof(rh));
+    highland_noise(rh, 5, 2);
+
+    /* Distance to the nearest water, for a river that finds no way down. */
+    for (y = 0; y < 120; y++) {
+        for (x = 0; x < 120; x++) {
+            d[x][y] = -1;
+            if (map->tiles[x][y] == TILE_WATER) {
+                d[x][y] = 0;
+                qx[tail] = x;
+                qy[tail++] = y;
+            }
+        }
+    }
+    while (head < tail) {
+        x = qx[head];
+        y = qy[head++];
+        for (k = 0; k < 4; k++) {
+            nx = x + dir[k][0];
+            ny = y + dir[k][1];
+            if (!map_ob(nx) && !map_ob(ny) && d[nx][ny] < 0) {
+                d[nx][ny] = d[x][y] + 1;
+                qx[tail] = nx;
+                qy[tail++] = ny;
+            }
+        }
+    }
+
+    if (count > 64)
+        count = 64;
+    for (tries = 0; n < count && tries < 4000; tries++) {
+        x = (int)mt_rand(1, 118);
+        y = (int)mt_rand(1, 118);
+        ok = map->tiles[x][y] != TILE_WATER && biome_h[x][y] >= src;
+        for (j = 0; j < n && ok; j++)
+            ok = (x - sx[j]) * (x - sx[j]) + (y - sy[j]) * (y - sy[j]) >= spacing * spacing;
+        if (ok) {
+            sx[n] = x;
+            sy[n++] = y;
+        }
+    }
+
+    for (i = 0; i < n; i++) {
+        x = sx[i];
+        y = sy[i];
+        memset(mine, 0, sizeof(mine));
+        stuck = FALSE;
+        for (steps = 0; steps < 400; steps++) {
+            map->tiles[x][y] = TILE_WATER;
+            mine[x][y] = 1;
+            joined = FALSE;
+            best = -1;
+            bx = by = 0;
+            for (k = 0; k < 4; k++) {
+                nx = x + dir[k][0];
+                ny = y + dir[k][1];
+                if (map_ob(nx) || map_ob(ny) || mine[nx][ny])
+                    continue;
+                /* Water beside it: the sea, a lake or another river. Stop here, joined to it. */
+                if (map->tiles[nx][ny] == TILE_WATER)
+                    joined = TRUE;
+                if (best < 0 || rh[nx][ny] < best) {
+                    best = rh[nx][ny];
+                    bx = nx;
+                    by = ny;
+                }
+            }
+            if (joined || best < 0)
+                break;
+            if (best >= rh[x][y])
+                stuck = TRUE;
+            if (stuck) {
+                /* No way down: the lowest neighbour nearer the water. d drops by 1 a step, so this ends at water. */
+                best = -1;
+                for (k = 0; k < 4; k++) {
+                    nx = x + dir[k][0];
+                    ny = y + dir[k][1];
+                    if (!map_ob(nx) && !map_ob(ny) && d[nx][ny] < d[x][y] && (best < 0 || rh[nx][ny] < best)) {
+                        best = rh[nx][ny];
+                        bx = nx;
+                        by = ny;
+                    }
+                }
+            }
+            x = bx;
+            y = by;
+        }
+    }
+}
+
+/* Fades biome_h to 0 towards a circle a little wider than the map square, so the corners are sea and the coast is
+ * drawn by the noise, not by the square. A fade, not a fixed drop, so the sea level still falls inside the noise. */
+static void biome_edge_falloff(int min, int max)
+{
+    const int size = max - min, r = size * 58 / 100, band = size / 4;
+    int x, y, px, py, t;
+
+    for (y = 0; y < 120; y++) {
+        for (x = 0; x < 120; x++) {
+            /* Doubled coordinates, so the middle of the square is the origin. */
+            px = 2 * x - (min + max - 1);
+            py = 2 * y - (min + max - 1);
+            t = r - biome_isqrt(px * px + py * py) / 2;
+            if (t <= 0)
+                biome_h[x][y] = 0;
+            else if (t < band)
+                biome_h[x][y] = biome_h[x][y] * t / band;
+        }
+    }
+}
+
+/* Riverlands: the usual blobs of terrain on solid land, with the coast where a heightmap that falls away near the
+ * map's edge drops below sea level. Rivers run down the same heightmap to the coast and join as they go. */
+static void biome_riverlands(dw_map *map)
+{
+    int x, y, min, max, cell, sea;
+
+    min = (120 - map->size) / 2;
+    max = 120 - min;
+    cell = map->size / 3;
+    memset(biome_h, 0, sizeof(biome_h));
+    highland_noise(biome_h, cell, 4);
+    highland_noise(biome_h, cell / 2, 2);
+    highland_noise(biome_h, cell / 4, 1);
+    biome_edge_falloff(min, max);
+    sea = highland_level(biome_h, min, max, 300 - (120 - map->size) * 2);
+    for (y = 0; y < 120; y++)
+        for (x = 0; x < 120; x++)
+            if (x < min || y < min || x >= max || y >= max || biome_h[x][y] < sea || !biome_h[x][y])
+                map->tiles[x][y] = TILE_WATER;
+    biome_downhill_rivers(map, map->size * 2 / 5, 7, highland_level(biome_h, min, max, 650));
+}
+
+/* Wasteland: Highlands' heightmap and moisture noise, set dry. Low wet ground is swamp and the rest of the low land
+ * desert; high ground is hills with mountain ranges along ridge lines. The lowest ground is water: the coast, and
+ * lakes inland that a few rivers run down into. Big Swamp makes much more of it swamp. */
+static void biome_wasteland(dw_map *map, BOOL big_swamp)
+{
+    static int m[120][120], r[120][120];
+    int x, y, min, max, cell, sea, hill, peak, ridge, mid, wet;
+
+    min = (120 - map->size) / 2;
+    max = 120 - min;
+    cell = map->size / 4;
+    memset(biome_h, 0, sizeof(biome_h));
+    memset(m, 0, sizeof(m));
+    memset(r, 0, sizeof(r));
+    highland_noise(biome_h, cell, 4);
+    highland_noise(biome_h, cell / 2, 2);
+    highland_noise(biome_h, cell / 4, 1);
+    highland_noise(m, cell, 3);
+    highland_noise(m, cell / 2, 2);
+    highland_noise(m, cell / 4, 1);
+    highland_noise(r, cell / 2, 4);
+    highland_noise(r, cell / 4, 2);
+    mid = highland_level(r, min, max, 500);
+    for (y = 0; y < 120; y++)
+        for (x = 0; x < 120; x++)
+            r[x][y] = r[x][y] > mid ? r[x][y] - mid : mid - r[x][y];
+    biome_edge_falloff(min, max);
+    /* Less sea than Highlands, and less again on smaller maps, for the land gate. */
+    sea = highland_level(biome_h, min, max, 320 - (120 - map->size) * 3);
+    hill = highland_level(biome_h, min, max, 780);
+    peak = highland_level(biome_h, min, max, 980);
+    ridge = highland_level(r, min, max, 300);
+    wet = highland_level(m, min, max, big_swamp ? 450 : 780);
+
+    for (y = 0; y < 120; y++) {
+        for (x = 0; x < 120; x++) {
+            if (x < min || y < min || x >= max || y >= max || biome_h[x][y] < sea || !biome_h[x][y])
+                map->tiles[x][y] = TILE_WATER;
+            else if (biome_h[x][y] >= peak || (biome_h[x][y] >= hill && r[x][y] < ridge))
+                map->tiles[x][y] = TILE_MOUNTAIN;
+            else if (biome_h[x][y] >= hill)
+                map->tiles[x][y] = TILE_HILL;
+            else if (m[x][y] > wet)
+                map->tiles[x][y] = TILE_SWAMP;
+            else
+                map->tiles[x][y] = TILE_DESERT;
+        }
+    }
+    map_smooth(map);
+    highland_despeckle(map);
+    biome_downhill_rivers(map, map->size / 40, 24, highland_level(biome_h, min, max, 700));
+}
+
+/* Every change of tile along a row costs a byte of ROM. Grass, desert, forest, hills and swamp runs shorter
+ * than 3 tiles take the tile on their left (or right), unless that is water or mountain, so coasts and the thin
+ * ridge lines stay as drawn. */
+static void highland_despeckle(dw_map *map)
+{
+    int x, y;
+
+    for (y = 0; y < 120; y++) {
+        for (x = 0; x < 120; ) {
+            int end = x, t = map->tiles[x][y], left, right;
+
+            while (end < 120 && map->tiles[end][y] == t)
+                end++;
+            left = x > 0 ? map->tiles[x - 1][y] : TILE_WATER;
+            right = end < 120 ? map->tiles[end][y] : TILE_WATER;
+            if (end - x < 3 && t != TILE_WATER && t != TILE_MOUNTAIN) {
+                int fill = left != TILE_WATER && left != TILE_MOUNTAIN ? left :
+                        right != TILE_WATER && right != TILE_MOUNTAIN ? right : t;
+                for (; x < end; x++)
+                    map->tiles[x][y] = (uint8_t)fill;
+            }
+            x = end;
+        }
+    }
+}
+
+/* Provinces: Voronoi regions. Scatter points, give each 1 terrain, and every tile takes its nearest point's
+ * terrain. 2 octaves of noise bend the distance test so borders wobble. Where 2 land provinces meet, 1 border
+ * in 3 (picked by the pair) is a ridge: mountains on the line, hills within 3 tiles. Integers only. */
+static void biome_provinces(dw_map *map)
+{
+    static int ox[120][120], oy[120][120];
+    int px[128], py[128], pt[128], n, i, x, y, min, max, cell, d, d1, d2, i1, i2, qx, qy, gap, len;
+    /* 1 swamp province in 20: whole swamp regions are slow to cross */
+    int kinds[20] = { TILE_WATER, TILE_WATER, TILE_WATER, TILE_WATER, TILE_GRASS, TILE_GRASS, TILE_GRASS,
+            TILE_GRASS, TILE_GRASS, TILE_GRASS, TILE_TREES, TILE_TREES, TILE_TREES, TILE_TREES, TILE_TREES,
+            TILE_DESERT, TILE_DESERT, TILE_DESERT, TILE_DESERT, TILE_SWAMP };
+
+    min = (120 - map->size) / 2;
+    max = 120 - min;
+    n = map->size * map->size / 200;
+    if (n > 127) n = 127;
+    if (map->size < 120)
+        kinds[0] = kinds[1] = TILE_GRASS; /* the land gate wants a bigger share of a smaller square */
+    for (i = 0; i < n; i++) {
+        px[i] = (int)mt_rand(min, max - 1);
+        py[i] = (int)mt_rand(min, max - 1);
+        pt[i] = kinds[mt_rand(0, 19)];
+    }
+    memset(ox, 0, sizeof(ox));
+    memset(oy, 0, sizeof(oy));
+    cell = map->size / 6;
+    highland_noise(ox, cell, 1);
+    highland_noise(ox, cell / 3, 1);
+    highland_noise(oy, cell, 1);
+    highland_noise(oy, cell / 3, 1);
+    for (y = 0; y < 120; y++) {
+        for (x = 0; x < 120; x++) {
+            if (x < min || y < min || x >= max || y >= max) {
+                map->tiles[x][y] = TILE_WATER;
+                continue;
+            }
+            /* 2 octaves, 0 to 510: up to 7 tiles each way */
+            qx = x + (ox[x][y] - 255) / 36;
+            qy = y + (oy[x][y] - 255) / 36;
+            d1 = d2 = 1 << 30;
+            i1 = i2 = 0;
+            for (i = 0; i < n; i++) {
+                d = (qx - px[i]) * (qx - px[i]) + (qy - py[i]) * (qy - py[i]);
+                if (d < d1) { d2 = d1; i2 = i1; d1 = d; i1 = i; }
+                else if (d < d2) { d2 = d; i2 = i; }
+            }
+            map->tiles[x][y] = (uint8_t)pt[i1];
+            if (pt[i1] == TILE_WATER || pt[i2] == TILE_WATER || (i1 + i2) % 3)
+                continue;
+            /* The distance to the border is gap / (2 * sqrt(len)), where len is the squared distance between
+             * the 2 points. Squaring both sides avoids the root: within w tiles when gap^2 < 4 * w^2 * len. */
+            gap = d2 - d1;
+            len = (px[i1] - px[i2]) * (px[i1] - px[i2]) + (py[i1] - py[i2]) * (py[i1] - py[i2]);
+            if (gap * gap < 9 * len)            /* within 1.5 tiles */
+                map->tiles[x][y] = TILE_MOUNTAIN;
+            else if (gap * gap < 36 * len)      /* within 3 tiles */
+                map->tiles[x][y] = TILE_HILL;
+        }
+    }
+    highland_despeckle(map);
+}
+
+#define ISLE_BRIDGE 5   /* longest bridge between 2 islands; an island farther out sinks */
+
+/* Joins 2 isles across a straight gap of 1 to ISLE_BRIDGE water tiles, picked at random among all such gaps. */
+static BOOL isle_bridge(dw_map *map)
+{
+    int x, y, d, n, count = 0, bx = 0, by = 0, bd = 0, bn = 0;
+    uint8_t a, b;
+
+    for (y = 1; y < 119; y++) {
+        for (x = 1; x < 119; x++) {
+            a = map->walkable[x][y];
+            if (!a)
+                continue;
+            for (d = 0; d < 2; d++) {           /* 0: east, 1: south */
+                for (n = 1; n <= ISLE_BRIDGE; n++) {
+                    int cx = x + (d ? 0 : n), cy = y + (d ? n : 0);
+                    if (cx > 118 || cy > 118 || map->tiles[cx][cy] != TILE_WATER)
+                        break;
+                }
+                if (n == 1 || n > ISLE_BRIDGE)
+                    continue;
+                b = map->walkable[x + (d ? 0 : n)][y + (d ? n : 0)];
+                if (!b || b == a)
+                    continue;
+                count++;
+                if (mt_rand(0, count - 1) == 0) {
+                    bx = x; by = y; bd = d; bn = n;
+                }
+            }
+        }
+    }
+    if (!count)
+        return FALSE;
+    for (n = 1; n < bn; n++)
+        map->tiles[bx + (bd ? 0 : n)][by + (bd ? n : 0)] = TILE_BRIDGE;
+    return TRUE;
+}
+
+/* Isles: 1 island per square of a grid (20 tiles at Normal, 18 at Small, 15 at Very Small, so a small map still has a dozen or more), a round blob with its centre and coast moved by noise, so sea
+ * runs between every pair. Terrain by moisture. Bridges join the islands later. */
+static void biome_isles(dw_map *map)
+{
+    static int ox[120][120], oy[120][120], m[120][120];
+    int cx[64], cy[64], cr[64], n = 0, i, x, y, qx, qy, min, max, dry, wet, cell;
+    BOOL land;
+
+    min = (120 - map->size) / 2;
+    max = 120 - min;
+    cell = map->size >= 120 ? 20 : map->size >= 90 ? 18 : 15;
+    for (y = min; y + cell <= max; y += cell)
+        for (x = min; x + cell <= max; x += cell) {
+            cx[n] = x + cell / 2 + (int)mt_rand(0, 6) - 3;
+            cy[n] = y + cell / 2 + (int)mt_rand(0, 6) - 3;
+            cr[n++] = (int)mt_rand(cell * 7 / 20, cell / 2);
+        }
+    memset(ox, 0, sizeof(ox));
+    memset(oy, 0, sizeof(oy));
+    memset(m, 0, sizeof(m));
+    highland_noise(ox, 8, 1);
+    highland_noise(oy, 8, 1);
+    highland_noise(m, cell * 2, 3);
+    highland_noise(m, cell, 2);
+    dry = highland_level(m, min, max, 300);
+    wet = highland_level(m, min, max, 650);
+    for (y = 0; y < 120; y++) {
+        for (x = 0; x < 120; x++) {
+            qx = x + (ox[x][y] - 128) / 32;    /* up to 4 tiles each way */
+            qy = y + (oy[x][y] - 128) / 32;
+            land = FALSE;
+            for (i = 0; i < n && !land; i++)
+                land = (qx - cx[i]) * (qx - cx[i]) + (qy - cy[i]) * (qy - cy[i]) < cr[i] * cr[i];
+            if (x < min || y < min || x >= max || y >= max || !land)
+                map->tiles[x][y] = TILE_WATER;
+            else if (m[x][y] < dry)
+                map->tiles[x][y] = TILE_DESERT;
+            else if (m[x][y] > wet)
+                map->tiles[x][y] = TILE_TREES;
+            else
+                map->tiles[x][y] = TILE_GRASS;
+        }
+    }
+    map_smooth(map);
+    map_smooth(map);
+    highland_despeckle(map);
+}
+
 /* Westeros: the Wall across the North with one pass, the swampy Neck, and Charlock beyond the Wall. */
 static BOOL biome_westeros(dw_map *map)
 {
@@ -1978,6 +2480,377 @@ static BOOL biome_westeros(dw_map *map)
     return TRUE;
 }
 
+/* Paints a filled disk of radius r. Returns how many tiles were not already tile. */
+static int biome_disk(dw_map *map, int cx, int cy, int r, dw_tile tile)
+{
+    int x, y, n = 0;
+
+    for (y = cy - r; y <= cy + r; y++)
+        for (x = cx - r; x <= cx + r; x++)
+            if (x > 0 && y > 0 && x < 119 && y < 119 && (x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r + r / 2
+                    && map->tiles[x][y] != tile) {
+                map->tiles[x][y] = (uint8_t)tile;
+                n++;
+            }
+    return n;
+}
+
+/* Gives the plain land (grass tiles) of a drawn shape its terrain: moisture noise sets desert, forest and swamp,
+ * and a height noise sets hills and, when ridges is set, scattered mountains. Water and mountain tiles stay. */
+static void biome_dress(dw_map *map, BOOL ridges)
+{
+    static int m[120][120], t[120][120];
+    int x, y, min, max, dry, wet, bog, hill, peak;
+
+    min = (120 - map->size) / 2;
+    max = 120 - min;
+    memset(m, 0, sizeof(m));
+    memset(t, 0, sizeof(t));
+    highland_noise(m, map->size / 3, 3);
+    highland_noise(m, map->size / 6, 2);
+    highland_noise(m, map->size / 12, 1);
+    highland_noise(t, map->size / 4, 4);
+    highland_noise(t, map->size / 8, 2);
+    highland_noise(t, map->size / 16, 1);
+    dry = highland_level(m, min, max, 220);
+    wet = highland_level(m, min, max, 650);
+    bog = highland_level(m, min, max, 930);
+    hill = highland_level(t, min, max, 850);
+    peak = highland_level(t, min, max, 960);
+    for (y = 0; y < 120; y++) {
+        for (x = 0; x < 120; x++) {
+            if (map->tiles[x][y] != TILE_GRASS)
+                continue;
+            if (ridges && t[x][y] > peak)
+                map->tiles[x][y] = TILE_MOUNTAIN;
+            else if (t[x][y] > hill)
+                map->tiles[x][y] = TILE_HILL;
+            else if (m[x][y] > bog)
+                map->tiles[x][y] = TILE_SWAMP;
+            else if (m[x][y] < dry)
+                map->tiles[x][y] = TILE_DESERT;
+            else if (m[x][y] > wet)
+                map->tiles[x][y] = TILE_TREES;
+        }
+    }
+    map_smooth(map);
+    map_smooth(map);
+    highland_despeckle(map);
+}
+
+/* A coast that fills the map square: a noise heightmap that loses 40 per tile within 30 tiles of the square's edge at the square's
+ * edge, with the lowest quarter under water. Bays and points everywhere, no circle. Everything is cut to it. */
+static void biome_ragged(dw_map *map, int slope, int sea_per)
+{
+    int x, y, min, max, d, sea;
+
+    min = (120 - map->size) / 2;
+    max = 120 - min;
+    memset(biome_h, 0, sizeof(biome_h));
+    highland_noise(biome_h, map->size / 3, 5);
+    highland_noise(biome_h, map->size / 6, 2);
+    for (y = min; y < max; y++) {
+        for (x = min; x < max; x++) {
+            d = x - min;
+            if (max - 1 - x < d) d = max - 1 - x;
+            if (y - min < d) d = y - min;
+            if (max - 1 - y < d) d = max - 1 - y;
+            /* Near the edge the noise has to be higher to stay land, so the coast wanders up to 30 tiles in. */
+            biome_h[x][y] -= d < 30 ? (30 - d) * slope : 0;
+            if (biome_h[x][y] < 0)
+                biome_h[x][y] = 0;
+        }
+    }
+    sea = highland_level(biome_h, min, max, sea_per);
+    for (y = 0; y < 120; y++)
+        for (x = 0; x < 120; x++)
+            if (x < min || y < min || x >= max || y >= max || !biome_h[x][y] || biome_h[x][y] < sea)
+                map->tiles[x][y] = TILE_WATER;
+}
+
+/* Serpent: a few walkers set off from the middle, each turning a little every step and leaving a wide trail of
+ * land, and now and then splitting in 2. The land is long winding roads with forks, not a blob. */
+static void biome_serpent(dw_map *map)
+{
+    int wx[16], wy[16], wa[16], n = 1, i, a, k, best, dot, x, y, min, max, r, land = 0, target, steps;
+
+    min = (120 - map->size) / 2;
+    max = 120 - min;
+    r = map->size / 34;
+    if (r < 1)
+        r = 1;
+    target = map->size * map->size * 44 / 100;
+    memset(map->tiles, TILE_WATER, 120 * 120);
+    /* 8 walkers leave the middle in different directions, so the land reaches every side of the map. */
+    n = 8;
+    for (i = 0; i < n; i++) {
+        wx[i] = wy[i] = 59500;
+        wa[i] = (i * 8 + (int)mt_rand(0, 3)) & 63;
+    }
+    for (steps = 0; steps < 20000 && land < target; steps++) {
+        for (i = 0; i < n; i++) {
+            if (mt_rand(0, 1))
+                wa[i] = (wa[i] + 64 + (mt_rand(0, 1) ? 2 : -2)) & 63;
+            /* Near the middle, lean outwards, so the trails reach the whole map and do not pile up there. */
+            x = wx[i] / 1000 - 60;
+            y = wy[i] / 1000 - 60;
+            if (x * x + y * y < map->size * map->size / 7 && mt_rand(0, 2) == 0) {
+                for (best = 0, dot = -1000000000, k = 0; k < 64; k++) {
+                    if (coast_dir[k][0] * x + coast_dir[k][1] * y > dot) {
+                        dot = coast_dir[k][0] * x + coast_dir[k][1] * y;
+                        best = k;
+                    }
+                }
+                wa[i] = (wa[i] + 64 + (((best - wa[i] + 96) & 63) < 32 ? 1 : -1)) & 63;
+            }
+            wx[i] += coast_dir[wa[i]][0];
+            wy[i] += coast_dir[wa[i]][1];
+            x = wx[i] / 1000;
+            y = wy[i] / 1000;
+            if (x < min + r + 2 || x >= max - r - 2 || y < min + r + 2 || y >= max - r - 2) {
+                /* Back off the edge and turn round. */
+                wx[i] -= coast_dir[wa[i]][0];
+                wy[i] -= coast_dir[wa[i]][1];
+                wa[i] = (wa[i] + 28 + (int)mt_rand(0, 8)) & 63;
+                continue;
+            }
+            land += biome_disk(map, x, y, r, TILE_GRASS);
+            if (n < 16 && mt_rand(0, 30) == 0) {
+                wx[n] = wx[i];
+                wy[n] = wy[i];
+                a = (int)mt_rand(8, 16);
+                wa[n] = (wa[i] + 64 + (mt_rand(0, 1) ? a : -a)) & 63;
+                n++;
+            }
+        }
+    }
+    biome_dress(map, TRUE);
+}
+
+/* Labyrinth: random noise smoothed by a cave rule (a tile is wall when 5 of the 9 around it are) leaves twisting
+ * corridors of land. The walls are mountain, or water where a coarse noise map is high, so the passages meet at
+ * chokepoints and some run into lakes. Cut to a round coast. */
+static void biome_labyrinth(dw_map *map)
+{
+    static uint8_t w[120][120], v[120][120];
+    static int c[120][120];
+    int x, y, i, dx, dy, n, min, max, mid;
+
+    min = (120 - map->size) / 2;
+    max = 120 - min;
+    memset(w, 1, sizeof(w));
+    for (y = min + 1; y < max - 1; y++)
+        for (x = min + 1; x < max - 1; x++)
+            w[x][y] = mt_rand(0, 99) < 46;
+    for (i = 0; i < 5; i++) {
+        memcpy(v, w, sizeof(w));
+        for (y = min + 1; y < max - 1; y++) {
+            for (x = min + 1; x < max - 1; x++) {
+                for (n = 0, dy = -1; dy <= 1; dy++)
+                    for (dx = -1; dx <= 1; dx++)
+                        n += v[x + dx][y + dy];
+                w[x][y] = n >= 5;
+            }
+        }
+    }
+    memset(c, 0, sizeof(c));
+    highland_noise(c, map->size / 4, 4);
+    highland_noise(c, map->size / 8, 2);
+    mid = highland_level(c, min, max, 600);
+    for (y = 0; y < 120; y++)
+        for (x = 0; x < 120; x++)
+            map->tiles[x][y] = (x < min || y < min || x >= max || y >= max) ? TILE_WATER :
+                    !w[x][y] ? TILE_GRASS : c[x][y] > mid ? TILE_WATER : TILE_MOUNTAIN;
+    biome_ragged(map, 40, 150);
+    biome_dress(map, FALSE);
+}
+
+/* Cliffs left floating in the sea (the rim of land the inlets cut off, once its grass has sunk) have no real land
+ * beside them: sink them. */
+static void biome_sink_cliffs(dw_map *map)
+{
+    int x, y, dx, dy, near;
+
+    for (y = 2; y < 118; y++) {
+        for (x = 2; x < 118; x++) {
+            if (map->tiles[x][y] != TILE_MOUNTAIN && map->tiles[x][y] != TILE_HILL)
+                continue;
+            for (near = 0, dy = -1; dy <= 1; dy++)
+                for (dx = -1; dx <= 1; dx++)
+                    near |= map->tiles[x + dx][y + dy] != TILE_WATER && map->tiles[x + dx][y + dy] != TILE_MOUNTAIN &&
+                            map->tiles[x + dx][y + dy] != TILE_HILL;
+            if (!near)
+                map->tiles[x][y] = TILE_WATER;
+        }
+    }
+}
+
+/* Fjords: a round continent cut by narrow sea inlets that run in from the coast and branch, each with cliffs of
+ * mountain and hills along both banks. The middle is left whole, so the inlets end in a fjord head. */
+static void biome_fjords(dw_map *map)
+{
+    static uint8_t cut[120][120];
+    static int t[120][120];
+    int wx[40], wy[40], wa[40], wl[40], n, i, k, a, r, x, y, dx, dy, near, min, max, count, mid;
+
+    min = (120 - map->size) / 2;
+    max = 120 - min;
+    memset(map->tiles, TILE_GRASS, 120 * 120);
+    biome_ragged(map, 24, 80);
+    memset(cut, 0, sizeof(cut));
+    count = map->size / 11 + 2;
+    for (k = 0; k < count; k++) {
+        /* In from the edge of the map along a random direction towards the middle. */
+        a = (int)mt_rand(0, 63);
+        wx[0] = 59500 + coast_dir[a][0] * (map->size / 2 - 1);
+        wy[0] = 59500 + coast_dir[a][1] * (map->size / 2 - 1);
+        wa[0] = (a + 32) & 63;
+        wl[0] = (int)mt_rand(map->size / 4, map->size * 2 / 5);
+        for (n = 1, i = 0; i < n; i++) {
+            while (wl[i] > 0) {
+                wl[i]--;
+                if (mt_rand(0, 1))
+                    wa[i] = (wa[i] + 64 + (mt_rand(0, 1) ? 1 : -1)) & 63;
+                wx[i] += coast_dir[wa[i]][0];
+                wy[i] += coast_dir[wa[i]][1];
+                x = wx[i] / 1000;
+                y = wy[i] / 1000;
+                dx = x - 60;
+                dy = y - 60;
+                if (dx * dx + dy * dy < map->size * map->size / 64)
+                    break;
+                /* The main inlet is 5 wide, its branches 3. */
+                r = i ? 1 : 2;
+                for (dy = -r; dy <= r; dy++)
+                    for (dx = -r; dx <= r; dx++)
+                        if (dx * dx + dy * dy <= r * r + r / 2 && x + dx > 0 && y + dy > 0 && x + dx < 119 &&
+                                y + dy < 119) {
+                            if (map->tiles[x + dx][y + dy] != TILE_WATER)
+                                cut[x + dx][y + dy] = 1;
+                            map->tiles[x + dx][y + dy] = TILE_WATER;
+                        }
+                if (n < 40 && wl[i] > 4 && mt_rand(0, 9) == 0) {
+                    wx[n] = wx[i];
+                    wy[n] = wy[i];
+                    wl[n] = wl[i] * 2 / 3;
+                    a = (int)mt_rand(7, 14);
+                    wa[n] = (wa[i] + 64 + (mt_rand(0, 1) ? a : -a)) & 63;
+                    n++;
+                }
+            }
+        }
+    }
+    memset(t, 0, sizeof(t));
+    highland_noise(t, map->size / 6, 4);
+    highland_noise(t, map->size / 12, 3);
+    mid = highland_level(t, min, max, 450);
+    for (y = 2; y < 118; y++) {
+        for (x = 2; x < 118; x++) {
+            if (map->tiles[x][y] != TILE_GRASS)
+                continue;
+            for (near = 0, dy = -1; dy <= 1; dy++)
+                for (dx = -1; dx <= 1; dx++)
+                    near |= cut[x + dx][y + dy];
+            if (near)
+                map->tiles[x][y] = t[x][y] > mid ? TILE_MOUNTAIN : TILE_HILL;
+        }
+    }
+    biome_dress(map, FALSE);
+}
+
+/* Remix: grows new land out of the vanilla overworld, tile by tile in reading order. Each tile looks at the 6
+ * tiles already placed around it (2 to its left, 2 above, above-left and above-right), finds every spot in the
+ * vanilla map with the same 6, and copies the tile at a random one of them. With no match it drops to 4
+ * neighbours, then 2, then 1 random tile. It reads like vanilla (its coasts, its ranges) in a new arrangement. */
+#define REMIX_KEY(g, x, y, lv) ((lv) == 6 ? \
+        (g(x - 1, y) | g(x - 2, y) << 3 | g(x, y - 1) << 6 | g(x, y - 2) << 9 | g(x - 1, y - 1) << 12 | g(x + 1, y - 1) << 15) : \
+        (lv) == 4 ? (g(x - 1, y) | g(x, y - 1) << 3 | g(x - 1, y - 1) << 6 | g(x + 1, y - 1) << 9) : \
+        (g(x - 1, y) | g(x, y - 1) << 3))
+static uint8_t remix_src[120][120], remix_out[120][120];
+#define REMIX_SRC(x, y) ((x) < 0 || (y) < 0 || (x) > 119 || (y) > 119 ? 4 : remix_src[x][y])
+#define REMIX_OUT(x, y) ((x) < 0 || (y) < 0 || (x) > 119 || (y) > 119 ? 0 : remix_out[x][y])
+static int remix_start[3][(1 << 18) + 2];
+static uint16_t remix_pos[3][120 * 120];
+
+static void biome_remix(dw_rom *rom)
+{
+    static const int levels[3] = {6, 4, 2};
+    static const uint8_t reduce[16] = {0, 1, 2, 3, 4, 4, 6, 7, 0, 0, 0, 4, 0, 0, 0, 0};
+    dw_map *map = &rom->map;
+    int x, y, l, k, min, max, key, bits, lo, hi, pick;
+
+    map_decode(map);
+    for (y = 0; y < 120; y++)
+        for (x = 0; x < 120; x++)
+            remix_src[x][y] = reduce[map->tiles[x][y] & 15];
+    for (l = 0; l < 3; l++) {
+        bits = levels[l] * 3;
+        memset(remix_start[l], 0, sizeof(int) * ((1 << bits) + 2));
+        for (y = 0; y < 120; y++)
+            for (x = 0; x < 120; x++)
+                remix_start[l][REMIX_KEY(REMIX_SRC, x, y, levels[l]) + 1]++;
+        for (k = 0; k < (1 << bits); k++)
+            remix_start[l][k + 1] += remix_start[l][k];
+        /* remix_start[k] is now where key k's spots begin. Fill using a copy of the starts in the spare slots. */
+        {
+            static int fill[(1 << 18) + 2];
+
+            memcpy(fill, remix_start[l], sizeof(int) * ((1 << bits) + 1));
+            for (y = 0; y < 120; y++) {
+                for (x = 0; x < 120; x++) {
+                    key = REMIX_KEY(REMIX_SRC, x, y, levels[l]);
+                    remix_pos[l][fill[key]++] = (uint16_t)(x + 120 * y);
+                }
+            }
+        }
+    }
+    min = (120 - map->size) / 2;
+    max = 120 - min;
+    memset(remix_out, 0, sizeof(remix_out));
+    for (y = min; y < max; y++) {
+        for (x = min; x < max; x++) {
+            pick = -1;
+            for (l = 0; l < 3 && pick < 0; l++) {
+                key = REMIX_KEY(REMIX_OUT, x, y, levels[l]);
+                lo = remix_start[l][key];
+                hi = remix_start[l][key + 1];
+                if (hi > lo)
+                    pick = remix_pos[l][lo + (int)mt_rand(0, hi - lo - 1)];
+            }
+            if (pick < 0)
+                pick = (int)mt_rand(0, 120 * 120 - 1);
+            remix_out[x][y] = remix_src[pick % 120][pick / 120];
+        }
+    }
+    for (y = 0; y < 120; y++)
+        for (x = 0; x < 120; x++)
+            map->tiles[x][y] = (x < min || y < min || x >= max || y >= max) ? TILE_WATER : remix_out[x][y];
+    biome_ragged(map, 40, 150);
+    map_smooth(map);
+    highland_despeckle(map);
+}
+
+/* Big Swamp for biomes that pick terrain from their own noise: a moisture map turns the wettest third of the
+ * grass, desert and forest into swamp, in large patches. */
+static void biome_more_swamp(dw_map *map)
+{
+    static int m[120][120];
+    int x, y, min, max, wet;
+
+    min = (120 - map->size) / 2;
+    max = 120 - min;
+    memset(m, 0, sizeof(m));
+    highland_noise(m, map->size / 4, 4);
+    highland_noise(m, map->size / 8, 2);
+    wet = highland_level(m, min, max, 660);
+    for (y = 0; y < 120; y++)
+        for (x = 0; x < 120; x++)
+            if (m[x][y] > wet && (map->tiles[x][y] == TILE_GRASS || map->tiles[x][y] == TILE_DESERT ||
+                    map->tiles[x][y] == TILE_TREES))
+                map->tiles[x][y] = TILE_SWAMP;
+    highland_despeckle(map);
+}
+
 /* Connects land masses across a one tile river in either direction. */
 static BOOL biome_add_bridge(dw_map *map)
 {
@@ -2010,7 +2883,7 @@ static BOOL biome_add_bridge(dw_map *map)
  */
 static BOOL biome_terrain(dw_rom *rom)
 {
-    int i, lm_sizes[256], largest, next, layers;
+    int layers;
     dw_map *map = &rom->map;
     dw_tile tiles[16] = {
         TILE_GRASS, TILE_GRASS, TILE_GRASS, TILE_GRASS,
@@ -2019,15 +2892,6 @@ static BOOL biome_terrain(dw_rom *rom)
         TILE_HILL, TILE_MOUNTAIN, TILE_SWAMP, TILE_SWAMP
     };
 
-    if (BIOME(rom) == BIOME_WASTELAND) {
-        static const dw_tile waste[16] = {
-            TILE_DESERT, TILE_DESERT, TILE_DESERT, TILE_DESERT,
-            TILE_DESERT, TILE_DESERT, TILE_DESERT, TILE_SWAMP,
-            TILE_SWAMP, TILE_SWAMP, TILE_HILL, TILE_HILL,
-            TILE_MOUNTAIN, TILE_MOUNTAIN, TILE_TREES, TILE_WATER
-        };
-        memcpy(tiles, waste, sizeof(tiles));
-    }
     if (BIG_SWAMP(rom)) {
         printf("Adding more swamp...\n");
         tiles[0] = tiles[1] = tiles[4] = tiles[8] = tiles[9] = TILE_SWAMP;
@@ -2049,6 +2913,48 @@ static BOOL biome_terrain(dw_rom *rom)
             printf("Drawing Westeros\n");
             biome_fill(rom, tiles, TILE_GRASS, layers);
             return biome_westeros(map);
+        case BIOME_HIGHLANDS:
+            printf("Drawing highlands\n");
+            biome_highlands(map);
+            if (BIG_SWAMP(rom))
+                biome_more_swamp(map);
+            break;
+        case BIOME_PROVINCES:
+            printf("Drawing provinces\n");
+            biome_provinces(map);
+            if (BIG_SWAMP(rom))
+                biome_more_swamp(map);
+            break;
+        case BIOME_ISLES:
+            printf("Drawing isles\n");
+            biome_isles(map);
+            if (BIG_SWAMP(rom))
+                biome_more_swamp(map);
+            break;
+        case BIOME_SERPENT:
+            printf("Drawing a serpent\n");
+            biome_serpent(map);
+            if (BIG_SWAMP(rom))
+                biome_more_swamp(map);
+            break;
+        case BIOME_LABYRINTH:
+            printf("Drawing a labyrinth\n");
+            biome_labyrinth(map);
+            if (BIG_SWAMP(rom))
+                biome_more_swamp(map);
+            break;
+        case BIOME_FJORDS:
+            printf("Drawing fjords\n");
+            biome_fjords(map);
+            if (BIG_SWAMP(rom))
+                biome_more_swamp(map);
+            break;
+        case BIOME_CONTINENT:
+            printf("Drawing continents (remix)\n");
+            biome_remix(rom);
+            if (BIG_SWAMP(rom))
+                biome_more_swamp(map);
+            break;
         case BIOME_LAKE:
             printf("Drawing a lake\n");
             biome_fill(rom, tiles, TILE_GRASS, layers);
@@ -2056,18 +2962,12 @@ static BOOL biome_terrain(dw_rom *rom)
             return biome_lake(map);
         case BIOME_WASTELAND:
             printf("Drawing a wasteland\n");
-            biome_landmass(rom, tiles);
-            find_walkable_area(map, lm_sizes, &largest, &next);
-            for (i = 0; i < map->size / 20; i++)
-                map_add_river(map);
+            biome_wasteland(map, BIG_SWAMP(rom));
             break;
         default:
             printf("Drawing riverlands\n");
-            biome_landmass(rom, tiles);
-            for (i = 0; i < map->size / 20; i++)
-                biome_river(map, TRUE);
-            for (i = 0; i < map->size / 15; i++)
-                biome_river(map, FALSE);
+            biome_fill(rom, tiles, TILE_GRASS, layers);
+            biome_riverlands(map);
             break;
     }
     return TRUE;
@@ -2202,7 +3102,7 @@ static void safe_start(dw_map *map)
  */
 void map_generate_terrain(dw_rom *rom)
 {
-    int i, j, x, y, lm_sizes[256], max_fill;
+    int i, x, y, lm_sizes[256];
     int largest, next, total_area, map_tries = 0;
 
     check_keys(rom);
@@ -2244,53 +3144,37 @@ retry_map:
 
     } else {
 
-        if (BIOME(rom) != BIOME_CONTINENT) {
-            if (!biome_terrain(rom))
-                goto retry_map;
-        } else {
-            dw_tile tiles[16] = {
-                    TILE_GRASS, TILE_GRASS, TILE_GRASS, TILE_SWAMP,
-                    TILE_DESERT, TILE_DESERT, TILE_HILL, TILE_MOUNTAIN,
-                    TILE_TREES, TILE_TREES, TILE_TREES, TILE_MOUNTAIN,
-                    TILE_WATER, TILE_WATER, TILE_WATER, TILE_SWAMP
-            };
+        if (!biome_terrain(rom))
+            goto retry_map;
 
-            if (BIG_SWAMP(rom)) {
-                printf("Adding more swamp...\n");
-                tiles[0] = tiles[1] = tiles[4] = tiles[8] = tiles[9] = TILE_SWAMP;
-            }
-
-            /* first fill the map with water */
-            memset(rom->map.tiles, TILE_WATER, 120 * 120);
-
-            /* now fill it in with some other tiles */
-            for (i = 0; i < rom->map.size / 10; i++) {
-                mt_shuffle(tiles, sizeof(tiles) / sizeof(dw_tile), sizeof(dw_tile));
-                /* size of the fill blob should decrease each iteration */
-                max_fill = rom->map.size * (1 << (10 - i/2));
-                for (j = 0; j < 16; j++) {
-                    map_fill(&rom->map, tiles[j], max_fill);
-                }
-            }
-
-            map_smooth(&rom->map);
-
+        if (BIOME(rom) == BIOME_RIVERLANDS || BIOME(rom) == BIOME_ISLES) {
+            /* Rivers and sea cut the land, so bridge it first and then judge the size. */
             find_walkable_area(&rom->map, lm_sizes, &largest, &next);
-
-            for (i=0; i < RIVER_COUNT; i++) {
-                map_add_river(&rom->map);
-            }
-        }
-
-        if (BIOME(rom) == BIOME_RIVERLANDS) {
-            /* Rivers cut the land, so bridge it first and then judge the size. */
-            find_walkable_area(&rom->map, lm_sizes, &largest, &next);
-            while (biome_add_bridge(&rom->map))
+            while (BIOME(rom) == BIOME_ISLES ? isle_bridge(&rom->map) : biome_add_bridge(&rom->map))
                 find_walkable_area(&rom->map, lm_sizes, &largest, &next);
         }
         find_walkable_area(&rom->map, lm_sizes, &largest, &next);
         if (!largest)
             goto retry_map;
+        if (BIOME(rom) == BIOME_ISLES || BIOME(rom) == BIOME_CALDERA || NEW_BIOME(rom)) {
+            /* Isles too far to bridge sink, so every island left is reachable. The land gate below judges what stays.
+             * A caldera's land can be cut by the fill's mountains: the smaller side sinks the same way. */
+            if (BIOME(rom) == BIOME_CALDERA) {
+                for (i = 0; i < caldera_n; i++) {
+                    if (rom->map.walkable[caldera_x[i]][caldera_y[i]] != largest) {
+                        printf("A caldera is cut off from the rest of the land, retrying...\n");
+                        goto retry_map;
+                    }
+                }
+            }
+            for (y = 0; y < 120; y++)
+                for (x = 0; x < 120; x++)
+                    if (rom->map.walkable[x][y] && rom->map.walkable[x][y] != largest)
+                        rom->map.tiles[x][y] = TILE_WATER;
+            if (BIOME(rom) == BIOME_FJORDS)
+                biome_sink_cliffs(&rom->map);
+            find_walkable_area(&rom->map, lm_sizes, &largest, &next);
+        }
         /* make sure the walkable area is large enough */
         total_area = lm_sizes[largest - 1];
         if (largest != next)
@@ -2299,16 +3183,17 @@ retry_map:
          * own amount of land, so it only has to keep most of it. A caldera sits inside the round coast, which
          * holds about 40% of the square at the smallest, so its limit follows the area, not the width. */
         if (total_area < (TEMPLATE_BIOME(rom) ? rom->map.size * 30 :
-                BIOME(rom) == BIOME_CALDERA ? rom->map.size * rom->map.size * 3 / 10 :
-                rom->map.size * 42 - (BIOME(rom) == BIOME_LAKE ?
-                3 * LAKE_RADIUS(&rom->map) * LAKE_RADIUS(&rom->map) : 0))) {
+                NEW_BIOME(rom) ? rom->map.size * rom->map.size / 10 :
+                BIOME(rom) == BIOME_CALDERA || BIOME(rom) == BIOME_ISLES ?
+                rom->map.size * rom->map.size * 3 / 10 :
+                BIOME(rom) == BIOME_LAKE ? lake_min_area(&rom->map) : rom->map.size * 42)) {
             printf("Total map area (%d) is too small, retrying...\n",
                     total_area);
             goto retry_map;
         }
 
         /* Earth keeps its seas: the Americas are reached only by raft. */
-        if (BIOME(rom) != BIOME_RIVERLANDS && !RAFT_BIOME(rom)) {
+        if (BIOME(rom) != BIOME_RIVERLANDS && BIOME(rom) != BIOME_ISLES && !RAFT_BIOME(rom)) {
             while (add_bridges(&rom->map)) {
                 find_walkable_area(&rom->map, lm_sizes, &largest, &next);
             }

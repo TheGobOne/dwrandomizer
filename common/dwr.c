@@ -1,5 +1,10 @@
 
 #include <setjmp.h>
+#if defined(__MINGW64__)
+/* mingw-w64 longjmp does an SEH unwind that crashes in -O2 builds; a NULL frame makes it a plain jump. */
+#undef setjmp
+#define setjmp(buf) _setjmp((buf), NULL)
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <stddef.h>
@@ -5787,9 +5792,9 @@ static void spoiler_log(dw_rom *rom, const char *path, uint64_t crc)
 }
 
 /* In BIOME_* order. The initializer must have BIOME_COUNT names. */
-const char *const dwr_biome_names[BIOME_COUNT] = {"Continent", "Caldera", "Wasteland", "Riverlands", "Lake",
-        "Earth", "Westeros"};
-_Static_assert(BIOME_WESTEROS == BIOME_COUNT - 1, "a new biome needs a name in dwr_biome_names");
+const char *const dwr_biome_names[BIOME_COUNT] = {"Continents (Remix)", "Caldera", "Wasteland", "Riverlands", "Lake",
+        "Earth", "Westeros", "Highlands", "Provinces", "Isles", "Serpent", "Labyrinth", "Fjords"};
+_Static_assert(BIOME_FJORDS == BIOME_COUNT - 1, "a new biome needs a name in dwr_biome_names");
 /* 27 flag bytes, plus one that a 44 character code spills 4 bits into; 44 characters and the end. */
 _Static_assert(sizeof(((dw_rom *)0)->flags) == 28, "flag byte count");
 _Static_assert(sizeof(((dw_rom *)0)->flags_encoded) == 45, "flag code size");
