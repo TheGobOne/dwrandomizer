@@ -30,7 +30,7 @@ ROM = sys.argv[1] if len(sys.argv) > 1 else "C:/ROMs/Dragon_warrior.nes"
 SEEDS = int(sys.argv[2]) if len(sys.argv) > 2 else 20
 GOB_STANDARD = "IVIAAV2EKADEAMAAAADYKEBWAAAJACAAAAIBQAAM75QA"
 B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
-BIOMES = ["Continent", "Caldera", "Wasteland", "Riverlands", "Lake", "Earth", "Westeros", "Highlands", "Provinces"]
+BIOMES = ["Continent", "Caldera", "Wasteland", "Riverlands", "Lake", "Earth", "Westeros", "Highlands", "Provinces", "Isles"]
 
 with open(os.path.join(ROOT, "common", "dwr.c"), encoding="utf8") as f:
     DWR_C = f.read()

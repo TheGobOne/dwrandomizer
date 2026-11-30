@@ -2102,6 +2102,92 @@ static void biome_provinces(dw_map *map)
     highland_despeckle(map);
 }
 
+#define ISLE_BRIDGE 5   /* longest bridge between 2 islands; an island farther out sinks */
+
+/* Joins 2 isles across a straight gap of 1 to ISLE_BRIDGE water tiles, picked at random among all such gaps. */
+static BOOL isle_bridge(dw_map *map)
+{
+    int x, y, d, n, count = 0, bx = 0, by = 0, bd = 0, bn = 0;
+    uint8_t a, b;
+
+    for (y = 1; y < 119; y++) {
+        for (x = 1; x < 119; x++) {
+            a = map->walkable[x][y];
+            if (!a)
+                continue;
+            for (d = 0; d < 2; d++) {           /* 0: east, 1: south */
+                for (n = 1; n <= ISLE_BRIDGE; n++) {
+                    int cx = x + (d ? 0 : n), cy = y + (d ? n : 0);
+                    if (cx > 118 || cy > 118 || map->tiles[cx][cy] != TILE_WATER)
+                        break;
+                }
+                if (n == 1 || n > ISLE_BRIDGE)
+                    continue;
+                b = map->walkable[x + (d ? 0 : n)][y + (d ? n : 0)];
+                if (!b || b == a)
+                    continue;
+                count++;
+                if (mt_rand(0, count - 1) == 0) {
+                    bx = x; by = y; bd = d; bn = n;
+                }
+            }
+        }
+    }
+    if (!count)
+        return FALSE;
+    for (n = 1; n < bn; n++)
+        map->tiles[bx + (bd ? 0 : n)][by + (bd ? n : 0)] = TILE_BRIDGE;
+    return TRUE;
+}
+
+/* Isles: 1 island per square of a grid (20 tiles at Normal, 18 at Small, 15 at Very Small, so a small map still has a dozen or more), a round blob with its centre and coast moved by noise, so sea
+ * runs between every pair. Terrain by moisture. Bridges join the islands later. */
+static void biome_isles(dw_map *map)
+{
+    static int ox[120][120], oy[120][120], m[120][120];
+    int cx[64], cy[64], cr[64], n = 0, i, x, y, qx, qy, min, max, dry, wet, cell;
+    BOOL land;
+
+    min = (120 - map->size) / 2;
+    max = 120 - min;
+    cell = map->size >= 120 ? 20 : map->size >= 90 ? 18 : 15;
+    for (y = min; y + cell <= max; y += cell)
+        for (x = min; x + cell <= max; x += cell) {
+            cx[n] = x + cell / 2 + (int)mt_rand(0, 6) - 3;
+            cy[n] = y + cell / 2 + (int)mt_rand(0, 6) - 3;
+            cr[n++] = (int)mt_rand(cell * 7 / 20, cell / 2);
+        }
+    memset(ox, 0, sizeof(ox));
+    memset(oy, 0, sizeof(oy));
+    memset(m, 0, sizeof(m));
+    highland_noise(ox, 8, 1);
+    highland_noise(oy, 8, 1);
+    highland_noise(m, cell * 2, 3);
+    highland_noise(m, cell, 2);
+    dry = highland_level(m, min, max, 300);
+    wet = highland_level(m, min, max, 650);
+    for (y = 0; y < 120; y++) {
+        for (x = 0; x < 120; x++) {
+            qx = x + (ox[x][y] - 128) / 32;    /* up to 4 tiles each way */
+            qy = y + (oy[x][y] - 128) / 32;
+            land = FALSE;
+            for (i = 0; i < n && !land; i++)
+                land = (qx - cx[i]) * (qx - cx[i]) + (qy - cy[i]) * (qy - cy[i]) < cr[i] * cr[i];
+            if (x < min || y < min || x >= max || y >= max || !land)
+                map->tiles[x][y] = TILE_WATER;
+            else if (m[x][y] < dry)
+                map->tiles[x][y] = TILE_DESERT;
+            else if (m[x][y] > wet)
+                map->tiles[x][y] = TILE_TREES;
+            else
+                map->tiles[x][y] = TILE_GRASS;
+        }
+    }
+    map_smooth(map);
+    map_smooth(map);
+    highland_despeckle(map);
+}
+
 /* Westeros: the Wall across the North with one pass, the swampy Neck, and Charlock beyond the Wall. */
 static BOOL biome_westeros(dw_map *map)
 {
@@ -2240,6 +2326,10 @@ static BOOL biome_terrain(dw_rom *rom)
         case BIOME_PROVINCES:
             printf("Drawing provinces\n");
             biome_provinces(map);
+            break;
+        case BIOME_ISLES:
+            printf("Drawing isles\n");
+            biome_isles(map);
             break;
         case BIOME_LAKE:
             printf("Drawing a lake\n");
@@ -2474,15 +2564,23 @@ retry_map:
             }
         }
 
-        if (BIOME(rom) == BIOME_RIVERLANDS) {
-            /* Rivers cut the land, so bridge it first and then judge the size. */
+        if (BIOME(rom) == BIOME_RIVERLANDS || BIOME(rom) == BIOME_ISLES) {
+            /* Rivers and sea cut the land, so bridge it first and then judge the size. */
             find_walkable_area(&rom->map, lm_sizes, &largest, &next);
-            while (biome_add_bridge(&rom->map))
+            while (BIOME(rom) == BIOME_ISLES ? isle_bridge(&rom->map) : biome_add_bridge(&rom->map))
                 find_walkable_area(&rom->map, lm_sizes, &largest, &next);
         }
         find_walkable_area(&rom->map, lm_sizes, &largest, &next);
         if (!largest)
             goto retry_map;
+        if (BIOME(rom) == BIOME_ISLES) {
+            /* Isles too far to bridge sink, so every island left is reachable. The land gate below judges what stays. */
+            for (y = 0; y < 120; y++)
+                for (x = 0; x < 120; x++)
+                    if (rom->map.walkable[x][y] && rom->map.walkable[x][y] != largest)
+                        rom->map.tiles[x][y] = TILE_WATER;
+            find_walkable_area(&rom->map, lm_sizes, &largest, &next);
+        }
         /* make sure the walkable area is large enough */
         total_area = lm_sizes[largest - 1];
         if (largest != next)
@@ -2491,7 +2589,8 @@ retry_map:
          * own amount of land, so it only has to keep most of it. A caldera sits inside the round coast, which
          * holds about 40% of the square at the smallest, so its limit follows the area, not the width. */
         if (total_area < (TEMPLATE_BIOME(rom) ? rom->map.size * 30 :
-                BIOME(rom) == BIOME_CALDERA ? rom->map.size * rom->map.size * 3 / 10 :
+                BIOME(rom) == BIOME_CALDERA || BIOME(rom) == BIOME_ISLES ?
+                rom->map.size * rom->map.size * 3 / 10 :
                 rom->map.size * 42 - (BIOME(rom) == BIOME_LAKE ?
                 3 * LAKE_RADIUS(&rom->map) * LAKE_RADIUS(&rom->map) : 0))) {
             printf("Total map area (%d) is too small, retrying...\n",
@@ -2500,7 +2599,7 @@ retry_map:
         }
 
         /* Earth keeps its seas: the Americas are reached only by raft. */
-        if (BIOME(rom) != BIOME_RIVERLANDS && !RAFT_BIOME(rom)) {
+        if (BIOME(rom) != BIOME_RIVERLANDS && BIOME(rom) != BIOME_ISLES && !RAFT_BIOME(rom)) {
             while (add_bridges(&rom->map)) {
                 find_walkable_area(&rom->map, lm_sizes, &largest, &next);
             }
