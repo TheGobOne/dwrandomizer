@@ -221,6 +221,9 @@ body *{font-size:inherit!important}
 .secnote{margin:.15rem .3rem .1rem;color:var(--muted);font-weight:400}
 .panel .blurb{flex:none}
 .cmd .tab .count{float:right}
+.cmd .count.apmark{font-size:1em}
+.cmd .count.apmark.ok{color:#5ee27a}
+.cmd .count.apmark.bad{color:#ff4d4d}
 .cmd .tab{flex:none;white-space:nowrap}
 .menuhead{flex:none;white-space:nowrap}
 .menusep{flex:none;height:0;border-top:2px solid var(--line);margin:.45rem .3rem .3rem}
@@ -2025,7 +2028,9 @@ const tabList=el('div',{class:'cmd'});
 const panel=el('div',{class:'win panel'});
 const tabs=TABS.map(t=>({id:t.id,label:t.label,head:t.head,contents:()=>[document.createTextNode(t.label),liveBadge(t)]}));
 /* Archipelago has no flags of its own: its tab checks the flags and makes the player file. */
-const apCount=()=>{ const n=AP_REJECT.filter(id=>(State.v[id]|0)===1).length; const s=el('span',{class:'count',title:'Flags that are on and that Archipelago refuses'}); const p=()=>{ const k=AP_REJECT.filter(id=>(State.v[id]|0)===1).length; s.textContent=k+' refused'; }; State.on(p); p(); return s; };
+const apCount=()=>{ const s=el('span',{class:'count apmark'}); const p=()=>{ const bad=AP_REJECT.some(id=>(State.v[id]|0)===1);
+  s.classList.toggle('bad',bad); s.classList.toggle('ok',!bad); s.title=bad?'Archipelago refuses a flag that is on. See the Archipelago tab.':'Archipelago accepts these flags';
+  s.replaceChildren(bad?'✗':'✓',el('span',{class:'sr',text:bad?' a flag Archipelago refuses is on':' ok'})); }; State.on(p); p(); return s; };
 /* Patch notes. Put each new update first in CHANGELOG with a new id: the tab glows for anyone who has not opened that id yet. */
 const CHANGELOG=[
   {id:'2026-11-29-1.4.1',title:'Version 1.4.1',notes:[
