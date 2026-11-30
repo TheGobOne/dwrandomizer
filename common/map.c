@@ -2612,7 +2612,7 @@ static void biome_serpent(dw_map *map)
     r = map->size / 34;
     if (r < 1)
         r = 1;
-    target = map->size * map->size * 30 / 100;
+    target = map->size * map->size * 44 / 100;
     memset(map->tiles, TILE_WATER, 120 * 120);
     /* 8 walkers leave the middle in different directions, so the land reaches every side of the map. */
     n = 8;
@@ -2620,14 +2620,14 @@ static void biome_serpent(dw_map *map)
         wx[i] = wy[i] = 59500;
         wa[i] = (i * 8 + (int)mt_rand(0, 3)) & 63;
     }
-    for (steps = 0; steps < 12000 && land < target; steps++) {
+    for (steps = 0; steps < 20000 && land < target; steps++) {
         for (i = 0; i < n; i++) {
             if (mt_rand(0, 1))
                 wa[i] = (wa[i] + 64 + (mt_rand(0, 1) ? 2 : -2)) & 63;
             /* Near the middle, lean outwards, so the trails reach the whole map and do not pile up there. */
             x = wx[i] / 1000 - 60;
             y = wy[i] / 1000 - 60;
-            if (x * x + y * y < map->size * map->size / 12 && mt_rand(0, 2) == 0) {
+            if (x * x + y * y < map->size * map->size / 7 && mt_rand(0, 2) == 0) {
                 for (best = 0, dot = -1000000000, k = 0; k < 64; k++) {
                     if (coast_dir[k][0] * x + coast_dir[k][1] * y > dot) {
                         dot = coast_dir[k][0] * x + coast_dir[k][1] * y;
