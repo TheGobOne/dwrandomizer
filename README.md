@@ -16,7 +16,7 @@ New in 1.5: 6 new map shapes (Highlands, Provinces, Isles, Serpent, Labyrinth, F
 | Feature | In one line |
 |---|---|
 | **Custom music** | Load a JSON5 pack of FamiTracker modules; tagged scenes and events play your songs. |
-| **Biome** | Generated maps can be a Caldera, a Wasteland, Riverlands, a Lake, Earth or Westeros (needs Random Map). |
+| **Biome** | Generated maps can be a Caldera, a Wasteland, Riverlands, a Lake, Earth or Westeros (needs Generated Map). |
 | **Safe Start** | Swamp within 3 tiles of Tantegel becomes grass (except within 3 tiles of Charlock). |
 | **Encounter Rate** | Low, Medium or High use a danger meter instead of a roll on every step. |
 | **Run Bank** | Wins earn banked escapes; spend one with the `BANK` battle command. |
@@ -31,7 +31,7 @@ New in 1.5: 6 new map shapes (Highlands, Provinces, Isles, Serpent, Labyrinth, F
 | **Fast Hills** | A step onto a hill takes as long as a step onto grass. |
 | **No Sword in Charlock** | Erdrick's Sword is never in a chest in Charlock Castle. |
 | **Bigger Radiant** | Radiant's full radius 7 light lasts 160 steps before it shrinks, twice the original 80. It also starts growing from radius 5 in a cave instead of 3. |
-| **Zelda II Map (BETA)** | The overworld is the Zelda II map, with Lite or Deep shuffle, and Lock Tantegel. All 3 are BETA. Cannot go with Random Map. |
+| **Zelda II Map (BETA)** | The overworld is the Zelda II map, with Lite or Deep shuffle, and Lock Tantegel. All 3 are BETA. Cannot go with Generated Map. |
 | **Disable Cursor Blink** | The menu cursor arrow stays on instead of blinking. |
 | **Fast Flute** | The Fairy Flute plays only the climb up the scale from its song, with or without Speed Hacks. |
 | **Discard Flute** | With a full inventory, the flute can be dropped for a new item, or sold to a shop for 1 G. |

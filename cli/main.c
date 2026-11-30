@@ -66,7 +66,7 @@ static void print_usage(const char *command, char *default_flags)
     printf("  --encounters default|low|medium|high\n");
     printf("  --biome continent|caldera|wasteland|riverlands|lake|earth|westeros|highlands|provinces|isles|serpent|labyrinth|fjords|\"continents (remix)\"|random\n");
     printf("  --free-charlock on|off\n");
-    printf("  --z2-map off|on|lite|deep   (Zelda 2 map; blocked with Random Map)\n");
+    printf("  --z2-map off|on|lite|deep   (Zelda 2 map; blocked with Generated Map)\n");
     printf("  --lock-tantegel on|off   (needs --z2-map lite or deep)\n");
     printf("  --auto-return on|off\n");
     printf("  --responsive-controls on|off\n");
@@ -445,7 +445,7 @@ int main(int argc, char **argv)
             const uint8_t z2_before = raw[26];
             dwr_normalize_flags(raw);
             if (raw[26] != z2_before)
-                fprintf(stderr, "The Zelda II options conflict, so some are ignored: the shuffle and --lock-tantegel need --z2-map, --lock-tantegel needs --z2-map lite or deep, and --z2-map cannot go with Random Map.\n");
+                fprintf(stderr, "The Zelda II options conflict, so some are ignored: the shuffle and --lock-tantegel need --z2-map, --lock-tantegel needs --z2-map lite or deep, and --z2-map cannot go with Generated Map.\n");
         }
         if (biome >= 0) {
             raw[2] &= (uint8_t)~0x33;
@@ -457,7 +457,7 @@ int main(int argc, char **argv)
             else
                 raw[2] |= (uint8_t)(((biome & 2) << 3) | (biome & 1));
             if (!(raw[0] & 0x03))
-                fprintf(stderr, "--biome needs Random Map on in the flags; without it the map is the original one.\n");
+                fprintf(stderr, "--biome needs Generated Map on in the flags; without it the map is the original one.\n");
         }
         /* Byte 25 (the biome number) and byte 26 only go in the code when set, so old codes stay 40
          * characters. The top 2 bits of byte 26 fit in the 42nd character; the others need 44. */

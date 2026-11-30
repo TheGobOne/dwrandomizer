@@ -255,7 +255,7 @@ static void update_flags(dw_rom *rom)
     if (Z2_MAP(rom) && RANDOM_MAP(rom)) {
         /* The Z2 map replaces the generated map, so the two cannot go together. The site blocks it too. */
         rom->flags[26] &= (uint8_t)~0x1e;
-        printf("Z2 Map cannot go with Random Map, so it is ignored.\n");
+        printf("Z2 Map cannot go with Generated Map, so it is ignored.\n");
     }
     if (Z2_MAP(rom))
         printf("BETA flags on: Zelda II Map%s%s. A later version may give a different map for this seed.\n",
@@ -269,7 +269,7 @@ static void update_flags(dw_rom *rom)
          * of the seed, and the site drops the biome from such a code, so the same code built two ROMs. */
         rom->flags[25] = 0;
         rom->flags[2] &= (uint8_t)~0x33;
-        printf("Biome needs Random Map, so it is ignored.\n");
+        printf("Biome needs Generated Map, so it is ignored.\n");
     } else if (rom->flags[25] == BIOME_RANDOM) {
         uint8_t b = (uint8_t)mt_rand(0, BIOME_COUNT - 1);
         rom->flags[25] = 0;
@@ -282,7 +282,7 @@ static void update_flags(dw_rom *rom)
         rom->flags[25] = 0;   /* a biome this version does not have */
     }
     if (!RANDOM_MAP(rom) && BIOME(rom))
-        printf("Biome needs Random Map, so it is ignored.\n");
+        printf("Biome needs Generated Map, so it is ignored.\n");
 }
 
 /**
@@ -5657,7 +5657,7 @@ static void spoiler_log(dw_rom *rom, const char *path, uint64_t crc)
 #define VALUE_NAME(tab, v) ((size_t)(v) < sizeof(tab) / sizeof((tab)[0]) ? (tab)[v] : "?")
         const struct { int on; const char *name; const char *val; } gameplay[] = {
             {SHUFFLE_CHESTS(rom) != 0, "Shuffle Chests & Searches"}, {RANDOM_CHEST_LOCATIONS(rom) != 0, "Random Chest Locations"},
-            {RANDOMIZE_GROWTH(rom) != 0, "Random Growth"}, {RANDOM_MAP(rom) != 0, "Random Map"},
+            {RANDOMIZE_GROWTH(rom) != 0, "Random Growth"}, {RANDOM_MAP(rom) != 0, "Generated Map"},
             {RANDOM_MAP_SIZE(rom) != 0, "Generated Size"},
             {RANDOMIZE_SPELLS(rom) != 0, "Random Spell Learning"}, {RANDOMIZE_SHOPS(rom) != 0, "Random Weapon Shops"},
             {RANDOM_PRICES(rom) != 0, "Random Weapon Prices"}, {RANDOM_XP_REQS(rom) != 0, "Random XP Requirements"},

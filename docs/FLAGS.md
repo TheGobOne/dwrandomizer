@@ -63,7 +63,7 @@ Random, Lake, Earth, Westeros and later biomes are stored in a 26th flag byte, s
 
 #### Safe Start ####
 
-Swamp within 3 tiles of Tantegel becomes grass, so the first steps of the game are safe. Tiles within 3 of Charlock are left alone, and the border of a nearby town changes too. The game code applies it with Random Map off too, where it only matters if a swamp tile lies near Tantegel, which on the original land only happens when places are shuffled onto it. The website does not require Random Map for it. It is part of the flags and the checksum. Command line: `--safe-start on`.
+Swamp within 3 tiles of Tantegel becomes grass, so the first steps of the game are safe. Tiles within 3 of Charlock are left alone, and the border of a nearby town changes too. The game code applies it with Generated Map off too, where it only matters if a swamp tile lies near Tantegel, which on the original land only happens when places are shuffled onto it. The website does not require Generated Map for it. It is part of the flags and the checksum. Command line: `--safe-start on`.
 
 
 #### Encounter Rate ####
@@ -107,7 +107,7 @@ Radiant lights the full radius 7 circle for 160 steps before it starts to shrink
 
 Beta: the site marks the 3 Zelda II flags BETA, and the maps they make may change before the next release. A BETA seed may build differently in a later version. The site warns when a link's version differs from the page's version.
 
-The overworld is the Zelda II overworld map. Tantegel stands at the north palace, and the Dragon Warrior towns and caves stand on Zelda II towns and caves. It cannot go with Random Map: with Random Map on, it is turned off, and on the site it is greyed out. It uses the 27th flag byte, so a code with it on is 44 characters. Command line: `--z2-map on`.
+The overworld is the Zelda II overworld map. Tantegel stands at the north palace, and the Dragon Warrior towns and caves stand on Zelda II towns and caves. It cannot go with Generated Map: with Generated Map on, it is turned off, and on the site it is greyed out. It uses the 27th flag byte, so a code with it on is 44 characters. Command line: `--z2-map on`.
 
 Zelda II Shuffle moves the places. Lite swaps towns with towns, caves with caves and Tantegel among the palaces. Deep puts any place in any spot, including the stairs inside Tantegel and Garinham. With either one, the bridge between the 2 continents is cut when the swamp cave joins them and the game can still be finished. Spots with no place turn into mountain. A shuffle has no Golem, so Flute Is For: Golem does nothing, and no town is placed near Tantegel on purpose. Command line: `--z2-map lite` or `--z2-map deep`.
 
@@ -495,7 +495,7 @@ Usage: `dwrandomizer [options] <rom_file> [flags [seed [sprite]]] <output_dir>`.
 | `--quick-spell-swap` | `on` or `off`. `on`: SPELL top right, quick spell under it. Needs Quick Spell |
 | `--cursor-blink` | `on` or `off`. `off` turns on Disable Cursor Blink. `on` keeps the blinking cursor |
 | `--fast-hills` | `on` or `off`: Fast Hills |
-| `--z2-map` | `off`, `on`, `lite`, `deep`: Zelda II Map and its shuffle. Cannot go with Random Map |
+| `--z2-map` | `off`, `on`, `lite`, `deep`: Zelda II Map and its shuffle. Cannot go with Generated Map |
 | `--lock-tantegel` | `on` or `off`: Tantegel stays put with Lite or Deep shuffle |
 | `--key-herb` | `on` or `off`: the keys and herbs row in the stats window |
 | `--auto-stairs` | `on` or `off`: stepping onto stairs takes them |
