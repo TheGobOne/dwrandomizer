@@ -64,7 +64,7 @@ static void print_usage(const char *command, char *default_flags)
     printf("  --music <pack.json5>\n");
     printf("  --music-exact <pack.json5>   (testing: songs go in as tagged, no site picks)\n");
     printf("  --encounters default|low|medium|high\n");
-    printf("  --biome continent|caldera|wasteland|riverlands|lake|earth|westeros|highlands|random\n");
+    printf("  --biome continent|caldera|wasteland|riverlands|lake|earth|westeros|highlands|provinces|random\n");
     printf("  --free-charlock on|off\n");
     printf("  --z2-map off|on|lite|deep   (Zelda 2 map; blocked with Random Map)\n");
     printf("  --lock-tantegel on|off   (needs --z2-map lite or deep)\n");

@@ -1954,6 +1954,8 @@ static int highland_level(int v[120][120], int min, int max, int per1000)
     return 7 * 256;
 }
 
+static void highland_despeckle(dw_map *map);
+
 /* Highlands: a heightmap and a moisture map of value noise. Height sets sea, grass and the high ground. On high
  * ground, mountains follow the ridge lines of a 3rd noise map (where it crosses its middle value), so they come out
  * as separate ranges with hills around them, not one block. Moisture picks desert, forest or swamp on the low land;
@@ -2009,9 +2011,16 @@ static void biome_highlands(dw_map *map)
         }
     }
     map_smooth(map);
-    /* Every change of tile along a row costs a byte of ROM. Grass, desert, forest, hills and swamp runs shorter
-     * than 3 tiles take the tile on their left (or right), unless that is water or mountain, so coasts and the thin
-     * ridge lines stay as drawn. */
+    highland_despeckle(map);
+}
+
+/* Every change of tile along a row costs a byte of ROM. Grass, desert, forest, hills and swamp runs shorter
+ * than 3 tiles take the tile on their left (or right), unless that is water or mountain, so coasts and the thin
+ * ridge lines stay as drawn. */
+static void highland_despeckle(dw_map *map)
+{
+    int x, y;
+
     for (y = 0; y < 120; y++) {
         for (x = 0; x < 120; ) {
             int end = x, t = map->tiles[x][y], left, right;
@@ -2029,6 +2038,68 @@ static void biome_highlands(dw_map *map)
             x = end;
         }
     }
+}
+
+/* Provinces: Voronoi regions. Scatter points, give each 1 terrain, and every tile takes its nearest point's
+ * terrain. 2 octaves of noise bend the distance test so borders wobble. Where 2 land provinces meet, 1 border
+ * in 3 (picked by the pair) is a ridge: mountains on the line, hills within 3 tiles. Integers only. */
+static void biome_provinces(dw_map *map)
+{
+    static int ox[120][120], oy[120][120];
+    int px[128], py[128], pt[128], n, i, x, y, min, max, cell, d, d1, d2, i1, i2, qx, qy, gap, len;
+    /* 1 swamp province in 20: whole swamp regions are slow to cross */
+    int kinds[20] = { TILE_WATER, TILE_WATER, TILE_WATER, TILE_WATER, TILE_GRASS, TILE_GRASS, TILE_GRASS,
+            TILE_GRASS, TILE_GRASS, TILE_GRASS, TILE_TREES, TILE_TREES, TILE_TREES, TILE_TREES, TILE_TREES,
+            TILE_DESERT, TILE_DESERT, TILE_DESERT, TILE_DESERT, TILE_SWAMP };
+
+    min = (120 - map->size) / 2;
+    max = 120 - min;
+    n = map->size * map->size / 200;
+    if (n > 127) n = 127;
+    if (map->size < 120)
+        kinds[0] = kinds[1] = TILE_GRASS; /* the land gate wants a bigger share of a smaller square */
+    for (i = 0; i < n; i++) {
+        px[i] = (int)mt_rand(min, max - 1);
+        py[i] = (int)mt_rand(min, max - 1);
+        pt[i] = kinds[mt_rand(0, 19)];
+    }
+    memset(ox, 0, sizeof(ox));
+    memset(oy, 0, sizeof(oy));
+    cell = map->size / 6;
+    highland_noise(ox, cell, 1);
+    highland_noise(ox, cell / 3, 1);
+    highland_noise(oy, cell, 1);
+    highland_noise(oy, cell / 3, 1);
+    for (y = 0; y < 120; y++) {
+        for (x = 0; x < 120; x++) {
+            if (x < min || y < min || x >= max || y >= max) {
+                map->tiles[x][y] = TILE_WATER;
+                continue;
+            }
+            /* 2 octaves, 0 to 510: up to 7 tiles each way */
+            qx = x + (ox[x][y] - 255) / 36;
+            qy = y + (oy[x][y] - 255) / 36;
+            d1 = d2 = 1 << 30;
+            i1 = i2 = 0;
+            for (i = 0; i < n; i++) {
+                d = (qx - px[i]) * (qx - px[i]) + (qy - py[i]) * (qy - py[i]);
+                if (d < d1) { d2 = d1; i2 = i1; d1 = d; i1 = i; }
+                else if (d < d2) { d2 = d; i2 = i; }
+            }
+            map->tiles[x][y] = (uint8_t)pt[i1];
+            if (pt[i1] == TILE_WATER || pt[i2] == TILE_WATER || (i1 + i2) % 3)
+                continue;
+            /* The distance to the border is gap / (2 * sqrt(len)), where len is the squared distance between
+             * the 2 points. Squaring both sides avoids the root: within w tiles when gap^2 < 4 * w^2 * len. */
+            gap = d2 - d1;
+            len = (px[i1] - px[i2]) * (px[i1] - px[i2]) + (py[i1] - py[i2]) * (py[i1] - py[i2]);
+            if (gap * gap < 9 * len)            /* within 1.5 tiles */
+                map->tiles[x][y] = TILE_MOUNTAIN;
+            else if (gap * gap < 36 * len)      /* within 3 tiles */
+                map->tiles[x][y] = TILE_HILL;
+        }
+    }
+    highland_despeckle(map);
 }
 
 /* Westeros: the Wall across the North with one pass, the swampy Neck, and Charlock beyond the Wall. */
@@ -2165,6 +2236,10 @@ static BOOL biome_terrain(dw_rom *rom)
         case BIOME_HIGHLANDS:
             printf("Drawing highlands\n");
             biome_highlands(map);
+            break;
+        case BIOME_PROVINCES:
+            printf("Drawing provinces\n");
+            biome_provinces(map);
             break;
         case BIOME_LAKE:
             printf("Drawing a lake\n");

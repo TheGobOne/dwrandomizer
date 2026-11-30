@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dragon Warrior Randomizer - TheGobOne Remix</title>
+<!-- An installed app opens start_url, not the address it was installed from, so it never reopens an old link. -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <style>
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -562,7 +565,7 @@ const TABS = [
   "items":[
    ["map","Random Map","The overworld map will be randomly generated. Off: the original land, with towns and caves shuffled. Zelda II Map needs this off.","t"],
    ["mapsize","Random Map Size","Size of a generated overworld. Needs Random Map.","s",["Normal","Small","Very Small","Random"]],
-   ["biome","Biome","The shape of a generated overworld. Needs Random Map.","s",["Continent (Original)","Caldera","Wasteland","Riverlands","Lake","Earth","Westeros","Highlands","Random"]],
+   ["biome","Biome","The shape of a generated overworld. Needs Random Map.","s",["Continent (Original)","Caldera","Wasteland","Riverlands","Lake","Earth","Westeros","Highlands","Provinces","Random"]],
    ["z2map","Zelda II Map","The overworld is the Zelda II map. The Dragon Warrior towns and caves stand where its towns, caves and palaces are. Cannot go with Random Map.","c"],
    ["z2shuffle","Zelda II Shuffle","Moves the places on the Zelda II map. Lite: towns swap with towns and caves with caves, and Tantegel moves among the palaces. Deep: any place can go in any spot. Every seed can still be finished, but a BETA seed may not repeat in a later version. A shuffle has no Golem, so Flute Is For: Golem does nothing, and no town is placed near Tantegel on purpose. Needs Zelda II Map.","s",["Off","Lite","Deep"]],
    ["locktantegel","Lock Tantegel","Tantegel stays at the north palace while the other places move. Needs Zelda II Shuffle (Lite or Deep).","c"],
@@ -1228,7 +1231,7 @@ REMIX_IDS.forEach(id=>{ if(!State.find(id)) console.warn('REMIX_IDS names an opt
 /* An option with no place in the flag bytes would be dropped from every code without a word. Encounters and Swap Quick Spell are written by hand in flags(). */
 State.all().forEach(it=>{ if(it[3]!=='pack'&&!FLAG_MAP[it[0]]&&!['sprite','encounters','quickswap'].includes(it[0])) console.warn('FLAG_MAP has no entry for '+it[0]); });
 /* Help for the chosen Biome only. Looked up by name, so a new biome needs one line here and in the list. */
-const BIOME_HELP={'Continent (Original)':'The usual random map.','Caldera':'Charlock in a mountain ring.','Wasteland':'Mostly desert and swamp.','Riverlands':'Land cut up by rivers and bridges.','Lake':'A lake ring, Charlock on an island, 2 to 4 long bridges.','Earth':'The world map. Bridges to Australia, Japan and the poles; rafts from piers to the Americas. Always normal size.','Westeros':'Charlock beyond a Wall with one pass. Always normal size.','Highlands':'Mountain ranges on high ground, with forest, desert and swamp set by wetness.','Random':'Any of the biomes above, picked when the ROM is made.'};
+const BIOME_HELP={'Continent (Original)':'The usual random map.','Caldera':'Charlock in a mountain ring.','Wasteland':'Mostly desert and swamp.','Riverlands':'Land cut up by rivers and bridges.','Lake':'A lake ring, Charlock on an island, 2 to 4 long bridges.','Earth':'The world map. Bridges to Australia, Japan and the poles; rafts from piers to the Americas. Always normal size.','Westeros':'Charlock beyond a Wall with one pass. Always normal size.','Highlands':'Mountain ranges on high ground, with forest, desert and swamp set by wetness.','Provinces':'Land split into regions of one terrain each, with mountain ridges between some of them.','Random':'Any of the biomes above, picked when the ROM is made.'};
 /* A blocker turned on clears what it blocks, and turning it off again brings those choices back. Loading a code
    ('*') clears them for good: the code is what the user asked for. */
 const HELD={};

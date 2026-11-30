@@ -5773,8 +5773,8 @@ static void spoiler_log(dw_rom *rom, const char *path, uint64_t crc)
 
 /* In BIOME_* order. The initializer must have BIOME_COUNT names. */
 const char *const dwr_biome_names[BIOME_COUNT] = {"Continent", "Caldera", "Wasteland", "Riverlands", "Lake",
-        "Earth", "Westeros", "Highlands"};
-_Static_assert(BIOME_HIGHLANDS == BIOME_COUNT - 1, "a new biome needs a name in dwr_biome_names");
+        "Earth", "Westeros", "Highlands", "Provinces"};
+_Static_assert(BIOME_PROVINCES == BIOME_COUNT - 1, "a new biome needs a name in dwr_biome_names");
 /* 27 flag bytes, plus one that a 44 character code spills 4 bits into; 44 characters and the end. */
 _Static_assert(sizeof(((dw_rom *)0)->flags) == 28, "flag byte count");
 _Static_assert(sizeof(((dw_rom *)0)->flags_encoded) == 45, "flag code size");
