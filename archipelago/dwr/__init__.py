@@ -12,7 +12,7 @@ items stay out of the Charlock chests.
 
 flags.py rejects the DWR flags the logic does not cover: Random Chest Locations
 (a chest can move into Charlock), Stair Shuffle, and the flags that change how
-you win. Random Map and Open Charlock are fine: the Charlock rule only asks for
+you win. Generated Map and Open Charlock are fine: the Charlock rule only asks for
 more than Open Charlock needs.
 Magic Keys can be bought, so key doors are not in logic.
 """
