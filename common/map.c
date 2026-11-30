@@ -2089,7 +2089,7 @@ static void biome_downhill_rivers(dw_map *map, int count, int spacing, int src)
     static uint8_t mine[120][120], qx[120 * 120], qy[120 * 120];
     static int d[120][120], rh[120][120];
     static const int dir[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-    int sx[32], sy[32], n = 0, tries, i, j, k, x, y, nx, ny, best, bx, by, steps, head = 0, tail = 0;
+    int sx[64], sy[64], n = 0, tries, i, j, k, x, y, nx, ny, best, bx, by, steps, head = 0, tail = 0;
     BOOL ok, joined, stuck;
 
     /* The rivers follow biome_h with a fine noise on top, so they meander. */
@@ -2121,8 +2121,8 @@ static void biome_downhill_rivers(dw_map *map, int count, int spacing, int src)
         }
     }
 
-    if (count > 32)
-        count = 32;
+    if (count > 64)
+        count = 64;
     for (tries = 0; n < count && tries < 4000; tries++) {
         x = (int)mt_rand(1, 118);
         y = (int)mt_rand(1, 118);
@@ -2223,7 +2223,7 @@ static void biome_riverlands(dw_map *map)
         for (x = 0; x < 120; x++)
             if (x < min || y < min || x >= max || y >= max || biome_h[x][y] < sea || !biome_h[x][y])
                 map->tiles[x][y] = TILE_WATER;
-    biome_downhill_rivers(map, map->size / 5, 10, highland_level(biome_h, min, max, 650));
+    biome_downhill_rivers(map, map->size * 2 / 5, 7, highland_level(biome_h, min, max, 650));
 }
 
 /* Wasteland: Highlands' heightmap and moisture noise, set dry. Low wet ground is swamp and the rest of the low land
