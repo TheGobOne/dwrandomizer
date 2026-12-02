@@ -36,3 +36,7 @@ CLAUDE.md
 
 # Built by the Pages deploy from archipelago/dwr
 site/dwr.apworld
+
+# Local test harness and Discord drafts, never pushed
+tests/mesen/
+docs/discord*.txt
