@@ -4172,20 +4172,25 @@ void npc_guillotine(dw_rom *rom)
     if (!NPC_GUILLOTINE(rom))
         return;
 
-    /* The routine has 27 bytes and stays in the fixed bank. It cannot go behind a far call: $C04A goes on to
+    /* The routine has 35 bytes and stays in the fixed bank. It cannot go behind a far call: $C04A goes on to
      * bank 0 code ($C0D4: JSR $B6C2) and bank 0 tables, which need bank 0 mapped.
-     * The NPCs whose dialogue byte (read from the ROM's NPC table, not RAM) is $6B to $6E are never removed:
+     * The NPCs whose dialogue byte (read from the ROM's NPC table, not RAM) is one of these are never removed:
+     * vendors and innkeepers ($00 to $15: weapons, items, keys, fairy water, inns), the radish vendor ($45),
      * the one who gives the Erdrick's Token coordinates ($6B), the Staff of Rain and Rainbow Drop guys ($6C, $6D)
-     * and the one who lifts the curse ($6E).
+     * and the one who lifts the curse ($6E). Vendor shuffling moves wares, not dialogue bytes, so shops stay.
      * LDA ($3C),Y only works because this routine replaces the one JSR at $D11F: there the talk code has $3C/$3D
      * pointing at the map's NPC table and Y at the NPC's dialogue byte (its offset plus 2). */
-    const uint16_t at = find_free_space(rom->content, FIXED_FREE_START, 27);
-    const uint8_t body[27] = {
+    const uint16_t at = find_free_space(rom->content, FIXED_FREE_START, 35);
+    const uint8_t body[35] = {
         0xc9, 30,               // CMP 30: A is the NPC's offset in the NPC table. Is the NPC mobile?
-        0xb0, 0x14,             // BCS to the original call if not
+        0xb0, 0x1c,             // BCS to the original call if not
         0xaa,                   // TAX
         0xb1, 0x3c,             // LDA ($3C),Y: the NPC's dialogue byte in the map's NPC table
-        0xe9, 0x6a,             // SBC #$6A: carry is clear (BCS not taken), so this is A - $6B
+        0xc9, 0x45,             // CMP #$45: the radish vendor?
+        0xf0, 0x14,             // BEQ to the TXA before the original call, so he stays
+        0xc9, 0x16,             // CMP #$16: a vendor or innkeeper ($00 to $15)?
+        0x90, 0x10,             // BCC to the TXA before the original call, so they stay
+        0xe9, 0x6b,             // SBC #$6B: carry is set (BCC not taken), so this is A - $6B
         0xc9, 0x04,             // CMP #4: is it one of the four NPCs the quest needs?
         0x90, 0x0a,             // BCC to the TXA before the original call, so he stays
         0xa9, 0x00,             // LDA 0

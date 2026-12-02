@@ -432,7 +432,7 @@ The Silver Harp and Gwaelin jingles are now sped up by the `Speed Hacks` flag.
 
 #### NPC Guillotine ####
 
-Talk to any mobile NPC to make them disappear! They will come back if you exit and reenter the area you found them in. The NPCs who give the Staff of Rain, the Rainbow Drop, the token coordinates and the uncurse stay put, so those items are always reachable. If `Disguised Dragonlord` is on and the Dragonlord happens to be a mobile NPC:
+Talk to any mobile NPC to make them disappear! They will come back if you exit and reenter the area you found them in. Vendors and innkeepers stay put, and so do the NPCs who give the Staff of Rain, the Rainbow Drop, the token coordinates and the uncurse, so those items and shops are always reachable. If `Disguised Dragonlord` is on and the Dragonlord happens to be a mobile NPC:
 * If you run from the fight during the Dragonlord's first form, he will disappear and you will have to leave and reenter the area he was in to initiate the fight again.
 * If you run from the fight during the Dragonlord's second form, he (and all other NPCs from that area) will respawn in their original location immediately.
 
