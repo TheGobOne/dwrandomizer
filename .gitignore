@@ -40,3 +40,4 @@ site/dwr.apworld
 # Local test harness and Discord drafts, never pushed
 tests/mesen/
 docs/discord*.txt
+tests/
