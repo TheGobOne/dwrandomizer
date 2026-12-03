@@ -2120,6 +2120,10 @@ const apCount=()=>{ const s=el('span',{class:'count apmark'}); const p=()=>{ con
   s.replaceChildren(bad?'✗':'✓',el('span',{class:'sr',text:bad?' a flag Archipelago refuses is on':' ok'})); }; State.on(p); p(); return s; };
 /* Patch notes. Put each new update first in CHANGELOG with a new id: the tab glows for anyone who has not opened that id yet. */
 const CHANGELOG=[
+  {id:'2026-12-02-1.5.2',title:'Version 1.5.2',notes:[
+    'NPC Guillotine no longer removes vendors, innkeepers or the radish vendor, so shops stay reachable.',
+    'Zelda II Map: the token search spot stays at its Zelda II place unless Shuffle Chests & Searches is on. Lite and Deep no longer move it.',
+    'Fixed: with a music pack, a stray sound played after every battle action.']},
   {id:'2026-11-30-1.5.1',title:'Version 1.5.1',notes:[
     'Random Map is now Generated Map, and Random Map Size is now Generated Size. The options work the same way; only the names changed.',
     'Changelog is a button in the title bar. It glows only when there is an entry you have not opened, and the window scrolls.',

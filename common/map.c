@@ -3447,7 +3447,7 @@ typedef struct {
 #define Z2_TANTEGEL_STAIRS_ADDR  0x0401
 #define Z2_GARINHAM_STAIRS_ADDR  0x0aa3
 
-/* Plain tiles where the token can be. The first is used with no Lite or Deep shuffle; those pick from the whole list. */
+/* Plain tiles where the token can be. The first is its Zelda II spot; Shuffle Chests & Searches picks from the whole list. */
 static const uint8_t z2_search_spots[25][2] = {
     {115,  24}, { 37,  12}, {  7,  34}, { 21,  46}, { 33,  57}, { 37,  38}, { 17,  37}, {  8,  41}, { 18,  96},
     {  9, 105}, { 38,  72}, { 50,  66}, { 48,  62}, { 50,  58}, { 66,  67}, { 69,  76}, { 96,  64}, {110,  52},
@@ -3637,16 +3637,16 @@ static void z2_plain(dw_rom *rom)
     z2_put(rom, &z2_towns[3], TILE_MOUNTAIN);
     z2_put(rom, &z2_towns[4], TILE_MOUNTAIN);
     z2_put(rom, &z2_caves[8], TILE_MOUNTAIN);
-    rom->search_table->x[0] = z2_search_spots[0][0];
-    rom->search_table->y[0] = z2_search_spots[0][1];
 }
 
-static void z2_shuffle_token(dw_rom *rom)
+/* The token stays at its Zelda II spot (the first) whatever the map shuffle. Only Shuffle Chests & Searches moves it. */
+static void z2_place_token(dw_rom *rom)
 {
     uint8_t spots[25][2];
 
     memcpy(spots, z2_search_spots, sizeof(spots));
-    mt_shuffle(spots, 25, 2);
+    if (SHUFFLE_CHESTS(rom))
+        mt_shuffle(spots, 25, 2);
     rom->search_table->x[0] = spots[0][0];
     rom->search_table->y[0] = spots[0][1];
 }
@@ -3661,7 +3661,6 @@ static void z2_lite(dw_rom *rom)
     memcpy(palaces, z2_palaces, sizeof(palaces));
     memcpy(towns, z2_towns, sizeof(towns));
     memcpy(caves, z2_caves, sizeof(caves));
-    z2_shuffle_token(rom);
 
     if (!LOCK_TANTEGEL(rom))
         mt_shuffle(palaces, 7, sizeof(z2_spot));
@@ -3732,7 +3731,6 @@ static void z2_deep(dw_rom *rom)
     /* The slots left over have no place. */
     for (i = 15; i < 26 - lock; i++)
         z2_put(rom, &everything[i], TILE_MOUNTAIN);
-    z2_shuffle_token(rom);
 }
 
 /* Can the hero get a key on Tantegel's side? Rimuldar sells them, or a key chest is within reach. */
@@ -3845,6 +3843,7 @@ static BOOL z2_try(dw_rom *rom)
     } else {
         z2_plain(rom);
     }
+    z2_place_token(rom);
 
     /* Return and Wings land beside Tantegel. */
     if (!z2_land_beside(map, map->warps_from[WARP_TANTEGEL].x, map->warps_from[WARP_TANTEGEL].y, &rx, &ry))
@@ -3879,7 +3878,7 @@ static BOOL z2_try(dw_rom *rom)
 void map_z2(dw_rom *rom)
 {
     dw_map *map = &rom->map;
-    const int tries = LITE_SHUFFLE(rom) || DEEP_SHUFFLE(rom) ? Z2_TRIES : 1;
+    const int tries = LITE_SHUFFLE(rom) || DEEP_SHUFFLE(rom) || SHUFFLE_CHESTS(rom) ? Z2_TRIES : 1;
     BOOL encoded;
     int i;
 

@@ -1,3 +1,9 @@
+# 1.5.2 - Music pack and NPC fixes #
+
+* NPC Guillotine no longer removes vendors, innkeepers or the radish vendor, so shops stay reachable.
+* Zelda II Map: the token search spot stays at its Zelda II place unless Shuffle Chests & Searches is on. Lite and Deep no longer move it.
+* Fixed: with a music pack, a stray sound played after every battle action.
+
 # 1.5.1 - Generated Map names #
 
 * Random Map is now Generated Map, and Random Map Size is now Generated Size. The options and what they do are the same; only the names changed.
