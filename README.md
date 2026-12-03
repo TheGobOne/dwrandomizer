@@ -2,11 +2,13 @@
 
 <img src="site/sprites/Loto.png" width="64" alt="Loto sprite"> <img src="site/sprites/Slime.png" width="64" alt="Slime sprite"> <img src="site/sprites/Metal%20Slime.png" width="64" alt="Metal Slime sprite"> <img src="site/sprites/Gwaelin.png" width="64" alt="Gwaelin sprite"> <img src="site/sprites/Dragonlord.png" width="64" alt="Dragonlord sprite">
 
-Version 1.5.1. A randomizer for the NES game *Dragon Warrior*. This remix adds its own options and a web page that builds the ROM.
+Version 1.5.2. A randomizer for the NES game *Dragon Warrior*. This remix adds its own options and a web page that builds the ROM.
 
 This is a hobby remix of [juef17's fork](https://github.com/juef17/dwrandomizer), which builds on [mcgrew's Dragon Warrior Randomizer](https://dwrandomizer.com/). For balanced tournament play, use mcgrew's official version.
 
 ## What the remix adds
+
+New in 1.5.2: a Shuffle option (BETA) for the Vanilla map with Lite and Deep modes and Lock Tantegel, NPC Guillotine keeps shops, a Zelda II Open Charlock fix and a music pack sound fix. Full notes in [docs/release-1.5.2.md](docs/release-1.5.2.md).
 
 New in 1.5.1: Random Map renamed to Generated Map, site changelog and layout fixes, font style and size options, and an Arle Solis walk animation. Full notes in [docs/release-1.5.1.md](docs/release-1.5.1.md).
 
