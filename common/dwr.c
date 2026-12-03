@@ -831,7 +831,8 @@ static void randomize_zone_layout(dw_rom *rom)
     int i;
     dw_warp *tantegel = &rom->map.warps_from[WARP_TANTEGEL];
 
-    if (Z2_MAP(rom) && !LITE_SHUFFLE(rom) && !DEEP_SHUFFLE(rom))
+    /* the unshuffled Zelda II and vanilla maps keep the vanilla zone layout */
+    if ((Z2_MAP(rom) || !RANDOM_MAP(rom)) && !LITE_SHUFFLE(rom) && !DEEP_SHUFFLE(rom))
         return;
 
     printf("Randomizing enemy zone layout...\n");
@@ -2195,7 +2196,12 @@ static void spike_rewrite(dw_rom *rom)
     const size_t spike_enemy_count = sizeof(spike_enemies)/sizeof(dw_enemies);
     uint8_t spikes[] = {
         AXE_KNIGHT, GREEN_DRAGON, GOLEM, SLIME, SLIME, SLIME, SLIME, SLIME };
+    /* the unshuffled vanilla map puts the Golem on the road to Cantlin, in spike entry 3 */
+    BOOL vanilla = !RANDOM_MAP(rom) && !Z2_MAP(rom) && !LITE_SHUFFLE(rom) && !DEEP_SHUFFLE(rom);
+    uint8_t golem_map = vanilla ? OVERWORLD : NO_MAP, golem_x = vanilla ? 73 : 0, golem_y = vanilla ? 100 : 0;
 
+    if (vanilla)
+        spikes[3] = GOLEM;
     if (RANDOMIZE_ZONES(rom)) {
         for (i=0; i < 3; i++) {
             spikes[i] = spike_enemies[mt_rand(0, spike_enemy_count-1)];
@@ -2220,11 +2226,11 @@ static void spike_rewrite(dw_rom *rom)
     /* spike encounter table */
     vpatch(rom, 0x0cd7a, 40,
         /* MAP */
-        HAUKSNESS, SWAMP_CAVE, CHARLOCK_THRONE_ROOM, NO_MAP, NO_MAP, NO_MAP, NO_MAP, NO_MAP,
+        HAUKSNESS, SWAMP_CAVE, CHARLOCK_THRONE_ROOM, golem_map, NO_MAP, NO_MAP, NO_MAP, NO_MAP,
         /* X */
-               18,          4,                   25,      0,      0,      0,      0,      0,
+               18,          4,                   25,   golem_x,      0,      0,      0,      0,
         /* Y */
-               12,         14,                   22,      0,      0,      0,      0,      0,
+               12,         14,                   22,   golem_y,      0,      0,      0,      0,
         /* FLAGS */
              0x00,       0x00,                 0x00,   0x80,   0x40,   0x20,   0x10,   0x08,
         /* MONSTER */
@@ -2339,7 +2345,7 @@ static BOOL should_be_guarded(dw_chest_content item)
  */
 static void treasure_guards(dw_rom *rom)
 {
-    size_t i, spike_entry = Z2_MAP(rom) && !LITE_SHUFFLE(rom) && !DEEP_SHUFFLE(rom) ? 4 : 3;   /* the plain Z2 map keeps entry 3 for the Golem */
+    size_t i, spike_entry = (Z2_MAP(rom) || !RANDOM_MAP(rom)) && !LITE_SHUFFLE(rom) && !DEEP_SHUFFLE(rom) ? 4 : 3;   /* the unshuffled Zelda II and vanilla maps keep entry 3 for the Golem */
     dwr_spike_table *spike = rom->spike_table;
     dw_chest *chest = rom->chests;
     dwr_search_table *search = rom->search_table;
