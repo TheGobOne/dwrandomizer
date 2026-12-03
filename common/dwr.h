@@ -195,9 +195,9 @@ extern const char *const dwr_biome_names[BIOME_COUNT];
  * of them. update_flags clears all of these when Random Map is on, and the shuffle and lock without the map. */
 #define Z2_MAP(x)                 ((x->flags[26] & 0x10) >> 4) // 1
 #define Z2_SHUFFLE(x)             ((x->flags[26] & 0x0c) >> 2) // 2
-#define LITE_SHUFFLE(x)           (Z2_MAP(x) && Z2_SHUFFLE(x) == 1)
-#define DEEP_SHUFFLE(x)           (Z2_MAP(x) && Z2_SHUFFLE(x) == 2)
-#define LOCK_TANTEGEL(x)          (Z2_MAP(x) && ((x->flags[26] & 0x02) >> 1))
+#define LITE_SHUFFLE(x)           (Z2_SHUFFLE(x) == 1)   // on the Zelda II map or the vanilla map
+#define DEEP_SHUFFLE(x)           (Z2_SHUFFLE(x) == 2)
+#define LOCK_TANTEGEL(x)          ((x->flags[26] & 0x02) >> 1)
 
 
 #ifdef __cplusplus

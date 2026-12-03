@@ -145,7 +145,7 @@ BOOL dwr_normalize_flags(uint8_t raw[28])
         raw[26] &= (uint8_t)~0x0c;
         odd = TRUE;
     }
-    if (!(raw[26] & 0x10) && (raw[26] & 0x0e)) {   /* shuffle and Lock Tantegel need the Z2 map */
+    if ((raw[0] & 0x03) && (raw[26] & 0x0e)) {   /* shuffle and Lock Tantegel need the Zelda II or vanilla map, not Random Map */
         raw[26] &= (uint8_t)~0x0e;
         odd = TRUE;
     }

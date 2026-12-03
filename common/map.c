@@ -743,6 +743,27 @@ static void place_charlock(dw_map *map, int largest, int next)
  * @param next The next largest land mass
  * @return A uint8_t indicating which land mass the castle was placed on.
  */
+/**
+ * Lock Tantegel on the vanilla map: the castle stays at its vanilla spot (43,43).
+ *
+ * @return The land mass it stands on
+ */
+static uint8_t place_tantegel_locked(dw_map *map)
+{
+    dw_warp *warp = &map->warps_from[WARP_TANTEGEL];
+
+    map->meta[TANTEGEL].border = border_for(map->tiles[43][43]);
+    warp->map = 1;
+    warp->x = 43;
+    warp->y = 43;
+    map->love_calc->x = 43;
+    map->love_calc->y = 43;
+    map->return_point->x = 43;
+    map->return_point->y = 44;
+    map->tiles[43][43] = TILE_CASTLE;
+    return map->walkable[43][43];
+}
+
 static uint8_t place_tantegel(dw_map *map, int largest, int next)
 {
     int x, y;
@@ -1013,6 +1034,61 @@ static BOOL need_rimuldar(dw_map *map)
     return TRUE;
 }
 
+/* Vanilla map, Lite shuffle: the rows of vanilla_spots that are towns and caves, and the warp that stands on
+ * each row in the vanilla game (row 0 is Tantegel). */
+static const int lite_town_rows[6] = { 1, 2, 3, 6, 7, 8 };
+static const dw_warp_index lite_town_warps[6] = {
+        WARP_BRECCONARY, WARP_GARINHAM, WARP_KOL, WARP_HAUKSNESS, WARP_CANTLIN, WARP_RIMULDAR };
+static const int lite_town_meta[6] = { BRECCONARY, GARINHAM, KOL, HAUKSNESS, CANTLIN, RIMULDAR };
+static const int lite_cave_rows[6] = { 4, 5, 9, 10, 11, 12 };
+static const dw_warp_index lite_cave_warps[6] = {
+        WARP_STAFF_SHRINE, WARP_ERDRICKS_CAVE, WARP_JERK_CAVE, WARP_SWAMP_NORTH, WARP_MOUNTAIN_CAVE, WARP_SWAMP_SOUTH };
+
+/**
+ * Lite shuffle on the vanilla map: the 6 towns trade places with each other, the 6 caves on the overworld trade
+ * places with each other, and Tantegel stays. The rooms inside Tantegel and Garinham stay too.
+ *
+ * @param map The map struct
+ * @return TRUE when every place can still be reached, FALSE to try another shuffle
+ */
+static BOOL place_landmarks_lite(dw_map *map)
+{
+    int town_spot[6], cave_spot[6], i, largest = 0, next = 0, lm_sizes[256];
+    uint8_t tantegel_lm;
+
+    memcpy(town_spot, lite_town_rows, sizeof(town_spot));
+    memcpy(cave_spot, lite_cave_rows, sizeof(cave_spot));
+    mt_shuffle(town_spot, 6, sizeof(int));
+    mt_shuffle(cave_spot, 6, sizeof(int));
+
+    for (i = 0; i < 6; i++) {
+        const uint8_t x = vanilla_spots[town_spot[i]][0], y = vanilla_spots[town_spot[i]][1];
+        dw_warp *warp = &map->warps_from[lite_town_warps[i]];
+
+        map->meta[lite_town_meta[i]].border = border_for(map->tiles[x][y]);
+        warp->map = 1;
+        warp->x = x;
+        warp->y = y;
+        map->tiles[x][y] = TILE_TOWN;
+    }
+    for (i = 0; i < 6; i++) {
+        const uint8_t x = vanilla_spots[cave_spot[i]][0], y = vanilla_spots[cave_spot[i]][1];
+        dw_warp *warp = &map->warps_from[lite_cave_warps[i]];
+
+        warp->map = 1;
+        warp->x = x;
+        warp->y = y;
+        map->tiles[x][y] = TILE_CAVE;
+    }
+    find_walkable_area(map, lm_sizes, &largest, &next);
+    tantegel_lm = place_tantegel_locked(map);
+    /* Rimuldar sells the keys when no other key is on Tantegel's side. */
+    if (need_rimuldar(map) &&
+            map->walkable[map->warps_from[WARP_RIMULDAR].x][map->warps_from[WARP_RIMULDAR].y] != tantegel_lm)
+        return FALSE;
+    return TRUE;
+}
+
 /**
  * Places landmarks on the map (towns, castles, caves)
  *
@@ -1061,6 +1137,14 @@ static BOOL place_landmarks(dw_map *map)
 
     mt_shuffle(caves, 8, sizeof(dw_warp_index));
 
+    /* Lock Tantegel (vanilla map): the castle goes first, so nothing else takes its spot. */
+    if (LOCK_TANTEGEL(map)) {
+        tantegel_lm = place_tantegel_locked(map);
+        /* A swamp entrance inside Tantegel is on Tantegel's land mass, so the other one goes on the other mass. */
+        if (swamp_cave_in(map, WARP_TANTEGEL))
+            swamp_placed = (tantegel_lm == next);
+    }
+
     /* place the first two caves in tantegel & garinham */
     warp = &map->warps_from[caves[0]];
     warp->map = TANTEGEL;
@@ -1098,6 +1182,8 @@ static BOOL place_landmarks(dw_map *map)
     }
     rimuldar_lm1 = brecc_lm1 = largest;
     rimuldar_lm2 = brecc_lm2 = next;
+    if (LOCK_TANTEGEL(map) && swamp_cave_in(map, WARP_TANTEGEL))
+        brecc_lm1 = brecc_lm2 = (int)tantegel_lm;   /* brecconary on tantegel's land mass (for uncursing) */
 
     /* check for swamp cave to be in garinham */
     if (swamp_cave_in(map, WARP_GARINHAM)) {
@@ -1114,7 +1200,9 @@ static BOOL place_landmarks(dw_map *map)
                 place(map, WARP_GARINHAM, TILE_TOWN, largest, next);
     }
     /* check for swamp cave to be in tantegel */
-    if (swamp_cave_in(map, WARP_TANTEGEL)) {
+    if (LOCK_TANTEGEL(map)) {
+        /* already placed above */
+    } else if (swamp_cave_in(map, WARP_TANTEGEL)) {
         if (swamp_placed) {
             tantegel_lm = place_tantegel(map, largest, 0);
         } else {
@@ -3132,7 +3220,8 @@ retry_map:
     if (!RANDOM_MAP(rom)) {
 
         map_decode(&rom->map);
-        for (i=0; i < VAN_SPOT_COUNT; ++i) {
+        /* No shuffle keeps every town and cave where the vanilla game has it. */
+        for (i = 0; (LITE_SHUFFLE(rom) || DEEP_SHUFFLE(rom)) && i < VAN_SPOT_COUNT; ++i) {
             /* clear out the towns & caves so they can be placed again */
             x = vanilla_spots[i][0];
             y = vanilla_spots[i][1];
@@ -3141,6 +3230,9 @@ retry_map:
                 rom->map.tiles[x][y] = rom->map.tiles[x+1][y];
             }
         }
+        /* No Shuffle and Lite never call place_charlock, so build Open Charlock's bridge at the rainbow spot here */
+        if (OPEN_CHARLOCK(rom))
+            rom->map.tiles[64][49] = TILE_BRIDGE;
 
     } else {
 
@@ -3200,9 +3292,11 @@ retry_map:
         }
     }
 
-    find_walkable_area(&rom->map, lm_sizes, &largest, &next);
-    if (!place_landmarks(&rom->map)) {
-        goto retry_map;
+    if (RANDOM_MAP(rom) || LITE_SHUFFLE(rom) || DEEP_SHUFFLE(rom)) {
+        find_walkable_area(&rom->map, lm_sizes, &largest, &next);
+        if (!(LITE_SHUFFLE(rom) && !RANDOM_MAP(rom) ? place_landmarks_lite(&rom->map) : place_landmarks(&rom->map))) {
+            goto retry_map;
+        }
     }
     if (RAFT_BIOME(rom)) {
         find_walkable_area(&rom->map, lm_sizes, &largest, &next);
@@ -3212,13 +3306,13 @@ retry_map:
         }
     }
 
-    /* place the token */
+    /* place the token: a vanilla map keeps it at its vanilla spot unless Shuffle Chests & Searches is on */
     find_walkable_area(&rom->map, lm_sizes, &largest, &next);
     land_missing = FALSE;
-    if (!map_find_land(&rom->map, largest, next, &rom->search_table->x[0],
-            &rom->search_table->y[0], TRUE))
+    if ((RANDOM_MAP(rom) || SHUFFLE_CHESTS(rom)) && !map_find_land(&rom->map, largest, next,
+            &rom->search_table->x[0], &rom->search_table->y[0], TRUE))
         goto retry_map;
-    {
+    if (RANDOM_MAP(rom) || SHUFFLE_CHESTS(rom)) {
         /* The token can't be under a pier or any other entrance, where the hero never stands. */
         for (i = 0; rom->map.tiles[rom->search_table->x[0]][rom->search_table->y[0]] == TILE_CAVE ||
                 rom->map.tiles[rom->search_table->x[0]][rom->search_table->y[0]] == TILE_BRIDGE ||
@@ -3233,7 +3327,7 @@ retry_map:
     if (SAFE_START(rom))
         safe_start(&rom->map);
 
-    if (RANDOM_MAP(rom) && !places_reachable(rom)) {
+    if ((RANDOM_MAP(rom) || LITE_SHUFFLE(rom) || DEEP_SHUFFLE(rom)) && !places_reachable(rom)) {
         printf("A place cannot be reached, retrying...\n");
         goto retry_map;
     }

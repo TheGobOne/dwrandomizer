@@ -67,7 +67,8 @@ static void print_usage(const char *command, char *default_flags)
     printf("  --biome continent|caldera|wasteland|riverlands|lake|earth|westeros|highlands|provinces|isles|serpent|labyrinth|fjords|\"continents (remix)\"|random\n");
     printf("  --free-charlock on|off\n");
     printf("  --z2-map off|on|lite|deep   (Zelda 2 map; blocked with Generated Map)\n");
-    printf("  --lock-tantegel on|off   (needs --z2-map lite or deep)\n");
+    printf("  --shuffle off|lite|deep   (shuffle the places on the vanilla map or the Zelda 2 map; blocked with Generated Map)\n");
+    printf("  --lock-tantegel on|off   (needs a shuffle: --shuffle lite|deep, or --z2-map lite|deep)\n");
     printf("  --auto-return on|off\n");
     printf("  --responsive-controls on|off\n");
     printf("  --auto-stairs on|off\n");
@@ -169,7 +170,7 @@ int main(int argc, char **argv)
     char *input_file, *output_dir;
     static const char *const bank_levels[4] = {"normal", "easy", "strict", "verystrict"};
     /* -1 and 0 for the cap: not given, so the flags decide. */
-    int responsive = -1, bank_cap = 0, bank_level = -1, encounters = -1, quick_spell = -1, quick_swap = -1, no_blink = -1, fast_hills = -1, key_herb = -1, free_charlock = -1, auto_return = -1, auto_stairs = -1, biome = -1, z2_map = -1, lock_tantegel = -1;
+    int responsive = -1, bank_cap = 0, bank_level = -1, encounters = -1, quick_spell = -1, quick_swap = -1, no_blink = -1, fast_hills = -1, key_herb = -1, free_charlock = -1, auto_return = -1, auto_stairs = -1, biome = -1, z2_map = -1, lock_tantegel = -1, shuffle = -1;
     int run_bank = -1, safe_start = -1, fast_flute = -1, discard_flute = -1, no_shake = -1;
     int no_spell_flash = -1, no_red_flash = -1, no_music = -1, dont_mute_jingles = -1, skip_credits = -1, menu_wrap = -1, race_card = 0;
     static const char *const encounter_rates[4] = {"default", "low", "medium", "high"};
@@ -241,6 +242,17 @@ int main(int argc, char **argv)
                 z2_map = 3;
             else {
                 fprintf(stderr, "--z2-map must be off, on, lite or deep\n");
+                return 1;
+            }
+        } else if (!strcmp(argv[1], "--shuffle")) {
+            if (!strcmp(argv[2], "off"))
+                shuffle = 0;
+            else if (!strcmp(argv[2], "lite"))
+                shuffle = 1;
+            else if (!strcmp(argv[2], "deep"))
+                shuffle = 2;
+            else {
+                fprintf(stderr, "--shuffle must be off, lite or deep\n");
                 return 1;
             }
         } else if (!strcmp(argv[1], "--lock-tantegel")) {
@@ -369,7 +381,7 @@ int main(int argc, char **argv)
     const BOOL forced = memcmp(raw_before, raw, sizeof(raw)) != 0;
     /* A cap or level with Run Bank off is cleared below even when no option is given, so a code gives the
      * same flags and file name with or without other options. */
-    if (odd_flags || forced || bank_cap || bank_level >= 0 || encounters >= 0 || quick_spell >= 0 || quick_swap >= 0 || no_blink >= 0 || fast_hills >= 0 || key_herb >= 0 || free_charlock >= 0 || auto_return >= 0 || responsive >= 0 || auto_stairs >= 0 || biome >= 0 || z2_map >= 0 || lock_tantegel >= 0 ||
+    if (odd_flags || forced || bank_cap || bank_level >= 0 || encounters >= 0 || quick_spell >= 0 || quick_swap >= 0 || no_blink >= 0 || fast_hills >= 0 || key_herb >= 0 || free_charlock >= 0 || auto_return >= 0 || responsive >= 0 || auto_stairs >= 0 || biome >= 0 || z2_map >= 0 || lock_tantegel >= 0 || shuffle >= 0 ||
             run_bank >= 0 || safe_start >= 0 || fast_flute >= 0 || discard_flute >= 0 || no_shake >= 0 ||
             no_spell_flash >= 0 || no_red_flash >= 0 || no_music >= 0 || dont_mute_jingles >= 0 || skip_credits >= 0 || menu_wrap >= 0 ||
             (!(raw[11] & 0x0c) && (raw[12] || (raw[14] & 0x01)))) {
@@ -435,17 +447,20 @@ int main(int argc, char **argv)
         /* Z2 Map: 0x10 on, 0x0c shuffle (1 Lite, 2 Deep), 0x02 Lock Tantegel. The rules between them (the shuffle and
          * the lock need the map, the lock needs a shuffle, the map cannot go with Random Map) are in dwr_normalize_flags. */
         if (z2_map >= 0) {
-            raw[26] &= (uint8_t)(z2_map ? ~0x1c : ~0x1e);
+            /* off clears only the map bit, so a Vanilla shuffle and lock survive */
+            raw[26] &= (uint8_t)(z2_map ? ~0x1c : ~0x10);
             if (z2_map)
                 raw[26] |= (uint8_t)(0x10 | ((z2_map - 1) << 2));
         }
+        if (shuffle >= 0)
+            raw[26] = (uint8_t)((raw[26] & 0xf3) | (shuffle << 2));
         if (lock_tantegel >= 0)
             raw[26] = (uint8_t)((raw[26] & 0xfd) | (lock_tantegel ? 0x02 : 0));
         {
             const uint8_t z2_before = raw[26];
             dwr_normalize_flags(raw);
             if (raw[26] != z2_before)
-                fprintf(stderr, "The Zelda II options conflict, so some are ignored: the shuffle and --lock-tantegel need --z2-map, --lock-tantegel needs --z2-map lite or deep, and --z2-map cannot go with Generated Map.\n");
+                fprintf(stderr, "The Zelda II options conflict, so some are ignored: a shuffle and --lock-tantegel cannot go with Generated Map, --lock-tantegel needs a shuffle, and --z2-map cannot go with Generated Map.\n");
         }
         if (biome >= 0) {
             raw[2] &= (uint8_t)~0x33;

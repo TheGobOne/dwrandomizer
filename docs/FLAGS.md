@@ -113,6 +113,8 @@ Zelda II Shuffle moves the places. Lite swaps towns with towns, caves with caves
 
 Lock Tantegel keeps Tantegel at the north palace while the rest shuffle. It works with Lite or Deep shuffle. Command line: `--lock-tantegel on`.
 
+Shuffle also works on the Vanilla map (Map Style: Vanilla). With no shuffle every town and cave stays where the vanilla game has it, and the token search spot stays too. Lite swaps the 6 towns with each other and the 6 caves on the overworld with each other, and Tantegel stays. Deep puts any place in any of the 13 vanilla spots, including Tantegel. Lock Tantegel keeps Tantegel at its vanilla spot. The rooms inside Tantegel and Garinham stay in Lite, and Deep can move them. The token search spot moves only with `Shuffle Chests & Searches`. Shuffle cannot go with Generated Map or Random. Command line: `--shuffle off|lite|deep`.
+
 
 #### Auto Stairs ####
 

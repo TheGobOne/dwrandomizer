@@ -608,8 +608,8 @@ const TABS = [
    ["mapsize","Generated Size","Size of a generated overworld. Needs Map Style: Generated.","s",["Normal","Small","Very Small","Random"]],
    ["biome","Biome","The shape of a generated overworld. Needs Map Style: Generated.","s",["Continents (Remix)","Caldera","Wasteland","Riverlands","Lake","Earth","Westeros","Highlands","Provinces","Isles","Serpent","Labyrinth","Fjords","Random"]],
    ["z2map","Zelda II Map","The overworld is the Zelda II map. The Dragon Warrior towns and caves stand where its towns, caves and palaces are. Cannot go with Generated Map.","c"],
-   ["z2shuffle","Shuffle","Moves the places on the Zelda II map. Shuffle for Vanilla Map and Random are coming. Lite: towns swap with towns and caves with caves, and Tantegel moves among the palaces. Deep: any place can go in any spot. Every seed can still be finished, but a BETA seed may not repeat in a later version. A shuffle has no Golem, so Flute Is For: Golem does nothing, and no town is placed near Tantegel on purpose. Needs Zelda II Map.","s",["No Shuffle","Lite Shuffle","Deep Shuffle","Random"]],
-   ["locktantegel","Lock Tantegel","Tantegel stays at the north palace while the other places move. Needs Shuffle (Lite or Deep).","c"],
+   ["z2shuffle","Shuffle","Moves the places on the Vanilla or Zelda II map. No Shuffle keeps every town and cave where the map has it. Lite: towns swap with towns and caves with caves (on the Zelda II map Tantegel also moves among the palaces; on Vanilla it stays). Deep: any place can go in any spot. Every seed can still be finished, but a BETA seed may not repeat in a later version. On the Zelda II map a shuffle has no Golem, so Flute Is For: Golem does nothing, and no town is placed near Tantegel on purpose. Not for Generated Map or Random.","s",["No Shuffle","Lite Shuffle","Deep Shuffle"]],
+   ["locktantegel","Lock Tantegel","Tantegel stays where it is (the north palace on the Zelda II map, its own spot on Vanilla) while the other places move. Needs Shuffle (Lite or Deep).","c"],
    ["safestart","Safe Start","A swamp within 3 tiles of Tantegel becomes grass, so your first steps are safe. On the original land that almost never happens, so this matters most with Map Style: Generated.","c"],
    ["swamp","Big Swamp","Much more poisonous swamp. On Highlands, Provinces, Isles, Serpent, Labyrinth, Fjords and Continents (Remix), the wettest third of the grass, desert and forest turns to swamp. Other maps get about 60% swamp. Off while Map Style is Zelda II (BETA).","t"],
    ["masked","Masked Overworld Locations","Is it a cave, or is it a town? Enter to find out!","t"],
@@ -1226,7 +1226,7 @@ function packControls(){
   State.on(i=>{ if(i==='pack'||i==='nomusic'||i==='*') paint(); }); paint(); return wrap;
 }
 /* Dropdown choices the ROM cannot make yet: shown, but not selectable. */
-const SOON={z2shuffle:[3]};
+const SOON={};
 /* Choices new on this branch get a (new) tag in their dropdown. The value stays the index, so lookups by name are unchanged. */
 const NEW_OPT={biome:[0,7,8,9,10,11,12]};
 function selectCtl(it){
@@ -1245,7 +1245,7 @@ function selectCtl(it){
    Run Mechanics replaces the run rate code that Easy Charlock changes (Random counts as on). */
 const DEPENDS={
   mapsize:{needs:'map',blockedBy:['z2map']}, biome:{needs:'map',blockedBy:['z2map']},
-  z2map:{blockedBy:['map']}, z2shuffle:{needs:'z2map',blockedBy:['map']}, locktantegel:{needs:'z2shuffle',blockedBy:['map']},
+  z2map:{blockedBy:['map']}, z2shuffle:{blockedBy:['map']}, locktantegel:{needs:'z2shuffle',blockedBy:['map']},
   swamp:{blockedBy:['z2map']},
   onlyhealmore:{needs:'spells'}, healbefore:{needs:'spells'}, nohurtmore:{needs:'spells'},
   l1radiant:{needs:'spells'}, l1repel:{needs:'spells'},
@@ -1324,8 +1324,8 @@ function control(it, opts){
       h.textContent=slow&&(n==='Caldera'||n==='Wasteland')?'Tip: '+n+' is mostly desert, where fights come fastest. Encounter Rate Low or Medium gives longer walks.':slow&&n==='Random'?'Tip: if Random picks Caldera or Wasteland, most of the land is desert, where fights come fastest. Encounter Rate Low or Medium gives longer walks.':'';
       h.hidden=!h.textContent; };
     State.on(i=>{ if(i==='biome'||i==='encounters'||i==='*') upd(); }); upd(); root.append(h); }
-  /* The Zelda II options only show once Map Style is Zelda II. */
-  if(Z2_ONLY.includes(id)){ const vis=()=>{ root.classList.toggle('z2hide',!(State.v.z2map|0)); }; State.on(i=>{ if(i==='z2map'||i==='maptype'||i==='*') vis(); }); vis(); }
+  /* The shuffle options show for the Vanilla and Zelda II maps, not for Generated or Random. */
+  if(Z2_ONLY.includes(id)){ const vis=()=>{ root.classList.toggle('z2hide',(State.v.map|0)!==0); }; State.on(i=>{ if(i==='map'||i==='z2map'||i==='maptype'||i==='*') vis(); }); vis(); }
   if(REMIX_IDS.includes(id)) root.setAttribute('data-remix','');
   if(BETA_IDS.includes(id)){ const nm=root.querySelector('.name'); if(nm) nm.append(el('span',{class:'btag',text:'BETA',title:'BETA: still being tested, and the maps it makes may change before the next release.'})); }
   if(PERSONAL.includes(id)){ root.setAttribute('data-personal',''); const nm=root.querySelector('.name'); if(nm) nm.append(el('span',{class:'ptag',text:'PERSONAL'})); }
