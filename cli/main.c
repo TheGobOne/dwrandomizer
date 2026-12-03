@@ -68,7 +68,7 @@ static void print_usage(const char *command, char *default_flags)
     printf("  --free-charlock on|off\n");
     printf("  --z2-map off|on|lite|deep   (Zelda 2 map; blocked with Generated Map)\n");
     printf("  --shuffle off|lite|deep   (shuffle the places on the vanilla map or the Zelda 2 map; blocked with Generated Map)\n");
-    printf("  --lock-tantegel on|off   (needs a shuffle: --shuffle lite|deep, or --z2-map lite|deep)\n");
+    printf("  --lock-tantegel on|off   (needs --shuffle deep, or Lite on the Zelda 2 map)\n");
     printf("  --auto-return on|off\n");
     printf("  --responsive-controls on|off\n");
     printf("  --auto-stairs on|off\n");
@@ -444,8 +444,8 @@ int main(int argc, char **argv)
             raw[26] = (uint8_t)((raw[26] & 0xbf) | (no_blink ? 0x40 : 0));
         if (fast_hills >= 0)
             raw[26] = (uint8_t)((raw[26] & 0xdf) | (fast_hills ? 0x20 : 0));
-        /* Z2 Map: 0x10 on, 0x0c shuffle (1 Lite, 2 Deep), 0x02 Lock Tantegel. The rules between them (the shuffle and
-         * the lock need the map, the lock needs a shuffle, the map cannot go with Random Map) are in dwr_normalize_flags. */
+        /* Z2 Map: 0x10 on, 0x0c shuffle (1 Lite, 2 Deep), 0x02 Lock Tantegel. The rules between them (no shuffle or lock
+         * with Random Map, the lock needs Deep or Lite on the Zelda II map) are in dwr_normalize_flags. */
         if (z2_map >= 0) {
             /* off clears only the map bit, so a Vanilla shuffle and lock survive */
             raw[26] &= (uint8_t)(z2_map ? ~0x1c : ~0x10);
@@ -460,7 +460,7 @@ int main(int argc, char **argv)
             const uint8_t z2_before = raw[26];
             dwr_normalize_flags(raw);
             if (raw[26] != z2_before)
-                fprintf(stderr, "The Zelda II options conflict, so some are ignored: a shuffle and --lock-tantegel cannot go with Generated Map, --lock-tantegel needs a shuffle, and --z2-map cannot go with Generated Map.\n");
+                fprintf(stderr, "Some map options conflict and are ignored: --z2-map, --shuffle and --lock-tantegel cannot go with Generated Map, and --lock-tantegel needs Deep, or Lite on the Zelda II map.\n");
         }
         if (biome >= 0) {
             raw[2] &= (uint8_t)~0x33;

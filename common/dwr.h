@@ -192,7 +192,8 @@ extern const char *const dwr_biome_names[BIOME_COUNT];
 
 /* Zelda II map, byte 26: 0x10 map on, 0x0c shuffle (0 off, 1 Lite, 2 Deep), 0x02 Lock Tantegel.
  * Lite moves towns among town slots, caves among cave slots and palaces among palace slots; Deep mixes all
- * of them. update_flags clears all of these when Random Map is on, and the shuffle and lock without the map. */
+ * of them. The shuffle and lock also work on the vanilla map. dwr_normalize_flags clears them with Random Map, and
+ * the lock without Deep or Lite on the Zelda II map. */
 #define Z2_MAP(x)                 ((x->flags[26] & 0x10) >> 4) // 1
 #define Z2_SHUFFLE(x)             ((x->flags[26] & 0x0c) >> 2) // 2
 #define LITE_SHUFFLE(x)           (Z2_SHUFFLE(x) == 1)   // on the Zelda II map or the vanilla map

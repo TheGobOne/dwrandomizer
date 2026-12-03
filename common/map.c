@@ -758,8 +758,8 @@ static uint8_t place_tantegel_locked(dw_map *map)
     warp->y = 43;
     map->love_calc->x = 43;
     map->love_calc->y = 43;
-    map->return_point->x = 43;
-    map->return_point->y = 44;
+    map->return_point->x = 42;   /* the vanilla Return spot */
+    map->return_point->y = 43;
     map->tiles[43][43] = TILE_CASTLE;
     return map->walkable[43][43];
 }
@@ -1053,8 +1053,7 @@ static const dw_warp_index lite_cave_warps[6] = {
  */
 static BOOL place_landmarks_lite(dw_map *map)
 {
-    int town_spot[6], cave_spot[6], i, largest = 0, next = 0, lm_sizes[256];
-    uint8_t tantegel_lm;
+    int town_spot[6], cave_spot[6], i;
 
     memcpy(town_spot, lite_town_rows, sizeof(town_spot));
     memcpy(cave_spot, lite_cave_rows, sizeof(cave_spot));
@@ -1080,12 +1079,8 @@ static BOOL place_landmarks_lite(dw_map *map)
         warp->y = y;
         map->tiles[x][y] = TILE_CAVE;
     }
-    find_walkable_area(map, lm_sizes, &largest, &next);
-    tantegel_lm = place_tantegel_locked(map);
-    /* Rimuldar sells the keys when no other key is on Tantegel's side. */
-    if (need_rimuldar(map) &&
-            map->walkable[map->warps_from[WARP_RIMULDAR].x][map->warps_from[WARP_RIMULDAR].y] != tantegel_lm)
-        return FALSE;
+    /* No key check: Lite keeps both swamp entrances on the overworld, so need_rimuldar is always FALSE here. */
+    place_tantegel_locked(map);
     return TRUE;
 }
 
@@ -1138,12 +1133,8 @@ static BOOL place_landmarks(dw_map *map)
     mt_shuffle(caves, 8, sizeof(dw_warp_index));
 
     /* Lock Tantegel (vanilla map): the castle goes first, so nothing else takes its spot. */
-    if (LOCK_TANTEGEL(map)) {
+    if (LOCK_TANTEGEL(map))
         tantegel_lm = place_tantegel_locked(map);
-        /* A swamp entrance inside Tantegel is on Tantegel's land mass, so the other one goes on the other mass. */
-        if (swamp_cave_in(map, WARP_TANTEGEL))
-            swamp_placed = (tantegel_lm == next);
-    }
 
     /* place the first two caves in tantegel & garinham */
     warp = &map->warps_from[caves[0]];
@@ -1154,8 +1145,12 @@ static BOOL place_landmarks(dw_map *map)
     warp->map = GARINHAM;
     warp->x = 19;
     warp->y = 0;
+    /* A swamp entrance inside Tantegel is on Tantegel's land mass, so the other one goes on the other mass.
+     * Checked here, after the 2 inner caves are set, so it reads this attempt's warps. */
+    if (LOCK_TANTEGEL(map) && swamp_cave_in(map, WARP_TANTEGEL))
+        swamp_placed = (tantegel_lm == next);
 
-    // Make sure swamp caves are placed ASAP so there's room left for them
+    // Move each swamp cave 1 slot earlier, so it tends to be placed while there is room left for it
     for(i=3; i<8; i++)
     {
         if(caves[i] == WARP_SWAMP_NORTH || caves[i] == WARP_SWAMP_SOUTH)
@@ -3938,6 +3933,9 @@ static BOOL z2_try(dw_rom *rom)
         z2_plain(rom);
     }
     z2_place_token(rom);
+    /* Open Charlock takes the rainbow items away, so the bridge must already stand */
+    if (OPEN_CHARLOCK(rom))
+        map->tiles[map->rainbow_bridge->x][map->rainbow_bridge->y] = TILE_BRIDGE;
 
     /* Return and Wings land beside Tantegel. */
     if (!z2_land_beside(map, map->warps_from[WARP_TANTEGEL].x, map->warps_from[WARP_TANTEGEL].y, &rx, &ry))

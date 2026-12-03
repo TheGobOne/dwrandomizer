@@ -1,7 +1,10 @@
 # 1.5.2 - Music pack and NPC fixes #
 
+* Vanilla map: new Shuffle option (BETA). Lite swaps towns with towns and caves with caves, and Deep mixes every place. Lock Tantegel works with Deep.
+* Vanilla map with No Shuffle now keeps every town and cave in its original spot, so older Vanilla codes now build the unshuffled map.
 * NPC Guillotine no longer removes vendors, innkeepers or the radish vendor, so shops stay reachable.
 * Zelda II Map: the token search spot stays at its Zelda II place unless Shuffle Chests & Searches is on. Lite and Deep no longer move it.
+* Fixed: Open Charlock on the Zelda II map left no bridge, so the seed could not be won.
 * Fixed: with a music pack, a stray sound played after every battle action.
 
 # 1.5.1 - Generated Map names #

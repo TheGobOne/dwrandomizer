@@ -109,9 +109,9 @@ Beta: the site marks the 3 Zelda II flags BETA, and the maps they make may chang
 
 The overworld is the Zelda II overworld map. Tantegel stands at the north palace, and the Dragon Warrior towns and caves stand on Zelda II towns and caves. It cannot go with Generated Map: with Generated Map on, it is turned off, and on the site it is greyed out. It uses the 27th flag byte, so a code with it on is 44 characters. Command line: `--z2-map on`.
 
-Zelda II Shuffle moves the places. Lite swaps towns with towns, caves with caves and Tantegel among the palaces. Deep puts any place in any spot, including the stairs inside Tantegel and Garinham. With either one, the bridge between the 2 continents is cut when the swamp cave joins them and the game can still be finished. Spots with no place turn into mountain. A shuffle has no Golem, so Flute Is For: Golem does nothing, and no town is placed near Tantegel on purpose. Command line: `--z2-map lite` or `--z2-map deep`.
+Shuffle (on the Zelda II map) moves the places. Lite swaps towns with towns, caves with caves and Tantegel among the palaces. Deep puts any place in any spot, including the stairs inside Tantegel and Garinham. With either one, the bridge between the 2 continents is cut when the swamp cave joins them and the game can still be finished. Spots with no place turn into mountain. A shuffle has no Golem, so Flute Is For: Golem does nothing, and no town is placed near Tantegel on purpose. Command line: `--z2-map lite` or `--z2-map deep`.
 
-Lock Tantegel keeps Tantegel at the north palace while the rest shuffle. It works with Lite or Deep shuffle. Command line: `--lock-tantegel on`.
+Lock Tantegel keeps Tantegel at the north palace (on Vanilla, at its vanilla spot) while the rest shuffle. It works with Deep, and with Lite on the Zelda II map. On Vanilla, Lite already keeps Tantegel, so the lock is dropped from the code. Command line: `--lock-tantegel on`.
 
 Shuffle also works on the Vanilla map (Map Style: Vanilla). With no shuffle every town and cave stays where the vanilla game has it, and the token search spot stays too. Lite swaps the 6 towns with each other and the 6 caves on the overworld with each other, and Tantegel stays. Deep puts any place in any of the 13 vanilla spots, including Tantegel. Lock Tantegel keeps Tantegel at its vanilla spot. The rooms inside Tantegel and Garinham stay in Lite, and Deep can move them. The token search spot moves only with `Shuffle Chests & Searches`. Shuffle cannot go with Generated Map or Random. Command line: `--shuffle off|lite|deep`.
 
@@ -497,8 +497,9 @@ Usage: `dwrandomizer [options] <rom_file> [flags [seed [sprite]]] <output_dir>`.
 | `--quick-spell-swap` | `on` or `off`. `on`: SPELL top right, quick spell under it. Needs Quick Spell |
 | `--cursor-blink` | `on` or `off`. `off` turns on Disable Cursor Blink. `on` keeps the blinking cursor |
 | `--fast-hills` | `on` or `off`: Fast Hills |
-| `--z2-map` | `off`, `on`, `lite`, `deep`: Zelda II Map and its shuffle. Cannot go with Generated Map |
-| `--lock-tantegel` | `on` or `off`: Tantegel stays put with Lite or Deep shuffle |
+| `--z2-map` | `off`, `on`, `lite`, `deep`: Zelda II Map, and `lite` or `deep` also set its shuffle. `off` keeps a Vanilla shuffle. Cannot go with Generated Map |
+| `--shuffle` | `off`, `lite`, `deep`: moves the places on the Vanilla or Zelda II map. Cannot go with Generated Map |
+| `--lock-tantegel` | `on` or `off`: Tantegel stays put with Deep, or with Lite on the Zelda II map |
 | `--key-herb` | `on` or `off`: the keys and herbs row in the stats window |
 | `--auto-stairs` | `on` or `off`: stepping onto stairs takes them |
 | `--ap-slot` | `<name>`: builds an Archipelago ROM for that slot name |

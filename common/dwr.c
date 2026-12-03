@@ -149,6 +149,10 @@ BOOL dwr_normalize_flags(uint8_t raw[28])
         raw[26] &= (uint8_t)~0x0e;
         odd = TRUE;
     }
+    if ((raw[26] & 0x02) && !(raw[26] & 0x10) && (raw[26] & 0x0c) == 0x04) {   /* Lite keeps Tantegel on Vanilla */
+        raw[26] &= (uint8_t)~0x02;
+        odd = TRUE;
+    }
     if ((raw[26] & 0x02) && !(raw[26] & 0x0c)) {   /* Lock Tantegel does nothing without a shuffle */
         raw[26] &= (uint8_t)~0x02;
         odd = TRUE;
@@ -252,14 +256,10 @@ static void update_flags(dw_rom *rom)
     /* Byte 25 is the biome number for biomes past the first four. BIOME_RANDOM picks any biome. */
     rom->flags[26] &= FLAGS_26_USED;   /* the other bits of byte 26 are unused */
     rom->flags[27] &= FLAGS_27_USED;
-    if (Z2_MAP(rom) && RANDOM_MAP(rom)) {
-        /* The Z2 map replaces the generated map, so the two cannot go together. The site blocks it too. */
-        rom->flags[26] &= (uint8_t)~0x1e;
-        printf("Z2 Map cannot go with Generated Map, so it is ignored.\n");
-    }
-    if (Z2_MAP(rom))
-        printf("BETA flags on: Zelda II Map%s%s. A later version may give a different map for this seed.\n",
-                Z2_SHUFFLE(rom) ? ", Zelda II Shuffle" : "", LOCK_TANTEGEL(rom) ? ", Lock Tantegel" : "");
+    if (Z2_MAP(rom) || Z2_SHUFFLE(rom))
+        printf("BETA flags on: %s%s%s. A later version may give a different map for this seed.\n",
+                Z2_MAP(rom) ? "Zelda II Map" : "Vanilla Map", LITE_SHUFFLE(rom) ? ", Lite Shuffle" :
+                DEEP_SHUFFLE(rom) ? ", Deep Shuffle" : "", LOCK_TANTEGEL(rom) ? ", Lock Tantegel" : "");
     if (QUICK_SPELL_SWAP(rom) && !QUICK_SPELL(rom)) {
         rom->flags[26] &= 0x7f;
         printf("Swap Quick Spell needs Quick Spell, so it is ignored.\n");
@@ -5734,8 +5734,8 @@ static void spoiler_log(dw_rom *rom, const char *path, uint64_t crc)
     if (RANDOM_MAP(rom)) {
         fprintf(out, "Biome %s\n", BIOME(rom) < BIOME_COUNT ? dwr_biome_names[BIOME(rom)] : "?");
     }
-    if (Z2_MAP(rom)) {
-        fprintf(out, "Zelda II map (BETA), %s%s\n",
+    if (Z2_MAP(rom) || (!RANDOM_MAP(rom) && Z2_SHUFFLE(rom))) {
+        fprintf(out, "%s, %s%s\n", Z2_MAP(rom) ? "Zelda II map (BETA)" : "Vanilla map (BETA shuffle)",
                 LITE_SHUFFLE(rom) ? "Lite shuffle" : DEEP_SHUFFLE(rom) ? "Deep shuffle" : "no shuffle",
                 LOCK_TANTEGEL(rom) ? ", Tantegel locked" : "");
     }
