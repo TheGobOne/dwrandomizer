@@ -81,6 +81,7 @@ INIT={L['ft_music_init']}
 PLAY={L['ft_music_play']}
 CH={L['var_Channels']}
 PF={L['var_ch_PrevFreqHigh']}
+TRIG={L['var_ch_Trigger']}
 MA=$6bf0
 DELAY=$6bf8
 JG=$6bfa
@@ -205,6 +206,8 @@ here:
  lda #0
  tax
  jsr INIT
+ lda #0
+ sta G
 same:
  lda SONG
  bmi out
@@ -223,24 +226,44 @@ nj:
  lda SFX
  and #$1f
  tax
+ ; G: the channels an effect took ($02 square 2, $08 noise). They stay off after it, also through a
+ ; following effect that leaves them free.
  lda sfxmask,x
- sta CH
- lda #1
+ eor #$ef
+ ora G
  sta G
- jmp pl
 idle:
- lda #$ef
- sta CH
  lda G
- beq pl
- lda #0
- sta G
- lda #8
- sta $400f
+ eor #$ef
+ sta CH
+ jsr PLAY
+ ; A channel an effect took comes back with the song's next note on it, a frame late. Restarting the held
+ ; note when the effect ended was a stray sound after every battle action.
+ ; shortcut: a song note that uses the length counter is not restarted then, so it stays silent.
+ lda $fa
+ bne out
+ lda G
+ beq out
+ and #$02
+ beq noi
+ lda TRIG+1
+ beq noi
  lda #$ff
  sta PF+1
-pl:
- jsr PLAY
+ lda G
+ and #$fd
+ sta G
+noi:
+ lda G
+ and #$08
+ beq out
+ lda TRIG+3
+ beq out
+ lda #8
+ sta $400f
+ lda G
+ and #$f7
+ sta G
 out:
 {swap_out} rts
 ; Back to the game's own music (or the battle sting's wait): if a custom song was playing, silence it, or
