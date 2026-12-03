@@ -640,7 +640,7 @@ static void shuffle_chests(dw_rom *rom)
         /* fill in the search spots with a 80% chance unless cursed princess */
         /* is on, then always place to maximize cursed belts. */
         if (mt_rand(0, 4) || CURSED_PRINCESS(rom)) {
-            /* If we're putting something on the overworld and cursed princess
+            /* If we're putting something on the overworld and Three's Company
              * is on, make sure it's not vital */
             while (!i && THREES_COMPANY(rom) && is_quest_item(key_items[0])) {
                 mt_shuffle(key_items, sizeof(key_items), sizeof(uint8_t));

@@ -225,8 +225,7 @@ handler_rts:
     cmp #INSTR_MON_STAT
     bne +next_instr
     lda (STATS_ADDR),y      ; load the monster index
-    asl                     ; double it (2 bytes per monster)
-    clc
+    asl                     ; double it (2 bytes per monster; the index is below 40, so C stays clear)
     adc #$70                ; Add @$6670 to this number and store in the
     sta TMP_ADDR            ; temporary address variable
     lda #$66

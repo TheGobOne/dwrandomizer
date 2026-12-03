@@ -302,7 +302,7 @@ html[data-font]:not([data-font=Pixel]) body{-webkit-font-smoothing:auto;font-smo
  .leftcol>:first-child{overflow:visible}
 }
 .opt.z2hide{display:none!important}
-.opt.needsoff{opacity:.8}
+.opt.needsoff>:not(.desc){opacity:.8}
 .needtag{white-space:nowrap;margin-left:.3rem;padding:0 .3rem;border:1px solid currentColor;font-weight:400}
 /* The name, then REMIX, then the tag on a line of its own, so a long tag never pushes REMIX down alone. */
 .opt>.name.hasneed{display:inline-flex;flex-wrap:wrap;align-items:baseline}
@@ -603,12 +603,12 @@ const TABS = [
    {"title":"Travel","note":"","ids":["permrepel","repeldun","encounters","returntown"]}
   ],
   "items":[
-   ["maptype","Map Style","Generated: a new land drawn for each seed. Vanilla: the original land and places. Use Shuffle to move towns and caves. Zelda II (BETA): the Zelda II overworld, with the Dragon Warrior places on its towns, caves and palaces. Random (Generated or Vanilla): picks 1 of those 2 for each seed. Zelda II is not in the pick, and Shuffle does not apply to Random.","s",["Generated","Vanilla","Zelda II (BETA)","Random (Generated or Vanilla)"]],
+   ["maptype","Map Style","Generated: a new land for each seed. Vanilla: the original land and places (Shuffle moves them). Zelda II (BETA): the Zelda II overworld with the DWR places on it. Random: Generated or Vanilla, picked per seed.","s",["Generated","Vanilla","Zelda II (BETA)","Random (Generated or Vanilla)"]],
    ["map","Generated Map","The overworld map will be randomly generated. Off: the original land and places. Zelda II Map needs this off.","t"],
    ["mapsize","Generated Size","Size of a generated overworld. Needs Map Style: Generated.","s",["Normal","Small","Very Small","Random"]],
    ["biome","Biome","The shape of a generated overworld. Needs Map Style: Generated.","s",["Continents (Remix)","Caldera","Wasteland","Riverlands","Lake","Earth","Westeros","Highlands","Provinces","Isles","Serpent","Labyrinth","Fjords","Random"]],
    ["z2map","Zelda II Map","The overworld is the Zelda II map. The Dragon Warrior towns and caves stand where its towns, caves and palaces are. Cannot go with Generated Map.","c"],
-   ["z2shuffle","Shuffle","Moves the places on the Vanilla or Zelda II map. No Shuffle keeps every town and cave where the map has it. Lite: towns swap with towns and caves with caves (on the Zelda II map Tantegel also moves among the palaces; on Vanilla it stays). Deep: any place can go in any spot, Tantegel too unless Lock Tantegel is on. Every seed can still be finished, but a BETA seed may not repeat in a later version. On the Zelda II map a shuffle has no Golem, so Flute Is For: Golem does nothing, and no town is placed near Tantegel on purpose. Not for Map Style: Generated or Random.","s",["No Shuffle","Lite Shuffle","Deep Shuffle"]],
+   ["z2shuffle","Shuffle","Moves the places on the Vanilla or Zelda II map. Lite: towns swap with towns and caves with caves. Deep: any place can go in any spot, Tantegel too unless Lock Tantegel is on. Every seed can still be finished. BETA: a seed may not repeat in a later version. Not for Map Style: Generated or Random. On the Zelda II map, Lite also moves Tantegel among the palaces, a shuffle has no Golem (Flute Is For: Golem does nothing), and no town is placed near Tantegel on purpose.","s",["No Shuffle","Lite Shuffle","Deep Shuffle"]],
    ["locktantegel","Lock Tantegel","Tantegel stays where it is (the north palace on the Zelda II map, its own spot on Vanilla) while the other places move. Needs Shuffle: Deep, or Lite on the Zelda II map. On Vanilla, Lite already keeps Tantegel.","c"],
    ["safestart","Safe Start","A swamp within 3 tiles of Tantegel becomes grass, so your first steps are safe. On the original land that almost never happens, so this matters most with Map Style: Generated, or with a shuffle on Vanilla.","c"],
    ["swamp","Big Swamp","Much more poisonous swamp. On Highlands, Provinces, Isles, Serpent, Labyrinth, Fjords and Continents (Remix), the wettest third of the grass, desert and forest turns to swamp. Other maps get about 60% swamp. Off while Map Style is Zelda II (BETA).","t"],
@@ -1234,7 +1234,7 @@ function packControls(){
 /* Dropdown choices the ROM cannot make yet: shown, but not selectable. */
 const SOON={};
 /* Choices new on this branch get a (new) tag in their dropdown. The value stays the index, so lookups by name are unchanged. */
-const NEW_OPT={biome:[0,7,8,9,10,11,12]};
+const NEW_OPT={biome:[7,8,9,10,11,12]};
 function selectCtl(it){
   const uid='s'+(++UID);
   const s=el('select',{id:uid},it[4].map((o,i)=>el('option',{value:i,text:o+((NEW_OPT[it[0]]||[]).includes(i)?' (new)':'')+((SOON[it[0]]||[]).includes(i)?' (coming soon)':''),disabled:(SOON[it[0]]||[]).includes(i)})));
@@ -1274,11 +1274,11 @@ function needsOff(id){ const d=DEPENDS[id]; if(!d) return false;
 const rootNeed=n=>needsOff(n)&&DEPENDS[n].needs?rootNeed(DEPENDS[n].needs):n;
 /* The key under a tab's title, only naming what that tab has. */
 function legendFor(items){ const tri=items.some(it=>it[3]===T), remix=items.some(it=>REMIX_IDS.includes(it[0])), pers=items.some(it=>PERSONAL.includes(it[0]));
-  return '[ ] off  [x] on'+(tri?'  [?] random':'')+'  Click, or press Enter, to '+(tri?'cycle':'switch')+'.'+(remix?'  REMIX marks flags added in this version.':'')+(pers?'  PERSONAL options are yours only: not in the shared code.':''); }
+  return '[ ] off  [x] on'+(tri?'  [?] random':'')+'  Click, or press Enter, to '+(tri?'cycle':'switch')+'.'+((remix||pers)?'\n':'')+(remix?'REMIX marks flags added in this version.':'')+(remix&&pers?'  ':'')+(pers?'PERSONAL options are yours only: not in the shared code.':''); }
 /* Flags still being tested: a BETA tag, and the build may change before the next release. */
 const BETA_IDS=['z2map','z2shuffle','locktantegel'];
 /* The Copy text's BETA line: the BETA flags that are on, or nothing. */
-const betaLine=()=>{ const on=BETA_IDS.filter(id=>(State.v[id]|0)&&!needsOff(id)).map(id=>State.find(id)[1]); return on.length?'BETA: '+on.join(', ')+' (shuffle results may change in a later version)\n':''; };
+const betaLine=()=>{ const on=BETA_IDS.filter(id=>(State.v[id]|0)&&!needsOff(id)).map(id=>State.find(id)[1]); return on.length?'BETA: '+on.join(', ')+' (maps and shuffles may change in a later version)\n':''; };
 const REMIX_IDS=['nosword','bigradiant','autostairs','flutefast','discardflute','responsive','autoreturn','bank','biome','encounters','freecharlock','keyherb','noshake','pack','quickspell','quickswap','safestart','nocursorblink','fasthills','z2map','z2shuffle','locktantegel'];
 REMIX_IDS.forEach(id=>{ if(!State.find(id)) console.warn('REMIX_IDS names an option that does not exist: '+id); });
 /* An option with no place in the flag bytes would be dropped from every code without a word. Encounters and Swap Quick Spell are written by hand in flags(); Map (maptype) is Random Map plus Zelda II Map. */
@@ -1308,6 +1308,10 @@ State.on(i=>{ const v=State.v; if(i==='*') Object.keys(FORCED).forEach(o=>delete
     if((v[o]|0)!==1&&f.some(x=>(i===x||i==='*')&&(v[x]|0))){ if(i!=='*') FORCED[o]=v[o]|0; v[o]=1; State.emit(o); }
     else if(o in FORCED&&f.includes(i)&&!f.some(x=>v[x]|0)){ v[o]=FORCED[o]; delete FORCED[o]; State.emit(o); } }); });
 
+const TIPS={
+  bank:()=>(State.v.bank|0)&&State.find('runmech')[4][State.v.runmech|0]!=='Vanilla'?'Tip: Run Bank is recommended with Run Mechanics set to Vanilla.':'',
+  safestart:()=>(State.v.safestart|0)&&(State.v.maptype|0)===1&&!(State.v.z2shuffle|0)?'Tip: on the original land with No Shuffle, Safe Start changes nothing.':''
+};
 function control(it, opts){
   opts=opts||{}; const [id,name,desc,kind,extra]=it; const uid='c'+(++UID);
   const root=el('div',{class:'opt k-'+(kind===S?'select':kind==='pack'?'pack':'toggle'),'data-id':id});
@@ -1331,6 +1335,9 @@ function control(it, opts){
     State.on(i=>{ if(i==='biome'||i==='encounters'||i==='*') upd(); }); upd(); root.append(h); }
   /* On the Vanilla map, Size, Biome and Zelda II do nothing, so their rows are collapsed. */
   if(['mapsize','biome','z2map'].includes(id)){ const vis=()=>{ root.classList.toggle('z2hide',(State.v.maptype|0)===1); }; State.on(i=>{ if(i==='maptype'||i==='*') vis(); }); vis(); }
+  /* Advice only, for flag pairs that are allowed but work badly together. Nothing is changed. */
+  if(TIPS[id]){ const h=el('p',{class:'desc hint',id:uid+'w'}); const upd=()=>{ h.textContent=TIPS[id](); h.hidden=!h.textContent; };
+    State.on(upd); upd(); root.append(h); }
   if(REMIX_IDS.includes(id)) root.setAttribute('data-remix','');
   if(BETA_IDS.includes(id)){ const nm=root.querySelector('.name'); if(nm) nm.append(el('span',{class:'btag',text:'BETA',title:'BETA: still being tested, and the maps it makes may change before the next release.'})); }
   if(PERSONAL.includes(id)){ root.setAttribute('data-personal',''); const nm=root.querySelector('.name'); if(nm) nm.append(el('span',{class:'ptag',text:'PERSONAL'})); }

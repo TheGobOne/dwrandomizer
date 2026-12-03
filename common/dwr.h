@@ -195,9 +195,9 @@ extern const char *const dwr_biome_names[BIOME_COUNT];
  * of them. The shuffle and lock also work on the vanilla map. dwr_normalize_flags clears them with Random Map, and
  * the lock without Deep or Lite on the Zelda II map. */
 #define Z2_MAP(x)                 ((x->flags[26] & 0x10) >> 4) // 1
-#define Z2_SHUFFLE(x)             ((x->flags[26] & 0x0c) >> 2) // 2
-#define LITE_SHUFFLE(x)           (Z2_SHUFFLE(x) == 1)   // on the Zelda II map or the vanilla map
-#define DEEP_SHUFFLE(x)           (Z2_SHUFFLE(x) == 2)
+#define MAP_SHUFFLE(x)             ((x->flags[26] & 0x0c) >> 2) // 2
+#define LITE_SHUFFLE(x)           (MAP_SHUFFLE(x) == 1)   // on the Zelda II map or the vanilla map
+#define DEEP_SHUFFLE(x)           (MAP_SHUFFLE(x) == 2)
 #define LOCK_TANTEGEL(x)          ((x->flags[26] & 0x02) >> 1)
 
 
@@ -258,6 +258,7 @@ void dwr_give_up(const char *why);
 void dwr_spoiler_note(const char *fmt, ...);
 /* The Zelda II name of an overworld spot, or NULL for a cave or a spot Zelda II does not name. */
 const char *map_z2_place_name(uint8_t x, uint8_t y);
+const char *map_vanilla_place_name(uint8_t x, uint8_t y);
 BOOL dwr_packing(void);
 BOOL dwr_set_packing(BOOL best);
 

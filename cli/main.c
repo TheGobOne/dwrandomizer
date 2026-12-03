@@ -125,7 +125,7 @@ static void print_race_card(const char *flags, uint64_t seed, uint64_t crc)
     printf("Flags: %s\n", code);
     dwr_beta_names(raw, beta, sizeof beta);
     if (beta[0])   /* Zelda II Map, Shuffle and Lock Tantegel are BETA, as on the site */
-        printf("BETA: %s (the map may change in a later version)\n", beta);
+        printf("BETA: %s (maps and shuffles may change in a later version)\n", beta);
     printf("Seed: %"PRIu64"\n", seed);
     if (dwr_title_checksum_left_out())
         printf("Checksum: %016"PRIX64" (this ROM had no room to show it on the title screen)\n", crc);
@@ -376,7 +376,7 @@ int main(int argc, char **argv)
      * race card show the code the ROM is built from. dwr_randomize then finds nothing left to change. */
     BOOL odd_flags = dwr_normalize_flags(raw);
     if (odd_flags)
-        printf("Some flag values are not recognized, so those options use their normal setting.\n");
+        printf("Some flag values are not recognized or break a rule (for example a shuffle with Generated Map), so those options use their normal setting.\n");
     /* Forced bits (Free Charlock turns No Armor and No Sword on) are not a repair, but the code must show them. */
     const BOOL forced = memcmp(raw_before, raw, sizeof(raw)) != 0;
     /* A cap or level with Run Bank off is cleared below even when no option is given, so a code gives the

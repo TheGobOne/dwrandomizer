@@ -66,8 +66,9 @@ assert not re.search(r'^USE_(N163|VRC6|ALL)\b', no_pal, re.M)
 assert not any(re.match(r'USE_(N163|VRC6|ALL)\b', d) for d in CA65_DEFINES)
 ZP_SCRATCH = [a for a in range(0xd0, 0xdc) if a not in (0xd3, 0xd8, 0xd9)]
 ZP_KEPT = [0xdc, 0xdd]
-# Nothing to do while the game's own music plays and no new song is wanted, so skip the swap too.
-swap_in = ' lda SONG\n bpl full\n lda WANT\n cmp CUR\n bne full\n lda $03bf\n cmp #$5a\n bne full\n rts\nfull:\n'
+# Nothing to do while the game's own music plays and no new song is wanted, so skip the swap too. A pending
+# request (RAW) still goes through the remap below, which turns a cave floor into the Cave song.
+swap_in = ' lda SONG\n bpl full\n lda RAW\n bne full\n lda WANT\n cmp CUR\n bne full\n lda $03bf\n cmp #$5a\n bne full\n rts\nfull:\n'
 swap_in +=''.join(f' lda ${a:02x}\n sta ${0x6b00 + a - 0xd0:04x}\n' for a in ZP_SCRATCH)
 swap_in += ''.join(f' lda ${a:02x}\n sta ${0x6b00 + a - 0xd0:04x}\n lda ${0x6b40 + a - 0xd0:04x}\n sta ${a:02x}\n' for a in ZP_KEPT)
 swap_out = ''.join(f' lda ${a:02x}\n sta ${0x6b40 + a - 0xd0:04x}\n lda ${0x6b00 + a - 0xd0:04x}\n sta ${a:02x}\n' for a in ZP_KEPT)

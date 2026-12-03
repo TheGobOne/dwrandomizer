@@ -108,12 +108,6 @@ static int optimize_map(uint8_t *encoded_map, uint16_t *pointers)
     return saved;
 }
 
-/**
- * Encodes the newly generated map into one that can be used in-game.
- *
- * @param map The map struct
- * @return A boolean indicating success or failure of map generation
- */
 /* Tile $D, never used on the overworld before: a bridge drawn running north to south. The game treats it
  * as a normal bridge (see vertical_bridges in dwr.c). */
 #define TILE_BRIDGE_V 0xd
@@ -159,6 +153,12 @@ static uint8_t map_encoded_tile(dw_map *map, int x, int y)
     return TILE_BRIDGE;
 }
 
+/**
+ * Encodes the newly generated map into one that can be used in-game.
+ *
+ * @param map The map struct
+ * @return A boolean indicating success or failure of map generation
+ */
 static BOOL map_encode(dw_map *map)
 {
     int x, y;
@@ -536,16 +536,6 @@ static dw_border_tile border_for(dw_tile tile)
     }
 }
 
-/**
- * Places a town or cave on the map.
- *
- * @param map The map struct
- * @param warp_idx The index of the warp for this town or dungeon
- * @param tile The tile type to place (town, castle, or cave)
- * @param lm_one The first acceptable land mass for the location
- * @param lm_two The second acceptable land mass for the location
- * @return The tile type on the overworld which was replaced by the new tile
- */
 static BOOL is_entrance(dw_tile t)
 {
     return t == TILE_TOWN || t == TILE_CAVE || t == TILE_CASTLE || t == TILE_STAIRS;
@@ -626,6 +616,16 @@ static BOOL new_biome_spot(dw_map *map, int x, int y)
     return TRUE;
 }
 
+/**
+ * Places a town or cave on the map.
+ *
+ * @param map The map struct
+ * @param warp_idx The index of the warp for this town or dungeon
+ * @param tile The tile type to place (town, castle, or cave)
+ * @param lm_one The first acceptable land mass for the location
+ * @param lm_two The second acceptable land mass for the location
+ * @return The tile type on the overworld which was replaced by the new tile
+ */
 static dw_border_tile place(dw_map *map, dw_warp_index warp_idx, dw_tile tile,
         int lm_one, int lm_two)
 {
@@ -736,14 +736,6 @@ static void place_charlock(dw_map *map, int largest, int next)
 }
 
 /**
- * Places tantegel castle on the map and updates the appropriate code to match
- * (return, wings, Gwaelin's Love, etc)
- * @param map The map struct
- * @param largest The largest land mass
- * @param next The next largest land mass
- * @return A uint8_t indicating which land mass the castle was placed on.
- */
-/**
  * Lock Tantegel on the vanilla map: the castle stays at its vanilla spot (43,43).
  *
  * @return The land mass it stands on
@@ -758,12 +750,21 @@ static uint8_t place_tantegel_locked(dw_map *map)
     warp->y = 43;
     map->love_calc->x = 43;
     map->love_calc->y = 43;
+    /* tantegel_placed stays as it is: it only matters for Generated Map, where this never runs. */
     map->return_point->x = 42;   /* the vanilla Return spot */
     map->return_point->y = 43;
     map->tiles[43][43] = TILE_CASTLE;
     return map->walkable[43][43];
 }
 
+/**
+ * Places tantegel castle on the map and updates the appropriate code to match
+ * (return, wings, Gwaelin's Love, etc)
+ * @param map The map struct
+ * @param largest The largest land mass
+ * @param next The next largest land mass
+ * @return A uint8_t indicating which land mass the castle was placed on.
+ */
 static uint8_t place_tantegel(dw_map *map, int largest, int next)
 {
     int x, y;
@@ -991,9 +992,9 @@ static BOOL need_rimuldar(dw_map *map)
     warp = map->warps_from[WARP_GARINHAM];
     garinham_lm = map->walkable[warp.x][warp.y];
 
-    /* Is swap cave in tantegel? */
+    /* Is swamp cave in tantegel? */
     if (!swamp_cave_in(map, WARP_TANTEGEL)) {
-        /* Is Garinhamp on the same mass? If so, does it have swamp cave? */
+        /* Is Garinham on the same mass? If so, does it have swamp cave? */
         if (garinham_lm != tantegel_lm || !swamp_cave_in(map, WARP_GARINHAM)) {
             return FALSE;
         }
@@ -1049,9 +1050,8 @@ static const dw_warp_index lite_cave_warps[6] = {
  * places with each other, and Tantegel stays. The rooms inside Tantegel and Garinham stay too.
  *
  * @param map The map struct
- * @return TRUE when every place can still be reached, FALSE to try another shuffle
  */
-static BOOL place_landmarks_lite(dw_map *map)
+static void place_landmarks_lite(dw_map *map)
 {
     int town_spot[6], cave_spot[6], i;
 
@@ -1077,11 +1077,12 @@ static BOOL place_landmarks_lite(dw_map *map)
         warp->map = 1;
         warp->x = x;
         warp->y = y;
-        map->tiles[x][y] = TILE_CAVE;
+        /* the 2 shrines are drawn as stairs, as in the vanilla map */
+        map->tiles[x][y] = (lite_cave_warps[i] == WARP_STAFF_SHRINE || lite_cave_warps[i] == WARP_JERK_CAVE) ?
+                TILE_STAIRS : TILE_CAVE;
     }
     /* No key check: Lite keeps both swamp entrances on the overworld, so need_rimuldar is always FALSE here. */
     place_tantegel_locked(map);
-    return TRUE;
 }
 
 /**
@@ -3058,12 +3059,6 @@ static BOOL biome_terrain(dw_rom *rom)
 
 #define SAFE_START_RADIUS 3
 
-/**
- * Turns swamp around Tantegel into grass, so the first steps are safe.
- * Charlock keeps the swamp inside its moat.
- *
- * @param map The map struct
- */
 /* Where an entrance is on the overworld: its own tile, or for one inside Tantegel or Garinham, that town's
  * tile. FALSE for anything else. */
 static BOOL overworld_spot(dw_map *map, const dw_warp *w, int *x, int *y)
@@ -3147,6 +3142,12 @@ static BOOL places_reachable(dw_rom *rom)
     return TRUE;
 }
 
+/**
+ * Turns swamp around Tantegel into grass, so the first steps are safe.
+ * Charlock keeps the swamp inside its moat.
+ *
+ * @param map The map struct
+ */
 static void safe_start(dw_map *map)
 {
     const dw_warp *t = &map->warps_from[WARP_TANTEGEL];
@@ -3225,8 +3226,8 @@ retry_map:
                 rom->map.tiles[x][y] = rom->map.tiles[x+1][y];
             }
         }
-        /* No Shuffle and Lite never call place_charlock, so build Open Charlock's bridge at the rainbow spot here */
-        if (OPEN_CHARLOCK(rom))
+        /* No Shuffle and Lite never call place_charlock (Deep does), so build Open Charlock's bridge here */
+        if (OPEN_CHARLOCK(rom) && !DEEP_SHUFFLE(rom))
             rom->map.tiles[64][49] = TILE_BRIDGE;
 
     } else {
@@ -3288,10 +3289,10 @@ retry_map:
     }
 
     if (RANDOM_MAP(rom) || LITE_SHUFFLE(rom) || DEEP_SHUFFLE(rom)) {
-        find_walkable_area(&rom->map, lm_sizes, &largest, &next);
-        if (!(LITE_SHUFFLE(rom) && !RANDOM_MAP(rom) ? place_landmarks_lite(&rom->map) : place_landmarks(&rom->map))) {
+        if (LITE_SHUFFLE(rom) && !RANDOM_MAP(rom))
+            place_landmarks_lite(&rom->map);
+        else if (!place_landmarks(&rom->map))
             goto retry_map;
-        }
     }
     if (RAFT_BIOME(rom)) {
         find_walkable_area(&rom->map, lm_sizes, &largest, &next);
@@ -3309,10 +3310,8 @@ retry_map:
         goto retry_map;
     if (RANDOM_MAP(rom) || SHUFFLE_CHESTS(rom)) {
         /* The token can't be under a pier or any other entrance, where the hero never stands. */
-        for (i = 0; rom->map.tiles[rom->search_table->x[0]][rom->search_table->y[0]] == TILE_CAVE ||
-                rom->map.tiles[rom->search_table->x[0]][rom->search_table->y[0]] == TILE_BRIDGE ||
-                rom->map.tiles[rom->search_table->x[0]][rom->search_table->y[0]] == TILE_TOWN ||
-                rom->map.tiles[rom->search_table->x[0]][rom->search_table->y[0]] == TILE_CASTLE; i++) {
+        for (i = 0; is_entrance(rom->map.tiles[rom->search_table->x[0]][rom->search_table->y[0]]) ||
+                rom->map.tiles[rom->search_table->x[0]][rom->search_table->y[0]] == TILE_BRIDGE; i++) {
             if (i > 1000 || !map_find_land(&rom->map, largest, next, &rom->search_table->x[0],
                     &rom->search_table->y[0], TRUE))
                 goto retry_map;
@@ -3563,6 +3562,20 @@ static const z2_spot z2_towns[8] = {
     {OVERWORLD, 117,  89}, /* new kasuto */
     {OVERWORLD,  90, 107}  /* old kasuto */
 };
+
+/* The vanilla place that stands at a spot of the vanilla map, or NULL. */
+const char *map_vanilla_place_name(uint8_t x, uint8_t y)
+{
+    static const char *const names[VAN_SPOT_COUNT] = {"Tantegel", "Brecconary", "Garinham", "Kol", "Northern Shrine",
+        "Tablet Cave", "Hauksness", "Cantlin", "Rimuldar", "Southern Shrine", "Swamp North", "Mountain Cave",
+        "Swamp South"};
+    int i;
+
+    for (i = 0; i < VAN_SPOT_COUNT; i++)
+        if (vanilla_spots[i][0] == x && vanilla_spots[i][1] == y)
+            return names[i];
+    return NULL;
+}
 
 const char *map_z2_place_name(uint8_t x, uint8_t y)
 {

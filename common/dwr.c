@@ -256,7 +256,7 @@ static void update_flags(dw_rom *rom)
     /* Byte 25 is the biome number for biomes past the first four. BIOME_RANDOM picks any biome. */
     rom->flags[26] &= FLAGS_26_USED;   /* the other bits of byte 26 are unused */
     rom->flags[27] &= FLAGS_27_USED;
-    if (Z2_MAP(rom) || Z2_SHUFFLE(rom))
+    if (Z2_MAP(rom) || MAP_SHUFFLE(rom))
         printf("BETA flags on: %s%s%s. A later version may give a different map for this seed.\n",
                 Z2_MAP(rom) ? "Zelda II Map" : "Vanilla Map", LITE_SHUFFLE(rom) ? ", Lite Shuffle" :
                 DEEP_SHUFFLE(rom) ? ", Deep Shuffle" : "", LOCK_TANTEGEL(rom) ? ", Lock Tantegel" : "");
@@ -5734,7 +5734,7 @@ static void spoiler_log(dw_rom *rom, const char *path, uint64_t crc)
     if (RANDOM_MAP(rom)) {
         fprintf(out, "Biome %s\n", BIOME(rom) < BIOME_COUNT ? dwr_biome_names[BIOME(rom)] : "?");
     }
-    if (Z2_MAP(rom) || (!RANDOM_MAP(rom) && Z2_SHUFFLE(rom))) {
+    if (Z2_MAP(rom) || (!RANDOM_MAP(rom) && MAP_SHUFFLE(rom))) {
         fprintf(out, "%s, %s%s\n", Z2_MAP(rom) ? "Zelda II map (BETA)" : "Vanilla map (BETA shuffle)",
                 LITE_SHUFFLE(rom) ? "Lite shuffle" : DEEP_SHUFFLE(rom) ? "Deep shuffle" : "no shuffle",
                 LOCK_TANTEGEL(rom) ? ", Tantegel locked" : "");
@@ -5747,6 +5747,8 @@ static void spoiler_log(dw_rom *rom, const char *path, uint64_t crc)
             fprintf(out, "  inside %s", SPOILER_MAP(w->map));
         else if (Z2_MAP(rom) && map_z2_place_name(w->x, w->y))
             fprintf(out, "  (Zelda II: %s)", map_z2_place_name(w->x, w->y));
+        else if (!Z2_MAP(rom) && !RANDOM_MAP(rom) && map_vanilla_place_name(w->x, w->y))
+            fprintf(out, "  (vanilla: %s)", map_vanilla_place_name(w->x, w->y));
         fprintf(out, "\n");
     }
     if (RAFT_BIOME(rom)) {
@@ -6045,13 +6047,18 @@ void dwr_clear_personal(uint8_t raw[28], BOOL flashing)
     raw[27] &= FLAGS_27_USED;   /* keep No Sword in Charlock and Bigger Radiant */
 }
 
-/* The names of the BETA flags that are on (Zelda II Map, its Shuffle and Lock Tantegel), or "" when none is. */
+/* The names of the BETA flags that are on (Zelda II Map, Shuffle and Lock Tantegel, as on the site), or "" when none is. */
 void dwr_beta_names(const uint8_t raw[28], char *out, size_t size)
 {
+    const char *const names[3] = {"Zelda II Map", "Shuffle", "Lock Tantegel"};
+    const BOOL on[3] = {(raw[26] & 0x10) != 0, (raw[26] & 0x0c) != 0, (raw[26] & 0x02) != 0};
+    size_t used = 0;
+    int i;
+
     out[0] = 0;
-    if (raw[26] & 0x10)
-        snprintf(out, size, "Zelda II Map%s%s", (raw[26] & 0x0c) ? ", Zelda II Shuffle" : "",
-                (raw[26] & 0x02) ? ", Lock Tantegel" : "");
+    for (i = 0; i < 3; i++)
+        if (on[i] && used < size)
+            used += snprintf(out + used, size - used, "%s%s", used ? ", " : "", names[i]);
 }
 
 /* Turns off personal options in a flag string (the ones the race card leaves out), so a build that is out
