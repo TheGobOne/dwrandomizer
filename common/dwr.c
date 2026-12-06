@@ -2416,7 +2416,7 @@ static void sorted_inventory(dw_rom *rom)
 static void dwr_speed_hacks(dw_rom *rom)
 {
     if (FAST_TEXT(rom)) {
-        printf("Enabling fast text...\n");
+        printf("Enabling instant text...\n");
 
         /* speed up the text */
         vpatch(rom, 0x7a33, 3, 0xea, 0xea, 0xea);
@@ -2765,7 +2765,8 @@ static void begin_quest_checksum(dw_rom *rom, uint64_t crc)
  * flag is set, the block is a bridge and the map is the overworld. The flag is cleared at the start of $AC17,
  * so the Rainbow Bridge (set without the lookup) is never drawn as a vertical one. The shore check at $ABE8
  * counts water and bridge tiles as water (no foam beside them); it now counts tile $D too. The tiles are 2 blank,
- * unused slots ($55 and $56) of the background pattern table; the block repeats them top and bottom.
+ * unused slots ($55, $56, $57 and $78) of the background pattern table. They hold the vanilla east-west bridge
+ * turned 90 degrees, so the north-south bridge is the same art as the across bridge.
  */
 /* The spare end of the overworld map in bank 0 ($9D5D-$A652), for code that only bank 0 code calls.
  * Returns a content index, or -1 when it is full. Its CPU address is the index plus $8000. */
@@ -2777,7 +2778,16 @@ static int map_tail_space(dw_rom *rom, uint8_t n)
 static void vertical_bridges(dw_rom *rom)
 {
     const uint16_t flag = 0x6816;
-    const uint8_t tile_left = 0x55, tile_right = 0x56;
+    /* Top left, top right, bottom left, bottom right: the vanilla bridge turned 90 degrees. */
+    const uint8_t tiles[4] = {0x55, 0x56, 0x57, 0x78};
+    /* 4 tiles of 16 bytes: the vanilla bridge's pixels turned 90 degrees clockwise. */
+    static const uint8_t art[64] = {
+        0xf0, 0x78, 0xa4, 0xbc, 0xd2, 0xde, 0xd2, 0xde, 0x07, 0x03, 0x81, 0x81, 0xc0, 0xc0, 0xc0, 0xc0,
+        0x07, 0x1b, 0x01, 0x0d, 0x00, 0x06, 0x00, 0x06, 0x87, 0xdb, 0xe1, 0xed, 0xf0, 0xf6, 0xf0, 0xf6,
+        0xd2, 0xde, 0xd2, 0xde, 0xa4, 0xbc, 0x48, 0xf0, 0xc0, 0xc0, 0xc0, 0xc0, 0x81, 0x81, 0x03, 0x07,
+        0x00, 0x06, 0x00, 0x06, 0x01, 0x0d, 0x03, 0x07, 0xf0, 0xf6, 0xf0, 0xf6, 0xe1, 0xed, 0xc3, 0x87,
+    };
+    int t;
     uint16_t clear, lookup, draw, entry, shore;
     uint16_t cpu = 0;   /* added to a content index for its CPU address: $8000 in bank 0, 0 in the fixed bank */
 
@@ -2844,7 +2854,7 @@ static void vertical_bridges(dw_rom *rom)
         0x6d, 0xb3, 0xf5, 0x85, 0x40,
         0xad, 0xb4, 0xf5, 0x69, 0x00, 0x85, 0x41,
         0x60);
-    vpatch(rom, entry, 5, tile_left, tile_right, tile_left, tile_right, 0x00);
+    vpatch(rom, entry, 5, tiles[0], tiles[1], tiles[2], tiles[3], 0x00);
     vpatch(rom, shore, 7,
         0xc9, 0xb0, 0xf0, 0x02,                   /* cmp #$b0 : beq done */
         0xc9, 0xd0,                               /* cmp #$d0 */
@@ -2856,11 +2866,8 @@ static void vertical_bridges(dw_rom *rom)
     vpatch(rom, 0x2e2b, 6, 0x20, LO(draw + cpu), HI(draw + cpu), 0x4c, 0x3d, 0xae);
     vpatch(rom, 0x2c14, 3, 0x4c, LO(shore + cpu), HI(shore + cpu));
 
-    /* Rails down both sides with the deck between them, in the bridge's palette. */
-    vpatch(rom, 0x11000 + tile_left * 16, 16,
-        0x00, 0x60, 0x00, 0x60, 0x00, 0x60, 0x00, 0x60, 0x0f, 0x6f, 0x0f, 0x6f, 0x0f, 0x6f, 0x0f, 0x6f);
-    vpatch(rom, 0x11000 + tile_right * 16, 16,
-        0x00, 0x06, 0x00, 0x06, 0x00, 0x06, 0x00, 0x06, 0xf0, 0xf6, 0xf0, 0xf6, 0xf0, 0xf6, 0xf0, 0xf6);
+    for (t = 0; t < 4; t++)
+        memcpy(&rom->content[0x11000 + tiles[t] * 16], &art[t * 16], 16);
 }
 
 static void no_screen_flash(dw_rom *rom)
@@ -4326,8 +4333,8 @@ void random_princess_location(dw_rom *rom)
 
 static uint16_t run_bank_win_code = 0;
 
-/* Which of Free Charlock (1), Auto Return (2), Responsive Controls (4) and Auto Stairs (8) went into this ROM. They are
- * mixed into the checksum by hand, so two racers match only if both have the same ones. */
+/* Which of Free Charlock (1), Auto Return (2), Responsive Controls (4), Auto Stairs (8) and Auto Doors (32) went into
+ * this ROM. They are mixed into the checksum by hand, so two racers match only if both have the same ones. */
 static uint8_t gameplay_patches = 0;
 
 /* A spoiler log was asked for. It changes the checksum (16), so a racer with one never matches a racer without. */
@@ -4420,6 +4427,116 @@ static void auto_stairs(dw_rom *rom)
     /* Was: bcc $cdbf (offset 7). Now bcc $cd5c; $CDB8 on (the town check) is unchanged. */
     vpatch(rom, 0xcdb7, 1, 0xa4);
     gameplay_patches |= 8;
+}
+
+/**
+ * Walking into a locked door opens it when the hero has a key, as the DOOR command would.
+ *
+ * A step checks its target at $B1CC in bank 0: GetBlockID ($AC17) leaves the tile in $3C and the tile's x, y in
+ * $42, $43. A tile from $0E up (doors are $11), or an NPC in the way, goes to $B1DD, which puts the target
+ * ($8E, $8F) back, drops 2 return addresses at $B1E5 (4 pla), plays the bump at $B1E9 (where the bonk counter and
+ * Damage Bonks hook), clears $4F and goes back to the main loop at $CB30. An NPC leaves a floor tile in $3C.
+ *
+ * This replaces the 4 pla at $B1E5 with jmp hook : nop. The hook does the 4 pla, then a door ($11), a key and a
+ * free slot in the open door table ($600C, 8 doors) open the door: the key is used, then $DCBA-$DCDF of the DOOR
+ * command (store the door, open sound $94, redraw at $AD66) runs as is, and it leaves at $B1EE, past the bump,
+ * so no bonk is counted or hurts. Anything else goes on to $B1E9 as before. The command's tail is not used: it
+ * waits for every button to be let go ($DCE0), which would stop a held walk, and it closes the command window
+ * ($CF6A), which is not open. Unlike the command, a full table keeps the key. The key use copies no_keys (no key
+ * needed or used) and unbreakable_keys (used only in the throne room, map 5) by flag, so call order does not matter.
+ *
+ * None of the hooks of Responsive Controls ($CAA2, the frame waits, the jsr $b219 sites) or Auto Stairs ($CDB7)
+ * is on the blocked path $B1CC-$B1F4, and an open door leaves it the same way a bump does.
+ *
+ * The code goes in the spare end of the map in bank 0 (bank 0 is mapped, as the hook is in bank 0 code), so this
+ * must run after the map is written; when that is full, in the fixed bank.
+ *
+ * @param rom The rom struct
+ */
+static void auto_doors(dw_rom *rom)
+{
+    static const uint8_t head[10] = {
+        0x68, 0x68, 0x68, 0x68,   /*   pla x4 : the code this replaced           */
+        0xa5, 0x3c,               /*   lda $3c : the tile that stopped the step  */
+        0xc9, 0x11,               /*   cmp #$11 : a locked door?                 */
+        0xd0, 0x00                /*   bne bonk (offset set below)               */
+    };
+    static const uint8_t have_key[4] = {
+        0xa5, 0xbf,               /*   lda $bf : keys                            */
+        0xf0, 0x0d                /*   beq bonk                                  */
+    };
+    static const uint8_t slot[16] = {
+        0xa2, 0x00,               /*   ldx #0 : find a free slot, as $DCAA does  */
+        0xbd, 0x0c, 0x60,         /* loop: lda $600c,x                           */
+        0xf0, 0x09,               /*   beq open                                  */
+        0xe8, 0xe8,               /*   inx : inx                                 */
+        0xe0, 0x10,               /*   cpx #$10                                  */
+        0xd0, 0xf5,               /*   bne loop                                  */
+        0x4c, 0xe9, 0xb1          /* bonk: jmp $b1e9 : the bump, as before       */
+    };
+    static const uint8_t use_key[2] = {
+        0xc6, 0xbf                /* open: dec $bf                               */
+    };
+    static const uint8_t use_key_unbreakable[8] = {
+        0xa5, 0x45,               /* open: lda $45 : map                         */
+        0xc9, 0x05,               /*   cmp #5 : the throne room                  */
+        0xd0, 0x02,               /*   bne +2                                    */
+        0xc6, 0xbf                /*   dec $bf                                   */
+    };
+    static const uint8_t open[41] = {
+        0xa5, 0x42, 0x9d, 0x0c, 0x60, /* lda $42 : sta $600c,x : the door's x    */
+        0xa5, 0x43, 0x9d, 0x0d, 0x60, /* lda $43 : sta $600d,x : the door's y    */
+        0xa5, 0x42, 0x38, 0xe5, 0x3a, /* lda $42 : sec : sbc $3a                 */
+        0x0a, 0x85, 0x0f,             /* asl a : sta $0f : x offset of the block */
+        0xa5, 0x43, 0x38, 0xe5, 0x3b, /* lda $43 : sec : sbc $3b                 */
+        0x0a, 0x85, 0x10,             /* asl a : sta $10 : y offset of the block */
+        0xa9, 0x00, 0x85, 0x4c,       /* lda #0 : sta $4c                        */
+        0xa9, 0x94, 0x00, 0x04, 0x17, /* lda #$94 : brk $04 $17 : the door sound */
+        0x20, 0x66, 0xad,             /* jsr $ad66 : draw the open door          */
+        0x4c, 0xee, 0xb1              /* jmp $b1ee : the end of the bump, no sound */
+    };
+    uint8_t code[sizeof head + sizeof have_key + sizeof slot + sizeof use_key_unbreakable + sizeof open];
+    uint8_t n = 0, key = 0;
+    int at;
+    uint16_t cpu;
+
+    if (!AUTO_DOORS(rom))
+        return;
+    printf("Opening doors automatically...\n");
+    memcpy(code, head, sizeof head);
+    n = sizeof head;
+    if (!NO_KEYS(rom)) {
+        memcpy(code + n, have_key, sizeof have_key);
+        n += sizeof have_key;
+        key = sizeof have_key;
+    }
+    code[9] = (uint8_t)(key + 13); /* bne bonk: over the key check and to the end of the slot search */
+    memcpy(code + n, slot, sizeof slot);
+    n += sizeof slot;
+    if (UNBREAKABLE_KEYS(rom) && !NO_KEYS(rom)) {
+        memcpy(code + n, use_key_unbreakable, sizeof use_key_unbreakable);
+        n += sizeof use_key_unbreakable;
+    } else if (!NO_KEYS(rom)) {
+        memcpy(code + n, use_key, sizeof use_key);
+        n += sizeof use_key;
+    }
+    memcpy(code + n, open, sizeof open);
+    n += sizeof open;
+
+    at = map_tail_space(rom, n);
+    cpu = (uint16_t)(at + 0x8000);
+    if (at < 0) {
+        at = dwr_try_free_space(rom->content, FIXED_FREE_START, n);
+        cpu = (uint16_t)at;
+    }
+    if (at < 0) {
+        printf("No room for Auto Doors.\n");
+        dwr_no_room();
+    }
+    patch(rom, (uint32_t)at, n, code);
+    /* Was: pla x4 at $B1E5. */
+    vpatch(rom, 0x31e5, 4, 0x4c, LO(cpu), HI(cpu), 0xea);
+    gameplay_patches |= 32;
 }
 
 #define RC_CPU(x) ((uint16_t)((x) < 0x4000 ? (x) + 0x8000 : (x)))
@@ -5425,58 +5542,85 @@ static void random_town_entrances(dw_rom *rom)
 }
 
 /**
- * Makes the hero name print instantly, regardless of its length or the message speed.
- * This resets message speed to Fast, so if you're using normal or slow, too bad.
+ * The message speed menu reads Normal, Fast, Faster (Slow is gone), and the hero name prints instantly.
+ * MessageSpeed ($E5) is the menu row: 0 Normal (2 frames a letter), 1 Fast (1 frame), 2 Faster (1 frame
+ * every 2 letters). A save from an older build with Slow (2) loads as Faster.
+ * The name letters left to print are counted in $6819, so the chosen speed is kept (older builds counted
+ * them in $E5 and every speed became Fast after the name). $681A toggles each letter for Faster.
+ * Build options use $E5 for the build and hard code Fast (text_scroller_extras); Instant Text skips the wait.
  *
  * @param rom The rom struct
  */
-void instant_name_print(dw_rom *rom)
+void text_speeds(dw_rom *rom)
 {
-	uint16_t newcodeSetSpeed, newcodeFindNameLength;
-    
-    // Crump's Brother's code always prints exactly 1 character of the player's name, and uses MessageSpeed for storing the selected build. Either his code or the following could be adjusted to share that zeropage address (0xe5), but… unless it really bothers someone, I'm not messing with that for the little it changes.
-    if (FAST_TEXT(rom) || BUILD_OPTIONS(rom))
-        return;
-    
-    vpatch(rom, 0x79f4, 1, 0x46 + 12); // That nasty BEQ to the next RTS eluded me for a while
-   
-    // If MessageSpeed ≠ 0, we're printing the name, so skip the WaitForNMI and decrement MessageSpeed so we know we printed 1 character
-    vpatch(rom, 0x7a33, 21,
-        0xe0, 0x00,         // CPX 0 — Is MessageSpeed == 0?
-        0xd0, 0x03,         // BNE 3 — No, branch over NMI
-        0x20, 0x74, 0xff,   // JSR WaitForNMI
-        0xa6, 0xe5,         // LDX MessageSpeed
-        0xe0, 0x00,         // CPX 0 — Is MessageSpeed == 0?
-        0xf0, 0x02,         // BEQ 2 — No, branch over DEC
-        0xc6, 0xe5,         // DEC MessageSpeed
-        0xa2, 0x00,         // LDX 0x00
-        0xca,               // DEX
-        0xe6, 0xd2,         // INC Caracter position or something
-        0x60                // RTS
-    );
+    uint16_t wait, setSpeed, findNameLength;
 
-    // When finding name length, we know the buffer contains the player name if we set MessageSpeed to 0xff: replace it with the name length
-    newcodeFindNameLength = find_free_space(rom->content, FIXED_FREE_START, 15);
-    vpatch(rom, 0x7897, 2, newcodeFindNameLength & 0xff, (newcodeFindNameLength >> 8) & 0xff); // Hook in NameToNameBuf at JSR FindNameEnd
-    vpatch(rom, newcodeFindNameLength, 15,
+    if (BUILD_OPTIONS(rom))
+        return;
+
+    /* " Which Text Speed Do You Want To Use?" ("Message" became "Text" to make room), then the 3 rows.
+     * 75 bytes, 1 fewer than vanilla; the window ends at its last row, so the spare byte is unread. */
+    vpatch(rom, 0x7194, 75,
+        0xa1, 0x07, 0x12, 0x74, 0x00, 0x86, 0x88,
+        0x81, 0x3a, 0x11, 0x12, 0x0c, 0x11, 0x81, 0x37, 0x0e, 0x21, 0x1d, 0x80,   /* Which Text */
+        0x80, 0x81, 0x36, 0x19, 0x0e, 0x0e, 0x0d, 0x81, 0x27, 0x18, 0x81, 0x3c, 0x18, 0x1e, 0x80, /* Speed Do You */
+        0x80, 0x81, 0x3a, 0x0a, 0x17, 0x1d, 0x81, 0x37, 0x18, 0x81, 0x38, 0x1c, 0x0e, 0x4b, 0x80, /* Want To Use? */
+        0x80, 0x80,
+        0x86, 0x31, 0x32, 0x35, 0x30, 0x24, 0x2f, 0x80,                     /* NORMAL */
+        0x80, 0x86, 0x29, 0x24, 0x36, 0x37, 0x80,                           /* FAST */
+        0x80, 0x86, 0x29, 0x24, 0x36, 0x37, 0x28, 0x35, 0x80);              /* FASTER */
+
+    if (FAST_TEXT(rom))
+        return;
+
+    vpatch(rom, 0x79f4, 1, 0x46 + 12); // That nasty BEQ to the next RTS eluded me for a while
+
+    wait = find_free_space(rom->content, FIXED_FREE_START, 35);
+    vpatch(rom, wait, 35,
+        0xae, 0x19, 0x68,   /*   ldx $6819 : dex : cpx #8 */
+        0xca, 0xe0, 0x08,
+        0xb0, 0x04,         /*   bcs speed   ; no name letters left */
+        0x8e, 0x19, 0x68,   /*   stx $6819   ; a name letter: no wait */
+        0x60,               /*   rts */
+        0xa5, 0xe5, 0x4a,   /* speed: lda $e5 : lsr */
+        0xb0, 0x05,         /*   bcs one     ; 1 Fast */
+        0xd0, 0x06,         /*   bne faster  ; 2 Faster */
+        0x20, 0x74, 0xff,   /*   jsr $ff74   ; 0 Normal: 2 frames */
+        0x4c, 0x74, 0xff,   /* one: jmp $ff74 */
+        0xee, 0x1a, 0x68,   /* faster: inc $681a : lda $681a : lsr */
+        0xad, 0x1a, 0x68,
+        0x4a,
+        0xb0, 0xf4,         /*   bcs one     ; every 2nd letter */
+        0x60);              /*   rts */
+    /* In place of the vanilla wait loop: X ends at $FF as it did. */
+    vpatch(rom, 0x7a31, 8,
+        0x20, wait & 0xff, wait >> 8,   /* jsr wait */
+        0xa2, 0xff,                     /* ldx #$ff */
+        0xe6, 0xd2,                     /* inc $d2 */
+        0x60);                          /* rts */
+
+    // When finding name length, $6819 is $ff if the buffer holds the player name: replace it with the name length
+    findNameLength = find_free_space(rom->content, FIXED_FREE_START, 17);
+    vpatch(rom, 0x7897, 2, findNameLength & 0xff, findNameLength >> 8); // Hook in NameToNameBuf at JSR FindNameEnd
+    vpatch(rom, findNameLength, 17,
         0x20, 0xd9, 0xb8,   // JSR FindNameEnd (original code)
         0x48,               // PHA
-        0xa5, 0xe5,         // LDA MessageSpeed
+        0xad, 0x19, 0x68,   // LDA $6819
         0xc9, 0xff,         // CMP #FF — Are we printing the name?
-        0x90, 0x03,         // BCC: no, skip to PLA+RTS
+        0x90, 0x04,         // BCC: no, skip to PLA+RTS
         0x98,               // TYA — A now contains name length
-        0x85, 0xe5,         // STA MessageSpeed
+        0x8d, 0x19, 0x68,   // STA $6819
         0x68,               // PLA
         0x60                // RTS
     );
 
-    // Set MessageSpeed = ff when we know we're about to print the name.
-    newcodeSetSpeed = find_free_space(rom->content, FIXED_FREE_START, 9);
-    vpatch(rom, 0x76b6, 2, newcodeSetSpeed & 0xff, (newcodeSetSpeed >> 8) & 0xff); // Hook over JMP DoNAME
-    vpatch(rom, newcodeSetSpeed, 9,
+    // Set $6819 = ff when we know we're about to print the name.
+    setSpeed = find_free_space(rom->content, FIXED_FREE_START, 10);
+    vpatch(rom, 0x76b6, 2, setSpeed & 0xff, setSpeed >> 8); // Hook over JMP DoNAME
+    vpatch(rom, setSpeed, 10,
         0x48,               // PHA
         0xa9, 0xff,         // LDA #FF
-        0x85, 0xe5,         // STA MessageSpeed
+        0x8d, 0x19, 0x68,   // STA $6819
         0x68,               // PLA
         0x4c, 0xf9, 0xb7    // Original JMP
     );
@@ -5530,6 +5674,7 @@ void apply_stuff_to_rom(dw_rom *rom)
     if (Z2_MAP(rom))
         map_z2_guard(rom);
     auto_stairs(rom);  /* must follow spike_rewrite: it uses the spike hole at $CD5C */
+    auto_doors(rom);   /* after the map: it uses the map's spare end */
     raft_piers(rom);
     randomize_attack_patterns(rom);
     randomize_zone_layout(rom);
@@ -5543,7 +5688,7 @@ void apply_stuff_to_rom(dw_rom *rom)
     dwr_fighters_ring(rom);
     lower_xp_reqs(rom);
     dwr_death_necklace(rom);
-    instant_name_print(rom);
+    text_speeds(rom);
     npc_guillotine(rom);
     randomize_flute_song(rom);
     dwr_speed_hacks(rom);
@@ -5677,7 +5822,7 @@ static void spoiler_log(dw_rom *rom, const char *path, uint64_t crc)
             {SAFE_START(rom) != 0, "Safe Start"}, {QUICK_SPELL(rom) != 0, "Quick Spell"},
             {QUICK_SPELL_SWAP(rom) != 0, "Swap Quick Spell"}, {FAST_HILLS(rom) != 0, "Fast Hills"},
             {ENCOUNTER_RATE(rom) != 0, "Encounter Rate", VALUE_NAME(encounter_names, ENCOUNTER_RATE(rom))}, {AUTO_RETURN(rom) != 0, "Auto Return"},
-            {RESPONSIVE_CONTROLS(rom) != 0, "Responsive Controls"}, {AUTO_STAIRS(rom) != 0, "Auto Stairs"},
+            {RESPONSIVE_CONTROLS(rom) != 0, "Responsive Controls"}, {AUTO_STAIRS(rom) != 0, "Auto Stairs"}, {AUTO_DOORS(rom) != 0, "Auto Doors"},
             {DEATH_NECKLACE(rom) != 0, "Death Necklace"}, {TORCH_IN_BATTLE(rom) != 0, "Torches in Battle"},
             {REPEL_IN_DUNGEONS(rom) != 0, "Repel in Dungeons"}, {PERMANENT_REPEL(rom) != 0, "Permanent Repel"},
             {PERMANENT_TORCH(rom) != 0, "Permanent Torch"}, {ALTERNATE_RUNNING(rom) != 0, "Alternate Running Algorithm"},
@@ -5685,7 +5830,7 @@ static void spoiler_log(dw_rom *rom, const char *path, uint64_t crc)
             {RANDOMIZE_ZONES(rom) != 0, "Random Monster Zones"}, {RANDOM_ENEMY_STATS(rom) != 0, "Random Monster Stats"},
             {RANDOM_ENEMY_DROPS(rom) != 0, "Random Monster XP & Gold"}, {CONSISTENT_STATS(rom) != 0, "Make Random Stats Consistent"},
             {SCARED_SLIMES(rom) != 0, "Scared Metal Slimes"}, {SCALED_SLIMES(rom) != 0, "Scaled Metal Slime XP"},
-            {NORMALIZED_XP_GOLD(rom) != 0, "Normalized Monster XP/Gold"}, {FAST_TEXT(rom) != 0, "Fast Text"},
+            {NORMALIZED_XP_GOLD(rom) != 0, "Normalized Monster XP/Gold"}, {FAST_TEXT(rom) != 0, "Instant Text"},
             {SPEED_HACKS(rom) != 0, "Speed Hacks"}, {(FAST_XP(rom) | VERY_FAST_XP(rom)) != 0, "Leveling Speed", VERY_FAST_XP(rom) ? "Very Fast" : "Fast"},
             {OPEN_CHARLOCK(rom) != 0, "Open Charlock"}, {SHORT_CHARLOCK(rom) != 0, "Short Charlock"},
             {EASY_CHARLOCK(rom) != 0, "Easy Charlock"}, {FREE_CHARLOCK(rom) != 0, "Free Charlock"},

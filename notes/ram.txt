@@ -51,7 +51,7 @@ Address         | Function                | Notes
                 |                         |
 0xe4            | Quest progress          | 0x80=unused, 0x40=Killed Green Dragon, 0x20=unused, 0x10=unused, 0x8=unused,
                 |                         | 0x4=Killed Dragonlord, 0x2=Killed Golem, 0x1=unused
-0xe5            | Message Speed           | 0 = fast, 1 = normal, 2 = slow
+0xe5            | Message Speed           | Vanilla: 0 = fast, 1 = normal, 2 = slow. DWR with builds Original: 0 = normal, 1 = fast, 2 = faster
 0x320           | Treasure chest array    |
 0x6000-0x8000   | SRAM                    |
 
@@ -74,6 +74,8 @@ Randomizer RAM (not in the original game; vanilla use of $6900-$6BFF is unverifi
 0x6813-0x6815   | Return town per slot    | Saved Return to Town index for each save slot
 0x6816          | Vertical bridge flag    | Set when the last overworld block lookup found tile $D (a north-south bridge)
 0x6817-0x6818   | Responsive Controls     | Hero x, y when a step ended (0x680b holds the map), to tell if the tile moved him
+0x6819          | Name letters left       | Hero name letters still to print with no wait ($FF while the name is being found)
+0x681a          | Faster text toggle      | Faster message speed: waits on every 2nd letter
 0x6820-0x6821   | AP items received       | Archipelago builds (layout from common/archipelago.c): live count, written by the client
 0x6822-0x6825   | AP chest bits           | Bit n is chest n of the chest table (31 chests)
 0x6826          | AP search bits          | Bit n is search table entry n

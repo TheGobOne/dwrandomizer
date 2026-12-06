@@ -72,6 +72,7 @@ static void print_usage(const char *command, char *default_flags)
     printf("  --auto-return on|off\n");
     printf("  --responsive-controls on|off\n");
     printf("  --auto-stairs on|off\n");
+    printf("  --auto-doors on|off\n");
     printf("  --spoiler on|off\n");
     printf("  --ap-slot <name>   (Archipelago mode, for this slot name)\n");
     printf("  --ap-patch <file>  (Archipelago mode from the dwr.txt inside an .apdwr zip, which also sets the flags and seed if they are left out)\n");
@@ -170,7 +171,7 @@ int main(int argc, char **argv)
     char *input_file, *output_dir;
     static const char *const bank_levels[4] = {"normal", "easy", "strict", "verystrict"};
     /* -1 and 0 for the cap: not given, so the flags decide. */
-    int responsive = -1, bank_cap = 0, bank_level = -1, encounters = -1, quick_spell = -1, quick_swap = -1, no_blink = -1, fast_hills = -1, key_herb = -1, free_charlock = -1, auto_return = -1, auto_stairs = -1, biome = -1, z2_map = -1, lock_tantegel = -1, shuffle = -1;
+    int responsive = -1, bank_cap = 0, bank_level = -1, encounters = -1, quick_spell = -1, quick_swap = -1, no_blink = -1, fast_hills = -1, key_herb = -1, free_charlock = -1, auto_return = -1, auto_stairs = -1, auto_doors = -1, biome = -1, z2_map = -1, lock_tantegel = -1, shuffle = -1;
     int run_bank = -1, safe_start = -1, fast_flute = -1, discard_flute = -1, no_shake = -1;
     int no_spell_flash = -1, no_red_flash = -1, no_music = -1, dont_mute_jingles = -1, skip_credits = -1, menu_wrap = -1, race_card = 0;
     static const char *const encounter_rates[4] = {"default", "low", "medium", "high"};
@@ -229,6 +230,8 @@ int main(int argc, char **argv)
             auto_return = on_off(argv[1], argv[2]);
         } else if (!strcmp(argv[1], "--auto-stairs")) {
             auto_stairs = on_off(argv[1], argv[2]);
+        } else if (!strcmp(argv[1], "--auto-doors")) {
+            auto_doors = on_off(argv[1], argv[2]);
         } else if (!strcmp(argv[1], "--responsive-controls")) {
             responsive = on_off(argv[1], argv[2]);
         } else if (!strcmp(argv[1], "--z2-map")) {
@@ -381,7 +384,7 @@ int main(int argc, char **argv)
     const BOOL forced = memcmp(raw_before, raw, sizeof(raw)) != 0;
     /* A cap or level with Run Bank off is cleared below even when no option is given, so a code gives the
      * same flags and file name with or without other options. */
-    if (odd_flags || forced || bank_cap || bank_level >= 0 || encounters >= 0 || quick_spell >= 0 || quick_swap >= 0 || no_blink >= 0 || fast_hills >= 0 || key_herb >= 0 || free_charlock >= 0 || auto_return >= 0 || responsive >= 0 || auto_stairs >= 0 || biome >= 0 || z2_map >= 0 || lock_tantegel >= 0 || shuffle >= 0 ||
+    if (odd_flags || forced || bank_cap || bank_level >= 0 || encounters >= 0 || quick_spell >= 0 || quick_swap >= 0 || no_blink >= 0 || fast_hills >= 0 || key_herb >= 0 || free_charlock >= 0 || auto_return >= 0 || responsive >= 0 || auto_stairs >= 0 || auto_doors >= 0 || biome >= 0 || z2_map >= 0 || lock_tantegel >= 0 || shuffle >= 0 ||
             run_bank >= 0 || safe_start >= 0 || fast_flute >= 0 || discard_flute >= 0 || no_shake >= 0 ||
             no_spell_flash >= 0 || no_red_flash >= 0 || no_music >= 0 || dont_mute_jingles >= 0 || skip_credits >= 0 || menu_wrap >= 0 ||
             (!(raw[11] & 0x0c) && (raw[12] || (raw[14] & 0x01)))) {
@@ -404,6 +407,8 @@ int main(int argc, char **argv)
             raw[3] = (uint8_t)((raw[3] & 0xfd) | (auto_return ? 0x02 : 0));
         if (auto_stairs >= 0)
             raw[22] = (uint8_t)((raw[22] & 0xef) | (auto_stairs ? 0x10 : 0));
+        if (auto_doors >= 0)
+            raw[26] = (uint8_t)((raw[26] & 0xfe) | (auto_doors ? 0x01 : 0));
         /* The bits are those in common/dwr.h. For pairs, the low bit is on and the high bit is random. */
         if (run_bank >= 0)
             raw[11] = (uint8_t)((raw[11] & 0xf3) | (run_bank << 2));

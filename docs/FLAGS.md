@@ -121,6 +121,11 @@ Shuffle also works on the Vanilla map (Map Style: Vanilla). With no shuffle ever
 Stepping onto stairs takes them at once, the way stepping onto a town enters it, so there is no need to open the command window and choose `STAIRS`. It happens before any fight check on that step. Arriving on stairs, from other stairs or a warp, does nothing until you step off and back on. Charlock's hidden stairs work once you have found them by searching, and then you step off and back on. The `STAIRS` command still works, and Stair Shuffle is followed. It is part of the checksum. Command line: `--auto-stairs on`.
 
 
+#### Auto Doors ####
+
+Walking into a locked door opens it with a key, so there is no need to open the command window and choose `DOOR`. With no key the door stays shut and nothing happens. The `DOOR` command still works. It is part of the checksum. Command line: `--auto-doors on`.
+
+
 #### Free Charlock ####
 
 Entering Charlock from the overworld puts you in the Dragonlord's room, beside him and facing him. Nothing starts by itself: talk to him when you are ready, and the usual dialogue and fight follow. Erdrick's Sword and Erdrick's Armor are never in a Charlock chest, since most of Charlock is skipped. Short Charlock, Easy Charlock, Three's Company, Cursed Princess, Radish Finish and Disguised Dragonlord are turned off and disabled while it is on. No Armor in Charlock and No Sword in Charlock are turned on and locked while it is on, on the website and in the generator. Because it forces No Sword in Charlock on, every Free Charlock code is 44 characters. On a very full ROM the build stops, as it does for other flags that need space. It is part of the checksum, along with Auto Return. Command line: `--free-charlock on`.
@@ -473,9 +478,9 @@ Which stats the hero grows best in. Set on the Hero & Magic tab. By Crump's Brot
 #### Insta-print Player Name ####
 
 Text boxes will now display the player's name instantly, rather than character by character. Notes:
-* Feature is ignored if the `Fast Text` flag is on (it shouldn't matter then anyway) or a `Build Option` is selected (because Crump's Brother's code does something similar then).
-* Normal or Slow text speeds are converted to Fast. They could be handled but it would cost some bytes and pain, and nobody uses them anyway!
-* While the name prints instantly regardless of its length, having a long name might require more lines for some texts to be displayed, and that does take a little more time. To some extent, that is even true with mcgrew's official DWR when the `Fast Text` flag is on. But there really isn't anything to be done about that.
+* Feature is ignored if the `Instant Text` flag is on (it shouldn't matter then anyway) or a `Build Option` is selected (because Crump's Brother's code does something similar then).
+* The message speed menu offers `Normal`, `Fast` and `Faster` (`Slow` is gone). `Faster` waits 1 frame every 2 letters, twice as fast as `Fast`. The chosen speed is kept after the name prints.
+* While the name prints instantly regardless of its length, having a long name might require more lines for some texts to be displayed, and that does take a little more time. To some extent, that is even true with mcgrew's official DWR when the `Instant Text` flag is on. But there really isn't anything to be done about that.
 
 
 ## Command line options ##

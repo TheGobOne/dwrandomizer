@@ -31,6 +31,7 @@ New in 1.5: 6 new map shapes (Highlands, Provinces, Isles, Serpent, Labyrinth, F
 | **Show Key & Herb Counter** | Keys and herbs on the bottom row of the stats window. |
 | **Disable Screen Shake** | Keeps the screen still when you take damage. |
 | **Auto Stairs** | Stepping onto stairs takes them right away, with no STAIRS command. |
+| **Auto Doors** | Walking into a locked door opens it with a key, with no DOOR command. |
 | **Responsive Controls** | Short presses are no longer missed; on the overworld, walking and the command window answer at once. |
 | **Fast Hills** | A step onto a hill takes as long as a step onto grass. |
 | **No Sword in Charlock** | Erdrick's Sword is never in a chest in Charlock Castle. |
