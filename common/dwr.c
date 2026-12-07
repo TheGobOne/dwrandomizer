@@ -2765,7 +2765,7 @@ static void begin_quest_checksum(dw_rom *rom, uint64_t crc)
  * flag is set, the block is a bridge and the map is the overworld. The flag is cleared at the start of $AC17,
  * so the Rainbow Bridge (set without the lookup) is never drawn as a vertical one. The shore check at $ABE8
  * counts water and bridge tiles as water (no foam beside them); it now counts tile $D too. The tiles are 2 blank,
- * unused slots ($55, $56, $57 and $78) of the background pattern table. They hold the vanilla east-west bridge
+ * unused slots ($55, $56, $79 and $78) of the background pattern table. They hold the vanilla east-west bridge
  * turned 90 degrees, so the north-south bridge is the same art as the across bridge.
  */
 /* The spare end of the overworld map in bank 0 ($9D5D-$A652), for code that only bank 0 code calls.
@@ -2779,7 +2779,7 @@ static void vertical_bridges(dw_rom *rom)
 {
     const uint16_t flag = 0x6816;
     /* Top left, top right, bottom left, bottom right: the vanilla bridge turned 90 degrees. */
-    const uint8_t tiles[4] = {0x55, 0x56, 0x57, 0x78};
+    const uint8_t tiles[4] = {0x55, 0x56, 0x79, 0x78};   /* not $57: text uses it */
     /* 4 tiles of 16 bytes: the vanilla bridge's pixels turned 90 degrees clockwise. */
     static const uint8_t art[64] = {
         0xf0, 0x78, 0xa4, 0xbc, 0xd2, 0xde, 0xd2, 0xde, 0x07, 0x03, 0x81, 0x81, 0xc0, 0xc0, 0xc0, 0xc0,
@@ -5573,8 +5573,6 @@ void text_speeds(dw_rom *rom)
     if (FAST_TEXT(rom))
         return;
 
-    vpatch(rom, 0x79f4, 1, 0x46 + 12); // That nasty BEQ to the next RTS eluded me for a while
-
     wait = find_free_space(rom->content, FIXED_FREE_START, 35);
     vpatch(rom, wait, 35,
         0xae, 0x19, 0x68,   /*   ldx $6819 : dex : cpx #8 */
@@ -5674,7 +5672,6 @@ void apply_stuff_to_rom(dw_rom *rom)
     if (Z2_MAP(rom))
         map_z2_guard(rom);
     auto_stairs(rom);  /* must follow spike_rewrite: it uses the spike hole at $CD5C */
-    auto_doors(rom);   /* after the map: it uses the map's spare end */
     raft_piers(rom);
     randomize_attack_patterns(rom);
     randomize_zone_layout(rom);
@@ -5755,6 +5752,7 @@ void apply_stuff_to_rom(dw_rom *rom)
     auto_return(rom);
     responsive_controls(rom);
     step_counter(rom);   /* after Responsive Controls: both use the spare end of the map */
+    auto_doors(rom);     /* after the per-frame hooks: it runs once per bump, so it takes the map's spare end last */
     fast_hills(rom);
     run_bank_start_init(rom);
     /* Last, so its hooks chain onto everything above. */
