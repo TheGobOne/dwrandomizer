@@ -4438,8 +4438,8 @@ static void auto_stairs(dw_rom *rom)
  * Damage Bonks hook), clears $4F and goes back to the main loop at $CB30. An NPC leaves a floor tile in $3C.
  *
  * This replaces the 4 pla at $B1E5 with jmp hook : nop. The hook does the 4 pla, then a door ($11), a key and a
- * free slot in the open door table ($600C, 8 doors) open the door: the key is used, then $DCBA-$DCDF of the DOOR
- * command (store the door, open sound $94, redraw at $AD66) runs as is, and it leaves at $B1EE, past the bump,
+ * free slot in the open door table ($600C, 8 doors) open the door: the key is used, then a copy of what $DCBA-$DCDF
+ * of the DOOR command does (store the door, open sound $94, redraw at $AD66) runs, and it leaves at $B1EE, past the bump,
  * so no bonk is counted or hurts. Anything else goes on to $B1E9 as before. The command's tail is not used: it
  * waits for every button to be let go ($DCE0), which would stop a held walk, and it closes the command window
  * ($CF6A), which is not open. Unlike the command, a full table keeps the key. The key use copies no_keys (no key
@@ -4483,12 +4483,12 @@ static void auto_doors(dw_rom *rom)
         0xd0, 0x02,               /*   bne +2                                    */
         0xc6, 0xbf                /*   dec $bf                                   */
     };
-    static const uint8_t open[41] = {
+    static const uint8_t open[37] = {
         0xa5, 0x42, 0x9d, 0x0c, 0x60, /* lda $42 : sta $600c,x : the door's x    */
-        0xa5, 0x43, 0x9d, 0x0d, 0x60, /* lda $43 : sta $600d,x : the door's y    */
-        0xa5, 0x42, 0x38, 0xe5, 0x3a, /* lda $42 : sec : sbc $3a                 */
+        0x38, 0xe5, 0x3a,             /* sec : sbc $3a                           */
         0x0a, 0x85, 0x0f,             /* asl a : sta $0f : x offset of the block */
-        0xa5, 0x43, 0x38, 0xe5, 0x3b, /* lda $43 : sec : sbc $3b                 */
+        0xa5, 0x43, 0x9d, 0x0d, 0x60, /* lda $43 : sta $600d,x : the door's y    */
+        0x38, 0xe5, 0x3b,             /* sec : sbc $3b                           */
         0x0a, 0x85, 0x10,             /* asl a : sta $10 : y offset of the block */
         0xa9, 0x00, 0x85, 0x4c,       /* lda #0 : sta $4c                        */
         0xa9, 0x94, 0x00, 0x04, 0x17, /* lda #$94 : brk $04 $17 : the door sound */
@@ -5544,16 +5544,17 @@ static void random_town_entrances(dw_rom *rom)
 /**
  * The message speed menu reads Normal, Fast, Faster (Slow is gone), and the hero name prints instantly.
  * MessageSpeed ($E5) is the menu row: 0 Normal (2 frames a letter), 1 Fast (1 frame), 2 Faster (1 frame
- * every 2 letters). A save from an older build with Slow (2) loads as Faster.
+ * every 2 letters). A new quest starts on 1, Fast (the game's own default, $BD2F and $F8DC, was Normal).
+ * A save from an older build keeps its number: Fast (0) loads as Normal, Normal (1) as Fast, Slow (2) as Faster.
  * The name letters left to print are counted in $6819, so the chosen speed is kept (older builds counted
  * them in $E5 and every speed became Fast after the name). $681A toggles each letter for Faster.
  * Build options use $E5 for the build and hard code Fast (text_scroller_extras); Instant Text skips the wait.
  *
  * @param rom The rom struct
  */
-void text_speeds(dw_rom *rom)
+static void text_speeds(dw_rom *rom)
 {
-    uint16_t wait, setSpeed, findNameLength;
+    uint16_t wait;
 
     if (BUILD_OPTIONS(rom))
         return;
@@ -5597,25 +5598,23 @@ void text_speeds(dw_rom *rom)
         0xe6, 0xd2,                     /* inc $d2 */
         0x60);                          /* rts */
 
-    // When finding name length, $6819 is $ff if the buffer holds the player name: replace it with the name length
-    findNameLength = find_free_space(rom->content, FIXED_FREE_START, 17);
-    vpatch(rom, 0x7897, 2, findNameLength & 0xff, findNameLength >> 8); // Hook in NameToNameBuf at JSR FindNameEnd
-    vpatch(rom, findNameLength, 17,
+    /* The 2 name hooks go in $BA3C-$BA53 of bank 1, spare since apply_stuff_to_rom clears it, so they take no
+     * fixed bank room. Both are reached from bank 1 code, so bank 1 is mapped. */
+    // When finding name length, $6819 is $ff if the buffer holds the player name: replace it with the name length.
+    // The caller loads A next ($B89A: lda #$fa), so A is not kept; C is the cmp result, as before.
+    vpatch(rom, 0x7897, 2, 0x3c, 0xba); // Hook in NameToNameBuf at JSR FindNameEnd
+    vpatch(rom, 0x7a3c, 14,
         0x20, 0xd9, 0xb8,   // JSR FindNameEnd (original code)
-        0x48,               // PHA
         0xad, 0x19, 0x68,   // LDA $6819
         0xc9, 0xff,         // CMP #FF — Are we printing the name?
-        0x90, 0x04,         // BCC: no, skip to PLA+RTS
-        0x98,               // TYA — A now contains name length
-        0x8d, 0x19, 0x68,   // STA $6819
-        0x68,               // PLA
+        0xd0, 0x03,         // BNE: no, done
+        0x8c, 0x19, 0x68,   // STY $6819: the name length
         0x60                // RTS
     );
 
     // Set $6819 = ff when we know we're about to print the name.
-    setSpeed = find_free_space(rom->content, FIXED_FREE_START, 10);
-    vpatch(rom, 0x76b6, 2, setSpeed & 0xff, setSpeed >> 8); // Hook over JMP DoNAME
-    vpatch(rom, setSpeed, 10,
+    vpatch(rom, 0x76b6, 2, 0x4a, 0xba); // Hook over JMP DoNAME
+    vpatch(rom, 0x7a4a, 10,
         0x48,               // PHA
         0xa9, 0xff,         // LDA #FF
         0x8d, 0x19, 0x68,   // STA $6819
@@ -5643,7 +5642,7 @@ void apply_stuff_to_rom(dw_rom *rom)
     memset(&rom->content[0x6181], 0xff, 0x6194 - 0x6181);
     memset(&rom->content[0x6bc0], 0xff, 0x6bc4 - 0x6bc0);
 #endif
-    memset(&rom->content[0x7a3c], 0xff, 0x7a59 - 0x7a3c); // Might be partially used by code that is just before that (making hero name print instantly)
+    memset(&rom->content[0x7a3c], 0xff, 0x7a59 - 0x7a3c); // $BA3C-$BA58: a vanilla routine no build calls; text_speeds puts its name hooks there. $BA3B, the RTS the branch at $B9F3 lands on, stays.
     memset(&rom->content[0xc288], 0xff, 0xc529 - 0xc288);
     memset(&rom->content[0xc6c9], 0xff, 0xc6f0 - 0xc6c9);
     memset(&rom->content[0xc7ec], 0xff, 0xc9b5 - 0xc7ec);

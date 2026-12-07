@@ -51,7 +51,7 @@ Address         | Function                | Notes
                 |                         |
 0xe4            | Quest progress          | 0x80=unused, 0x40=Killed Green Dragon, 0x20=unused, 0x10=unused, 0x8=unused,
                 |                         | 0x4=Killed Dragonlord, 0x2=Killed Golem, 0x1=unused
-0xe5            | Message Speed           | Vanilla: 0 = fast, 1 = normal, 2 = slow. DWR with builds Original: 0 = normal, 1 = fast, 2 = faster
+0xe5            | Message Speed           | Vanilla: 0 = fast, 1 = normal, 2 = slow. DWR with Build Options Original: 0 = normal, 1 = fast, 2 = faster; a new quest starts on 1. Other Build Options keep the build here
 0x320           | Treasure chest array    |
 0x6000-0x8000   | SRAM                    |
 

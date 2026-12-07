@@ -659,7 +659,7 @@ const TABS = [
    {"title":"Fairy Flute","note":"","ids":["warp","discardflute","flutefor","flutefast"]}
   ],
   "items":[
-   ["build","Build Options","Original: your name picks the stats that grow best. Each one loses 10%, then gets 3 added. Example: 10 becomes 9, then 12.\nFree Selection: you choose the build, and name length does not matter.\nFree Selection Plus: Free Selection with 2 more builds.\nFree Selection Unified: one build with the best of all of them and no Str/MP penalties.","s",["Original","Free Selection","Free Selection Plus","Free Selection Unified","Random"]],
+   ["build","Build Options","Original: your name picks the stats that grow best. Each one loses 10%, then gets 3 added. Example: 10 becomes 9, then 12.\nFree Selection: you choose the build, and name length does not matter.\nFree Selection Plus: Free Selection with 2 more builds.\nFree Selection Unified: one build with the best of all of them and no Str/MP penalties.\nAny choice but Original puts CHANGE BUILD on the title menu in place of message speed, and text runs at Fast.","s",["Original","Free Selection","Free Selection Plus","Free Selection Unified","Random"]],
    ["growth","Random Growth","Stat growth at each level will be randomized.","t"],
    ["xp","Random XP Requirements","Experience requirements for each level will be randomized.","t"],
    ["levelspeed","Leveling Speed","How fast the hero levels.","s",["Normal","Fast","Very Fast"]],
@@ -764,7 +764,7 @@ const TABS = [
   "blurb":"Pace, menus and on-screen numbers.",
   "sections":[{"title":"Pace","note":"","ids":["fasttext","speed","wrap","skipcredits","responsive","fasthills"]},{"title":"Numbers","note":"","ids":["deathctr","keyherb","nonumbers"]}],
   "items":[
-   ["fasttext","Instant Text","All text prints instantly.","c"],
+   ["fasttext","Instant Text","All text prints instantly. The title menu's message speed then changes nothing.","c"],
    ["speed","Speed Hacks","Various aspects of the game will be much faster.","c"],
    ["wrap","Menu Wrapping","The menu cursor wraps from the last choice to the first.","c"],
    ["skipcredits","Skip Original Credits","Skip the original credits and go straight to the stat scroll.","c"],
@@ -1525,7 +1525,7 @@ function romBlock(){
   return {input:inp,status:st,label:lab,forget,name:nm};
 }
 /* Flags that add code to the ROM, largest first. Sizes from the find_free_space calls in common/dwr.c. */
-const SPACE_FLAGS=['freecharlock','bank','warp','hurtdoors','build','encounters','keyherb','radish','runmech','lvlrefill','returnesc','guillotine','unbreakable'];
+const SPACE_FLAGS=['freecharlock','bank','warp','hurtdoors','build','encounters','keyherb','radish','runmech','lvlrefill','returnesc','guillotine','unbreakable','autodoors'];
 /* Whether the same build without the personal options fits. They are free to drop: they stay out of the shared code. */
 let personalFixCache=null;
 function personalAloneFixes(){

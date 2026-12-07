@@ -123,7 +123,7 @@ Stepping onto stairs takes them at once, the way stepping onto a town enters it,
 
 #### Auto Doors ####
 
-Walking into a locked door opens it with a key, so there is no need to open the command window and choose `DOOR`. With no key the door stays shut and nothing happens. The `DOOR` command still works. It is part of the checksum. Command line: `--auto-doors on`.
+Walking into a locked door opens it with a key, so there is no need to open the command window and choose `DOOR`. With no key, or with 8 doors already open on the map, the step is a normal bump: the bump sound plays, and it counts for the bonk counter and Bonk Damage. With `Don't Require Magic Keys` any locked door opens on contact. Blast doors from `Hurtmore Doors` still need the spell. The `DOOR` command still works. It is part of the checksum. Command line: `--auto-doors on`.
 
 
 #### Free Charlock ####
@@ -479,7 +479,8 @@ Which stats the hero grows best in. Set on the Hero & Magic tab. By Crump's Brot
 
 Text boxes will now display the player's name instantly, rather than character by character. Notes:
 * Feature is ignored if the `Instant Text` flag is on (it shouldn't matter then anyway) or a `Build Option` is selected (because Crump's Brother's code does something similar then).
-* The message speed menu offers `Normal`, `Fast` and `Faster` (`Slow` is gone). `Faster` waits 1 frame every 2 letters, twice as fast as `Fast`. The chosen speed is kept after the name prints.
+* The message speed menu offers `Normal`, `Fast` and `Faster` (`Slow` is gone). `Faster` waits 1 frame every 2 letters, twice as fast as `Fast`. The chosen speed is kept after the name prints. A new quest starts on `Fast`. A save from an older version keeps its stored number, so `Fast` loads as `Normal`, `Normal` as `Fast` and `Slow` as `Faster`.
+* With `Instant Text` on, the speed menu changes nothing. With a `Build Option` other than `Original`, the title menu shows `CHANGE BUILD` in its place and text runs at `Fast`.
 * While the name prints instantly regardless of its length, having a long name might require more lines for some texts to be displayed, and that does take a little more time. To some extent, that is even true with mcgrew's official DWR when the `Instant Text` flag is on. But there really isn't anything to be done about that.
 
 
