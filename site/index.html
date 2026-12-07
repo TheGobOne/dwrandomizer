@@ -567,9 +567,9 @@ body.compact .opt .tog{min-height:1.5rem}
 /* Saved personal presets are as wide as the PRESETS buttons (18rem), plus the 44px x and its 10px gap; a 2nd column appears when it fits. */
 .idpresets .presetarea .presetsaved .presetgrid{display:grid!important;grid-template-columns:repeat(auto-fill,min(100%,calc(18rem + 54px)));gap:.3rem 1rem}
 .idpresets .presetarea .presetsaved .savedpreset .preset{flex:0 1 18rem;max-width:18rem}
-.title{position:relative;padding-left:7rem!important;padding-right:7rem!important}
-.title h1{font-size:min(24px,calc((100vw - 20rem) / 53))!important}
-.title .clogbtn{position:absolute;left:.6rem;top:50%;transform:translateY(-50%);background:#000;color:#fff;border:2px solid currentColor;padding:.2rem .6rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:.8rem;z-index:2}
+.title{position:relative;display:flex;align-items:center;justify-content:center;min-height:36px;padding-left:clamp(112px,12vw,152px)!important;padding-right:clamp(112px,12vw,152px)!important}
+.title h1{font-size:min(24px,calc((100vw - clamp(260px,26vw,350px)) / 53))!important;line-height:1.25!important}
+.title .clogbtn{position:absolute;left:8px;top:50%;transform:translateY(-50%);background:#000;color:#fff;border:2px solid currentColor;padding:4px 8px!important;min-height:0!important;font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:clamp(9px,calc((100vw - 260px) / 78),13px)!important;line-height:1.15!important;white-space:nowrap;z-index:2}
 .title .clogbtn.glow{color:#ffd23f;animation:glowpulse 1.6s ease-in-out infinite alternate}
 .title .clogbtn.active{background:#ffd23f;color:#000}
 </style>
