@@ -1804,11 +1804,13 @@ function goBlock(out){
       showResult(out_name,lines,r.spoilerText?data:null);
     }catch(e){ o.textContent=e.message||'Something went wrong while randomizing.'; }
     b.disabled=false; }});
-  /* Not kept between visits, so a racer never gets a spoiler checksum by accident. */
+  /* Not kept between visits, so a racer never gets a spoiler checksum by accident. A personal preset saved with it on turns it back on. */
   const sp=el('button',{type:'button',class:'tog',role:'checkbox',id:'spoilerlog','aria-labelledby':'spoilerlogn','aria-describedby':'spoilerlogd'});
   const spaint=()=>{ const on=!!State.spoiler; sp.dataset.state=on?'1':'0'; sp.setAttribute('aria-checked',on?'true':'false');
     sp.replaceChildren(el('span',{class:'mark','aria-hidden':'true',text:on?'[x]':'[ ]'})); spoiler.classList.toggle('spoileron',on); };
   sp.addEventListener('click',()=>{ State.spoiler=!State.spoiler; spaint(); State.showChecksum(''); State.clearDone&&State.clearDone(); });
+  /* A personal preset saves the Spoiler Log choice and puts it back. */
+  State.setSpoiler=on=>{ if(!!State.spoiler===on) return; State.spoiler=on; spaint(); State.showChecksum(''); State.clearDone&&State.clearDone(); };
   sp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); sp.click(); } });
   const spoiler=el('div',{class:'opt k-toggle spoilertag','data-id':'spoilerlog'},sp,
     el('label',{class:'name',id:'spoilerlogn',for:'spoilerlog',text:'Spoiler Log',onclick:e=>{e.preventDefault();sp.click();sp.focus();}}),
@@ -1844,7 +1846,9 @@ function presetArea(){
     grid.replaceChildren(...presetButtons('mini',applyPreset));
     saved.hidden=!savedPresets().length;
     mine.replaceChildren(...savedPresets().map(p=>el('span',{class:'savedpreset'},
-      el('button',{type:'button',class:'mini preset',title:p.flags,text:p.name,onclick:e=>applyPreset(p.name,()=>State.setFlags(p.flags),e.currentTarget)}),
+      el('button',{type:'button',class:'mini preset',title:p.flags,text:p.name,onclick:e=>{ applyPreset(p.name,()=>State.setFlags(p.flags),e.currentTarget);
+        /* Presets saved before the Spoiler Log was kept have no field: leave the checkbox as it is. */
+        if(State.lastOk!==false&&typeof p.spoiler==='boolean'&&State.setSpoiler) State.setSpoiler(p.spoiler); }}),
       el('button',{type:'button',class:'mini presetdel','aria-label':'Delete preset '+p.name,text:'X',onclick:e=>{
         /* The row asks in place: Delete or Keep. Escape keeps it. */
         const row=e.currentTarget.parentElement;
@@ -1860,7 +1864,7 @@ function presetArea(){
     if(!n){ say('Name it first.'); return; }
     if(PRESETS.some(p=>p.name.toLowerCase()===n.toLowerCase())){ say('That name is built in.'); return; }
     const list=savedPresets().filter(x=>x.name.toLowerCase()!==n.toLowerCase());
-    list.push({name:n,flags:State.flags(true)});
+    list.push({name:n,flags:State.flags(true),spoiler:!!State.spoiler});
     if(storePresets(list)) say(''); else say('This browser would not save it.');
     name.value=''; paint();
   }
