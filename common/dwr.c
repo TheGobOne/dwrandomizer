@@ -5554,7 +5554,7 @@ static void random_town_entrances(dw_rom *rom)
  */
 static void text_speeds(dw_rom *rom)
 {
-    uint16_t wait;
+    uint16_t wait, blip;
 
     if (BUILD_OPTIONS(rom))
         return;
@@ -5591,6 +5591,21 @@ static void text_speeds(dw_rom *rom)
         0x4a,
         0xb0, 0xf4,         /*   bcs one     ; every 2nd letter */
         0x60);              /*   rts */
+    /* The letter blip ($BA11: lda $d2 : lsr : bcc) plays on odd columns. At Faster that is every frame, which
+     * buzzes, so Faster plays it on every 4th column (every 2 frames, as at Fast). */
+    blip = find_free_space(rom->content, FIXED_FREE_START, 15);
+    vpatch(rom, blip, 15,
+        0xa5, 0xe5,         /*   lda $e5 : cmp #2 : C set at Faster */
+        0xc9, 0x02,
+        0xa5, 0xd2,         /*   lda $d2 : the column               */
+        0x90, 0x05,         /*   bcc odd                            */
+        0x29, 0x03,         /*   and #3 : cmp #3 : C set on 3       */
+        0xc9, 0x03,
+        0x60,               /*   rts                                */
+        0x4a,               /* odd: lsr : C set on odd, as vanilla  */
+        0x60);              /*   rts                                */
+    vpatch(rom, 0x7a11, 3, 0x20, blip & 0xff, blip >> 8);   /* jsr blip, in place of lda $d2 : lsr */
+
     /* In place of the vanilla wait loop: X ends at $FF as it did. */
     vpatch(rom, 0x7a31, 8,
         0x20, wait & 0xff, wait >> 8,   /* jsr wait */
@@ -5621,6 +5636,38 @@ static void text_speeds(dw_rom *rom)
         0x68,               // PLA
         0x4c, 0xf9, 0xb7    // Original JMP
     );
+}
+
+/* Build options: text runs Faster from its own wait. The vanilla wait reads $E5, which holds the stat build
+* here, so the wait is replaced at $BA31 after text_scroller_extras, which writes the Fast version there. */
+static void build_faster_text(dw_rom *rom)
+{
+    /* A build option owns $E5 (the stat build), so text runs Faster from its own wait: 1 frame every 2 letters,
+     * as Faster does. Instant Text patches the frame wait itself, so it is skipped here. */
+    const uint8_t faster[13] = {
+        0xee, 0x1a, 0x68,   /* inc $681a : lda $681a : lsr  */
+        0xad, 0x1a, 0x68,
+        0x4a,
+        0x90, 0x03,         /* bcc skip ; every 2nd letter   */
+        0x20, 0x74, 0xff,   /* jsr $ff74 : 1 frame           */
+        0x60                /* skip: rts                     */
+    };
+    /* The stub at $BA31 calls it, then sets X and $D2 as the wait loop did. */
+    const uint8_t stub[8] = {0x20, 0x3c, 0xba, 0xa2, 0xff, 0xe6, 0xd2, 0x60};
+
+    if (FAST_TEXT(rom))
+        return;
+    vpatch(rom, 0x7a3c, 13, faster[0], faster[1], faster[2], faster[3], faster[4], faster[5],
+        faster[6], faster[7], faster[8], faster[9], faster[10], faster[11], faster[12]);
+    vpatch(rom, 0x7a31, 8, stub[0], stub[1], stub[2], stub[3], stub[4], stub[5], stub[6], stub[7]);
+    /* The letter blip ($BA11: lda $d2 : lsr : bcc) plays on odd columns, so at 2 letters a frame it would restart
+     * every frame and buzz. It plays on every 4th column instead, once every 2 frames as at Fast. */
+    vpatch(rom, 0x7a49, 7,
+        0xa5, 0xd2,         /* lda $d2 : the column */
+        0x29, 0x03,         /* and #3               */
+        0xc9, 0x03,         /* cmp #3 : C set on 3  */
+        0x60);              /* rts                  */
+    vpatch(rom, 0x7a11, 3, 0x20, 0x49, 0xba);   /* jsr $ba49, in place of lda $d2 : lsr */
 }
 
 /**
@@ -5745,6 +5792,8 @@ void apply_stuff_to_rom(dw_rom *rom)
     speed_up_harp_and_princess(rom);
     forfeit_trigger(rom);
     stat_build_choices(rom);
+    if (BUILD_OPTIONS(rom))
+        build_faster_text(rom); /* last: stat_build_choices writes the Fast wait at $BA31 */
     not_sharing_the_world(rom);
     /* Gameplay, so it gets its room before the music does. Then the same flags always give the same game. */
     free_charlock(rom);
