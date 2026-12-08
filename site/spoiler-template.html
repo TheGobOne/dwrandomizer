@@ -704,6 +704,10 @@ function buildOverworldBase() {
       else put(x, y, [0, 1, 0, 1], 0, VBRIDGE_TILES);
       continue;
     }
+    if (n === 0xe) {
+      put(x, y, [0x7a, 0x7a, 0x7a, 0x7a], 0);
+      continue;
+    }
     let b = look[n];
     if (n === 4) { const m = (!wet(x, y-1)?1:0) + (!wet(x-1, y)?2:0) + (!wet(x+1, y)?4:0) + (!wet(x, y+1)?8:0); b = m ? 23 + m : 15; }
     const e = b * 5;

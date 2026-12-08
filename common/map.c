@@ -79,7 +79,7 @@ static void shift_bytes(uint8_t *start, uint8_t *end)
  * @param pointers A pointer to the in-game overworld map pointers.
  * @return The number of bytes saved
  */
-static int optimize_map(uint8_t *encoded_map, uint16_t *pointers)
+static int optimize_map(uint8_t *encoded_map, uint16_t *pointers, uint16_t base)
 {
     int i, j, saved = 0;
     uint8_t *start, *end;
@@ -95,7 +95,7 @@ static int optimize_map(uint8_t *encoded_map, uint16_t *pointers)
         }
         if (j < i)
             continue;
-        start = &encoded_map[pointers[i] - 0x9d5d - 1];
+        start = &encoded_map[pointers[i] - base - 1];
         if (*start >> 4 == *(start+1) >> 4 && *start <= *(start+1)) {
             ++saved;
             at = pointers[i];
@@ -171,6 +171,8 @@ static BOOL map_encode(dw_map *map)
     memset(encoded, 0xff, MAP_DIM * MAP_DIM);
     e = encoded;
     map->vertical_bridges = FALSE;
+    map->has_roads = FALSE;
+    map->z2_bank7 = FALSE;
 
     for (y=0; y < 120; y++) {
         row = e;
@@ -180,6 +182,8 @@ static BOOL map_encode(dw_map *map)
             t = map_encoded_tile(map, x, y);
             if (t == TILE_BRIDGE_V)
                 map->vertical_bridges = TRUE;
+            else if (t == TILE_ROAD)
+                map->has_roads = TRUE;
             if (*e == 0xff) {
                 *e = t << 4;
             } else if (*e >> 4 == t) {
@@ -210,7 +214,7 @@ static BOOL map_encode(dw_map *map)
         }
     }
 
-    e -= optimize_map(encoded, pointers);
+    e -= optimize_map(encoded, pointers, 0x9d5d);
     if (e - encoded > MAP_ENCODED_SIZE) {
         printf("Compressed map is too large (%d)\n", (int)(e - encoded));
         return FALSE;
@@ -3626,7 +3630,8 @@ static BOOL z2_is_entrance(dw_tile tile)
 
 static BOOL z2_plain_land(dw_tile tile)
 {
-    return tile == TILE_GRASS || tile == TILE_DESERT || tile == TILE_HILL || tile == TILE_TREES;
+    return tile == TILE_GRASS || tile == TILE_DESERT || tile == TILE_HILL
+        || tile == TILE_TREES || tile == TILE_ROAD;
 }
 
 /* How picky z2_beside is: plain land, then any ground but an entrance, then any walkable tile. */
@@ -3928,6 +3933,129 @@ static dw_border_tile z2_border(dw_map *map, int x, int y)
     return BORDER_GRASS;
 }
 
+/* Horizontal safe-road runs {y, x0, len} for West and East Hyrule (Zelda II overworld road network). */
+static const uint8_t z2_road_runs[][3] = {
+    {  5,  0, 6}, {  6,  0, 2}, {  6,  3, 3}, {  7,  0, 9}, {  8,  0,10}, {  9,  0, 6},
+    {  9,  8,14}, { 10,  0, 1}, { 10, 21, 6}, { 11,  0, 1}, { 11, 26, 2}, { 12,  0, 1},
+    { 12, 27, 2}, { 13,  0, 1}, { 13, 28,11}, { 14,  0, 1}, { 14, 38, 4}, { 15,  0, 1},
+    { 15, 41, 5}, { 16,  0, 1}, { 16, 39, 3}, { 16, 45, 3}, { 17,  0, 1}, { 17, 38, 2},
+    { 17, 47, 2}, { 18,  0, 1}, { 18, 37, 2}, { 18, 48, 1}, { 19,  0, 1}, { 19, 36, 2},
+    { 19, 48, 1}, { 20,  0, 2}, { 20, 35, 2}, { 20, 48, 1}, { 21,  1, 2}, { 21, 22, 3},
+    { 21, 34, 2}, { 21, 47, 2}, { 22,  1, 3}, { 22, 22, 1}, { 22, 24,11}, { 22, 47, 1},
+    { 23,  0, 4}, { 23, 22, 3}, { 23, 47, 1}, { 23, 60, 1}, { 24,  0, 4}, { 24, 47, 1},
+    { 24, 60, 1}, { 25,  0, 4}, { 25, 47, 1}, { 25, 60, 1}, { 26,  0, 4}, { 26, 47, 1},
+    { 26, 60, 2}, { 27,  0, 4}, { 27, 47, 1}, { 27, 61, 1}, { 28, 47, 1}, { 28, 61, 2},
+    { 29, 47, 1}, { 29, 62, 1}, { 30, 47, 1}, { 30, 62, 2}, { 31, 47, 1}, { 31, 63, 1},
+    { 32, 47, 1}, { 32, 63, 1}, { 33, 47, 1}, { 34, 19, 2}, { 34, 47, 1}, { 35, 15, 1},
+    { 35, 46, 2}, { 36, 27, 3}, { 36, 46, 1}, { 37, 46, 1}, { 38, 36, 2}, { 38, 46, 1},
+    { 39, 46, 1}, { 40, 46, 1}, { 41, 46, 1}, { 42, 46, 1}, { 43, 46, 1}, { 44, 45, 2},
+    { 45, 45, 1}, { 46, 44, 2}, { 47, 41,20}, { 48, 24,18}, { 49, 18, 7}, { 50, 17, 2},
+    { 51, 16, 2}, { 52, 88, 1}, { 53, 16, 1}, { 53, 45, 2}, { 53, 88, 1}, { 54, 11, 6},
+    { 54, 44, 2}, { 54, 88, 2}, { 55, 10, 2}, { 55, 43, 2}, { 55, 89, 1}, { 56,  9, 2},
+    { 56, 41, 3}, { 56, 89, 1}, { 57,  8, 2}, { 57, 40, 2}, { 57, 49, 3}, { 57, 88, 2},
+    { 58,  8, 1}, { 58, 40, 1}, { 58, 49, 1}, { 58, 51, 1}, { 58, 86, 3}, { 59, 40, 1},
+    { 59, 49, 3}, { 59, 86, 1}, { 60, 40, 1}, { 60, 86, 1}, { 61,  9, 4}, { 61, 40, 1},
+    { 61, 86, 1}, { 62,  8, 8}, { 62, 40, 1}, { 62, 85, 2}, { 63,  8, 8}, { 63, 40, 1},
+    { 63, 85, 1}, { 64,  9, 6}, { 64, 40, 1}, { 64, 85, 1}, { 65, 39, 2}, { 65, 85, 1},
+    { 66, 38, 2}, { 66, 85, 1}, { 67, 35, 4}, { 67, 84, 3}, { 67,115, 3}, { 68, 84, 1},
+    { 68, 86,12}, { 68,115, 1}, { 68,117, 1}, { 69, 84, 3}, { 69,115, 3}, { 80, 58, 1},
+    { 81, 57, 1}, { 81, 59, 1}, { 82, 58, 1}, { 82, 75, 1}, { 83, 75, 3}, { 84, 77, 2},
+    { 85, 78, 1}, { 86, 76, 3}, { 87, 75, 2}, { 88, 75, 1}, { 89, 75, 1}, { 90, 75, 1},
+    { 91, 75, 2}, { 92, 76, 1}, { 93, 76, 1}, { 94, 76, 2}, { 95, 77, 3}, { 96, 79, 2},
+    { 97, 80, 3}, { 98, 83, 2}, { 99, 84, 2}, {100, 85, 3}, {101, 87, 4}, {106, 87, 6},
+    {107, 87, 3}, {107, 91, 2}, {108, 86, 7}, {109, 86, 7}, {110, 86, 6}, {111, 85, 5},
+};
+
+static void z2_apply_roads(dw_map *map)
+{
+    size_t i;
+    int k;
+
+    for (i = 0; i < sizeof(z2_road_runs) / sizeof(z2_road_runs[0]); i++) {
+        uint8_t y = z2_road_runs[i][0];
+        uint8_t x0 = z2_road_runs[i][1];
+        uint8_t len = z2_road_runs[i][2];
+        for (k = 0; k < len; k++)
+            map->tiles[x0 + k][y] = TILE_ROAD;
+    }
+}
+
+/* Encodes the Zelda II overworld into PRG Bank 7 ($A000 pointer table + $A0F0 RLE data) so the full road
+ * network fits without compressing terrain. Clears Bank 0's unused $9D5D-$A652 map area to $FF. */
+static BOOL map_encode_z2_bank7(dw_rom *rom)
+{
+    dw_map *map = &rom->map;
+    uint8_t *b7 = &rom->expansion[(7 - 3) * 0x4000];
+    int x, y, k, len, row_len[MAP_DIM];
+    uint8_t t, *e, *row, encoded[MAP_DIM * MAP_DIM];
+    uint16_t pointers[MAP_DIM];
+    BOOL shared[MAP_DIM];
+    const size_t max_bytes = Z2_BANK7_END - Z2_BANK7_DATA;
+    size_t used;
+
+    memset(encoded, 0xff, sizeof(encoded));
+    e = encoded;
+    map->vertical_bridges = FALSE;
+    map->has_roads = FALSE;
+    map->z2_bank7 = FALSE;
+
+    for (y = 0; y < 120; y++) {
+        row = e;
+        shared[y] = FALSE;
+        pointers[y] = (uint16_t)(e - encoded + Z2_BANK7_DATA);
+        for (x = 0; x < 120; x++) {
+            t = map_encoded_tile(map, x, y);
+            if (t == TILE_BRIDGE_V)
+                map->vertical_bridges = TRUE;
+            else if (t == TILE_ROAD)
+                map->has_roads = TRUE;
+            if (*e == 0xff) {
+                *e = (uint8_t)(t << 4);
+            } else if (*e >> 4 == t) {
+                (*e)++;
+            } else {
+                e++;
+                *e = (uint8_t)(t << 4);
+            }
+            if ((*e & 0xf) == 0xf) {
+                e++;
+            }
+        }
+        if (*e != 0xff) {
+            e++;
+        }
+        len = (int)(e - row);
+        row_len[y] = len;
+        for (k = 0; k < y; k++) {
+            if (!shared[k] && row_len[k] == len && !memcmp(&encoded[pointers[k] - Z2_BANK7_DATA], row, (size_t)len))
+                break;
+        }
+        if (k < y) {
+            memset(row, 0xff, (size_t)len);
+            e = row;
+            pointers[y] = pointers[k];
+            shared[y] = TRUE;
+        }
+    }
+
+    e -= optimize_map(encoded, pointers, Z2_BANK7_DATA);
+    used = (size_t)(e - encoded);
+    if (used > max_bytes) {
+        printf("Compressed Z2 Bank 7 map is too large (%zu / %zu)\n", used, max_bytes);
+        return FALSE;
+    }
+    printf("Compressed Z2 Bank 7 map size: %zu\n", used);
+
+    for (y = 0; y < MAP_DIM; y++) {
+        b7[(Z2_BANK7_PTRS - 0x8000) + 2 * y] = (uint8_t)(pointers[y] & 0xff);
+        b7[(Z2_BANK7_PTRS - 0x8000) + 2 * y + 1] = (uint8_t)(pointers[y] >> 8);
+    }
+    memcpy(&b7[Z2_BANK7_DATA - 0x8000], encoded, used);
+    memset(map->encoded, 0xff, MAP_ENCODED_SIZE);
+    map->z2_bank7 = TRUE;
+    return TRUE;
+}
+
 /* One try at the Zelda II map. FALSE when a shuffle left something out of reach, so map_z2 tries again. */
 static BOOL z2_try(dw_rom *rom)
 {
@@ -3939,6 +4067,7 @@ static BOOL z2_try(dw_rom *rom)
     memcpy(map->encoded, z2_map_data, MAP_ENCODED_SIZE);
     memcpy(map->pointers, z2_pointer_data, sizeof(z2_pointer_data));
     map_decode(map);
+    z2_apply_roads(map);
     /* Lite and Deep shuffle overwrite these zones with random ones in randomize_zone_layout. */
     memcpy(rom->zone_layout, z2_zones, sizeof(z2_zones));
 
@@ -4002,10 +4131,10 @@ void map_z2(dw_rom *rom)
     if (i == tries)
         dwr_give_up("No Zelda II map layout could be finished.");
     flat_bridges = TRUE;
-    encoded = map_encode(map);
+    encoded = map_encode_z2_bank7(rom);
     flat_bridges = FALSE;
     if (!encoded)
-        dwr_give_up("The Zelda II map does not fit in the ROM.");
+        dwr_give_up("The Zelda II map does not fit in Bank 7.");
 }
 
 /**

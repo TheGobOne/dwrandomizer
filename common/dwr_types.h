@@ -317,6 +317,10 @@ typedef struct {
     uint8_t key_access;
     /* Set by map_encode when the map has a north-south bridge (tile $D), so its drawing code goes in. */
     uint8_t vertical_bridges;
+    /* Set when the overworld has Safe Road tiles (tile $E, 0% encounters). */
+    uint8_t has_roads;
+    /* Set when the overworld RLE map is stored in Bank 7 ($A000+) instead of Bank 0 ($9D5D). */
+    uint8_t z2_bank7;
 } dw_map;
 
 /** A struct for the rom data */

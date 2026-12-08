@@ -1617,21 +1617,27 @@ static void emit_gfx_json(sbuf *sb, dw_rom *rom)
         ? (size_t)(raw_pal - 0x8000) : 0;
 
     /* Decode directly from the ROM's RLE-encoded map so vertical bridges (0x0d) and Z2 maps match the NES. */
-    for (y = 0; y < 120; y++) {
-        uint16_t row_ptr = read16(rom, 0x2653 + (size_t)(2 * y));
-        size_t a = row_ptr >= 0x8000 ? (size_t)(row_ptr - 0x8000) : 0x4000;
-        uint8_t row[120];
-        x = 0;
-        while (x < 120 && a < 0x4000) {
-            uint8_t b = rom->content[a++];
-            int n = (b & 15) + 1;
-            uint8_t t = b >> 4;
-            while (n-- > 0 && x < 120)
-                row[x++] = t;
-        }
-        while (x < 120) row[x++] = 0;
-        for (x = 0; x < 120; x += 2) {
-            nib_packed[y * 60 + x / 2] = (uint8_t)((row[x] << 4) | (row[x + 1] & 0x0f));
+    {
+        const uint8_t *rle_bank = rom->map.z2_bank7 ? &rom->expansion[(7 - 3) * 0x4000] : rom->content;
+        const size_t ptr_off = rom->map.z2_bank7 ? (Z2_BANK7_PTRS - 0x8000) : 0x2653;
+
+        for (y = 0; y < 120; y++) {
+            uint16_t row_ptr = (uint16_t)(rle_bank[ptr_off + (size_t)(2 * y)] |
+                                          ((uint16_t)rle_bank[ptr_off + (size_t)(2 * y) + 1] << 8));
+            size_t a = row_ptr >= 0x8000 ? (size_t)(row_ptr - 0x8000) : 0x4000;
+            uint8_t row[120];
+            x = 0;
+            while (x < 120 && a < 0x4000) {
+                uint8_t b = rle_bank[a++];
+                int n = (b & 15) + 1;
+                uint8_t t = b >> 4;
+                while (n-- > 0 && x < 120)
+                    row[x++] = t;
+            }
+            while (x < 120) row[x++] = 0;
+            for (x = 0; x < 120; x += 2) {
+                nib_packed[y * 60 + x / 2] = (uint8_t)((row[x] << 4) | (row[x + 1] & 0x0f));
+            }
         }
     }
 

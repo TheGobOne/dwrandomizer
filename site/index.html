@@ -439,13 +439,14 @@ dialog.resultwin::backdrop{background:rgba(0,0,0,.65)}
 @container presets (max-width:430px){
  .idpresets .presetleft .presetgrid .mini{white-space:normal;line-height:1.2;padding:.15rem .3rem}
 }
-/* Every desktop box: PRESETS heads 1 column of built-in presets (Fast Standard last); Name and Save head the saved presets beside it. */
+/* Every desktop box: PRESETS heads 1 column of built-in presets (Fast Standard last); PERSONAL PRESETS centers over col 1 (button + X) and Name + Save center over col 2. */
 @container presets (min-width:300px){
  .idpresets .presetleft,.idpresets .presettop{display:contents}
  .idpresets .presetarea{grid-template-columns:minmax(0,18rem) minmax(0,1fr);grid-template-rows:auto auto 1fr;grid-template-areas:"head phead" "btns saved" "btns msg"}
- .idpresets .presethead.phead{grid-area:phead;justify-self:start;white-space:nowrap;width:16.5rem}
+ .idpresets .presethead.phead{grid-area:phead;justify-self:start;white-space:nowrap;width:min(100%,calc(18rem + 54px));text-align:center}
  .idpresets .presethead{grid-area:head;align-self:center}
- .idpresets .presetsave{grid-area:phead;justify-self:start;margin-left:17.5rem;max-width:calc(100% - 17.5rem)}
+ .idpresets .presetsave{grid-area:phead;justify-self:start;justify-content:center;margin-left:calc(18rem + 64px);width:min(calc(100% - 18rem - 64px),calc(18rem + 54px));max-width:none}
+ .idpresets .presetsave .presetname{flex:0 1 calc(10ch + 1.2rem)}
  .idpresets .presetleft .presetgrid{grid-area:btns;display:flex;flex-direction:column;align-self:start}
 }
 .idpresets .presetleft .presetgrid>:nth-child(2){order:1}
@@ -559,11 +560,11 @@ body.compact .opt .tog{min-height:1.5rem}
 @media (min-width:1000px){.rightcol{grid-template-rows:minmax(0,1fr) auto!important}.rightcol>.sumwin{min-height:0}.screen{overflow-y:auto}}
 /* Desktop Setup fields shrink with the window instead of pushing past its right edge at large text. */
 @media (min-width:1000px){.idfields{max-width:100%;min-width:0}.idfields .row input[type=text]{flex:1 1 0;min-width:0;width:auto}.idfields .row input#flags{flex:1 1 0!important;width:auto;min-width:0}.idfields .btn.go{min-width:0}}
-@media (min-width:1000px) and (max-width:1199px){.idfields .row:not(.idbtns){flex-wrap:wrap}.idfields .row input#flags{flex:1 1 100%!important}.idpresets .presethead.phead{width:auto;white-space:normal}}
+@media (min-width:1000px) and (max-width:1199px){.idfields .row:not(.idbtns){flex-wrap:wrap}.idfields .row input#flags{flex:1 1 100%!important}.idpresets .presethead.phead{white-space:normal}}
 /* Presets under 54rem: Name and Save sit on their own row under PERSONAL PRESETS. */
 @container presets (max-width:54rem){
  .idpresets .presetarea{grid-template-columns:minmax(0,18rem) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;grid-template-areas:"head phead" "btns save" "btns saved" "btns msg"}
- .idpresets .presetsave{grid-area:save;margin-left:0;max-width:100%;min-width:0}
+ .idpresets .presetsave{grid-area:save;margin-left:0;width:min(100%,calc(18rem + 54px));max-width:100%;min-width:0}
  .idpresets .presetsave .presetname{min-width:0;flex:1 1 0}
 }
 /* Saved personal presets are as wide as the PRESETS buttons (18rem), plus the 44px x and its 10px gap; a 2nd column appears when it fits. */
@@ -1055,7 +1056,7 @@ const BANK_ROOM=8414, MAX_MUSIC_SONGS=24;
 /* Banks 6, 8..14, 5, 3, then bank 4 below and above the credits code (pick_room in custom_music.c).
    Even banks stop below the 32 KB reset stub at $BFD8 (40 bytes less), odd banks below vectors at $BFFA (6 less).
    A StatScroll song larger than bank 6 spans banks 8+9 in 32 KB mode (up to GIANT_CREDITS_ROOM). */
-const BANK5_ROOM=8408, BANK4_LOW=222, BANK4_HIGH=992, GIANT_CREDITS_ROOM=24792;
+const BANK5_ROOM=8408, BANK4_LOW=222, BANK4_HIGH=60, GIANT_CREDITS_ROOM=24792;
 const ROOMS=[BANK_ROOM-40,BANK_ROOM-40,BANK_ROOM-6,BANK_ROOM-40,BANK_ROOM-6,BANK_ROOM-40,BANK_ROOM-6,BANK_ROOM-40,BANK5_ROOM,BANK_ROOM-6,BANK4_LOW,BANK4_HIGH];
 /* The order custom_music_apply places songs in, which decides what fits. */
 const PLACE_ORDER=['StatScroll','Overworld','Encounter','Charlock','Cave','Town','Tantegel','Dragonlord','Title','OriginalCredits','CharlockFinalFloor','Hauksness'];

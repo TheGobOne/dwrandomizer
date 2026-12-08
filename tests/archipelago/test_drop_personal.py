@@ -20,8 +20,8 @@ GCC = shutil.which("gcc")
 if not GCC and os.environ.get("DWR_REQUIRE_CLI"):
     raise RuntimeError("test_drop_personal needs gcc")
 
-GOB = "IVIAAV2EKADEAMAAAADYKEBWAAAJACAAAAIBQAAM75QA"   # Gob Standard with its default personal options
-BOX = "IVIAAF2EKADEAMAAAADYKEAQAAABACAAAAIBQAAM74QA"   # the same preset as the Flags box shows it
+GOB = "IVIAAVSEKADQAMAAKACYKYBWAAAJACAEAAIBQAEM75QW"   # Gob Standard with personal options turned on
+BOX = "IVIAAFSEKADQAMAAKACYKYAQAAABACAEAAIBQAEM74QW"   # Gob Standard as the Flags box shows it
 # (byte, bits) dropped, and (byte, bits) that must stay: Spell Flashing, Screen Shake, Red Flashes.
 DROPPED = [(3, 0xC0), (14, 0x4C), (16, 0x10), (22, 0x01), (26, 0x40)]
 KEPT = [(14, 0x22), (17, 0x80)]

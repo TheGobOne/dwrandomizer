@@ -24,8 +24,14 @@ typedef enum {
     TILE_CAVE     = 0x9,
     TILE_CASTLE   = 0xa,
     TILE_BRIDGE   = 0xb,
-    TILE_STAIRS   = 0xc
+    TILE_STAIRS   = 0xc,
+    TILE_ROAD     = 0xe
 } dw_tile;
+
+/* Zelda II overworld RLE map layout in PRG expansion Bank 7 ($A000-$BFD7). */
+#define Z2_BANK7_PTRS 0xa000
+#define Z2_BANK7_DATA 0xa0f0
+#define Z2_BANK7_END  0xbfd8
 
 /** Town border tile indexes */
 typedef enum {

@@ -11,7 +11,7 @@ class DWRFlags(FreeText):
     Free Charlock is read from this string: with it on, Erdrick's Sword, Erdrick's Armor and the
     quest items are kept out of the Charlock chests."""
     display_name = "DWR Flags"
-    default = "IVIAAV2EKADEAMAAAADYKEBWAAAJACAAAAIBQAAM75QA"  # Gob Standard
+    default = "IVIAAFSEKADQAMAAKACYKYAQAAABACAEAAIBQAEM74QW"  # Gob Standard
 
 
 class ProgressionMark(Toggle):

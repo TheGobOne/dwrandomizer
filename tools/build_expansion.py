@@ -19,6 +19,7 @@ CREDITS_LABELS = (
     # Stats-screen tables filled by setup_expansion() in bank 4.
     ('SPELL_LEVEL_TABLE', 'spell_level_table'),
     ('MAGIC_KEY_ROW', 'magic_key_row'),
+    ('SUMMARY_CHECK6_TEXT', 'summary_check6_text'),
     # End of bank 4's credits code: custom music puts songs above it (BANK4_HIGH in custom_music.c).
     ('CREDITS_CODE_END', 'credits_code_end'),
     # End of bank 3's credits code: custom music copies its driver to FT_BASE, so this must stay below it.

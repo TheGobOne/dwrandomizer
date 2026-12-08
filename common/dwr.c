@@ -1121,26 +1121,8 @@ static void randomize_spells(dw_rom *rom)
 
 static void text_scroller_extras(dw_rom *rom)
 {
-    /* Hard code fast message speed for text scroller */
+    /* Hard code fast message speed for text scroller (build_faster_text replaces $BA31 when Instant Text is off). */
     vpatch(rom, 0x7a31, 2, 0xa2, 0x00);
-
-    /* Xarnax42, "I can't wait til we get Crump's feature that separates name from build and I can be ."
-       Well, we can't have that now can we? I'm affectionately calling this the Xarnax42 patch.
-       It makes sure a 0 length name still prints 1 character in the dialog box. */
-    vpatch(rom, 0x7881, 19,
-    0xa5, 0xb5,        // lda 0xb5
-    0xc9, 0x60,        // cmp 0x60
-    0xd0, 0x02,        // bne ##
-    0xa9, 0x49,        // lda 0x49
-    0x99, 0x54, 0x65,  // sta 6554
-    0xc8,              // iny
-    0xc0, 0x08,        // cpy 08
-    0xd0, 0xf8,        // bne -8
-    0xe8, 0xe8, 0xe8   // inx inx inx (this is the only way I know to eat up space in a benign way)
-    );
-
-    /* Tells the text scroller to only ever print the first letter of the character name. */
-    vpatch(rom, 0x7895, 1, 0x01);
 
     /* Defaults stat menu selection to the 0 option.*/
     vpatch(rom, 0xf8d5, 1, 0x00);
@@ -2811,12 +2793,83 @@ static void vertical_bridges(dw_rom *rom)
         0xd2, 0xde, 0xd2, 0xde, 0xa4, 0xbc, 0x48, 0xf0, 0xc0, 0xc0, 0xc0, 0xc0, 0x81, 0x81, 0x03, 0x07,
         0x00, 0x06, 0x00, 0x06, 0x01, 0x0d, 0x03, 0x07, 0xf0, 0xf6, 0xf0, 0xf6, 0xe1, 0xed, 0xc3, 0x87,
     };
+    /* Default Safe Road CHR tile ($7A, color 2 on Sub 0 with subtle cobble specks; Zelda II theme replaces
+     * $7A with pure solid gold $28). */
+    static const uint8_t road_art[16] = {
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0xff, 0xdf, 0xff, 0xfb, 0xff, 0x7f, 0xff, 0xf7,
+    };
     int t;
     uint16_t clear, lookup, draw, entry, shore;
     uint16_t cpu = 0;   /* added to a content index for its CPU address: $8000 in bank 0, 0 in the fixed bank */
 
-    if (!rom->map.vertical_bridges)
+    if (!rom->map.vertical_bridges && !rom->map.has_roads)
         return;
+
+    if (rom->map.has_roads) {
+        uint16_t rd_entry;
+        int whole = map_tail_space(rom, 116);
+
+        if (whole >= 0)
+            cpu = 0x8000;
+        else
+            whole = find_free_space(rom->content, FIXED_FREE_START, 116);
+        clear = (uint16_t)whole;
+        lookup = clear + 10;
+        draw = clear + 37;
+        entry = clear + 99;
+        rd_entry = clear + 104;
+        shore = clear + 109;
+
+        vpatch(rom, clear, 10,
+            0xa9, 0x00, 0x8d, LO(flag), HI(flag),     /* lda #0 : sta flag */
+            0xa5, 0x3c, 0x85, 0x42,                   /* lda $3c : sta $42 */
+            0x60);
+        vpatch(rom, lookup, 27,
+            0xb9, 0xe3, 0x99,                         /* lda $99e3,y */
+            0xc0, 0x0d, 0xd0, 0x08,                   /* cpy #$0d : bne chk_road */
+            0xa9, 0x01, 0x8d, LO(flag), HI(flag),     /* lda #1 : sta flag */
+            0xa9, 0x0a, 0x60,                         /* lda #$0a (bridge) : rts */
+            0xc0, 0x0e, 0xd0, 0x07,                   /* chk_road: cpy #$0e : bne done */
+            0xa9, 0x02, 0x8d, LO(flag), HI(flag),     /* lda #2 : sta flag */
+            0xa9, 0x00,                               /* lda #$00 (grass metatile) */
+            0x60);                                    /* done: rts */
+        vpatch(rom, draw, 62,
+            0xa5, 0x45, 0xc9, 0x01, 0xd0, 0x25,       /* lda $45 : cmp #1 : bne normal */
+            0xad, LO(flag), HI(flag), 0xf0, 0x20,     /* lda flag : beq normal */
+            0xc9, 0x02, 0xf0, 0x0f,                   /* cmp #2 : beq draw_road */
+            0xa5, 0x3c, 0xc9, 0x0a, 0xd0, 0x16,       /* lda $3c : cmp #$0a : bne normal */
+            0xa9, LO(entry + cpu), 0x85, 0x40,
+            0xa9, HI(entry + cpu), 0x85, 0x41,
+            0x60,
+            0xa5, 0x3c, 0xd0, 0x09,                   /* draw_road: lda $3c : bne normal */
+            0xa9, LO(rd_entry + cpu), 0x85, 0x40,
+            0xa9, HI(rd_entry + cpu), 0x85, 0x41,
+            0x60,
+            0xa5, 0x3c, 0x0a, 0x0a, 0x65, 0x3c,       /* normal: original metatile lookup */
+            0x6d, 0xb3, 0xf5, 0x85, 0x40,
+            0xad, 0xb4, 0xf5, 0x69, 0x00, 0x85, 0x41,
+            0x60);
+        vpatch(rom, entry, 5, tiles[0], tiles[1], tiles[2], tiles[3], 0x00);
+        vpatch(rom, rd_entry, 5, 0x7a, 0x7a, 0x7a, 0x7a, 0x00);
+        vpatch(rom, shore, 7,
+            0xc9, 0xb0, 0xf0, 0x02,                   /* cmp #$b0 : beq done */
+            0xc9, 0xd0,                               /* cmp #$d0 */
+            0x60);
+
+        vpatch(rom, 0x2c17, 4, 0x20, LO(clear + cpu), HI(clear + cpu), 0xea);
+        vpatch(rom, 0x2c90, 3, 0x20, LO(lookup + cpu), HI(lookup + cpu));
+        vpatch(rom, 0x29e6, 6, 0x20, LO(draw + cpu), HI(draw + cpu), 0x4c, 0xf8, 0xa9);
+        vpatch(rom, 0x2e2b, 6, 0x20, LO(draw + cpu), HI(draw + cpu), 0x4c, 0x3d, 0xae);
+        vpatch(rom, 0x2c14, 3, 0x4c, LO(shore + cpu), HI(shore + cpu));
+
+        memcpy(&rom->content[0x11000 + 0x7a * 16], road_art, 16);
+        if (rom->map.vertical_bridges) {
+            for (t = 0; t < 4; t++)
+                memcpy(&rom->content[0x11000 + tiles[t] * 16], &art[t * 16], 16);
+        }
+        return;
+    }
     {
         /* One 80-byte block when there is one, as every earlier build did: first in the spare end of the map
          * (every hook is in bank 0 code, so bank 0 is mapped), then in the fixed bank. A full fixed bank
@@ -2965,6 +3018,23 @@ static void write_spell_levels(dw_rom *rom)
         }
     }
     ppatch(&rom->expansion[0x4000 + (SPELL_LEVEL_TABLE - 0x8000)], sizeof(levels), levels);
+}
+
+/**
+ * Writes the spaced 6-char hex checksum ("X X X X X X") into Bank 4's Seed Summary top bar.
+ * Runs after rom_checksum() and setup_expansion(), so it does not affect the checksum.
+ */
+static void write_seed_summary(dw_rom *rom, uint64_t crc)
+{
+    char hex[17], spaced[12];
+    int i;
+    snprintf(hex, sizeof(hex), "%016" PRIX64, crc);
+    for (i = 0; i < 6; i++) {
+        spaced[i * 2] = hex[i];
+        if (i < 5)
+            spaced[i * 2 + 1] = ' ';
+    }
+    ppatch(&rom->expansion[0x4000 + (SUMMARY_CHECK6_TEXT - 0x8000)], 11, (const uint8_t *)spaced);
 }
 
 /**
@@ -4697,12 +4767,76 @@ static uint16_t far_space(dw_rom *rom, int n)
 {
     const uint8_t *b6 = &rom->expansion[(FAR_BANK - 3) * 0x4000];
     uint16_t entry = (uint16_t)(FAR_TABLE + 2 * far_used);
+    const uint16_t end = rom->map.z2_bank7 ? Z2_BANK7_PTRS : FAR_END;
 
     if (far_used >= FAR_SLOTS || !far_free(b6, entry, 2))
         return 0;
-    if (far_next + n <= FAR_END && far_free(b6, far_next, n))
+    if (far_next + n <= end && far_free(b6, far_next, n))
         return far_next;
     return 0;
+}
+
+/* Installs Bank 7 RLE reader shims for the Zelda II overworld ($A000-$BFD7 in Bank 7), and hooks $CDC6
+ * so stepping onto a Safe Road tile (tile $E, $6816 == 2) skips both vanilla encounters and the danger meter. */
+static void z2_bank7_and_roads(dw_rom *rom)
+{
+    if (rom->map.z2_bank7) {
+        static const uint8_t rle_row[37] = {
+            0x0a,                                               /* asl a */
+            0xa8,                                               /* tay */
+            0xb9, LO(Z2_BANK7_PTRS), HI(Z2_BANK7_PTRS),         /* lda $a000,y */
+            0x85, 0x40,                                         /* sta $40 */
+            0xb9, LO(Z2_BANK7_PTRS + 1), HI(Z2_BANK7_PTRS + 1), /* lda $a001,y */
+            0x85, 0x41,                                         /* sta $41 */
+            0xa0, 0x00,                                         /* ldy #$00 */
+            0x84, 0x3d,                                         /* sty $3d */
+            /* loop (+16): */
+            0xb1, 0x40,                                         /* lda ($40),y */
+            0x29, 0x0f,                                         /* and #$0f */
+            0x38,                                               /* sec */
+            0x65, 0x3d,                                         /* adc $3d */
+            0x85, 0x3d,                                         /* sta $3d */
+            0xa5, 0x3c,                                         /* lda $3c */
+            0xc5, 0x3d,                                         /* cmp $3d */
+            0x90, 0x03,                                         /* bcc +3 (done) */
+            0xc8,                                               /* iny */
+            0xd0, 0xee,                                         /* bne -18 (loop) */
+            /* done (+34): */
+            0xb1, 0x40,                                         /* lda ($40),y */
+            0x60                                                /* rts */
+        };
+        uint8_t call_row[3], call_same[3];
+
+        if (!far_place(rom, rle_row, (int)sizeof(rle_row), call_row) ||
+                !far_place(rom, &rle_row[12], (int)(sizeof(rle_row) - 12), call_same)) {
+            printf("Not enough space in bank 7 for Zelda II map shims!\n");
+            dwr_no_room();
+        }
+        /* Bank 0 $ABE8 (water shore row lookup), $ABF4 (same-row shore lookup), $AC5A (main tile lookup). */
+        vpatch(rom, 0x2be8, 6, call_row[0], call_row[1], call_row[2], 0x4c, 0x0d, 0xac);
+        vpatch(rom, 0x2bf4, 6, call_same[0], call_same[1], call_same[2], 0x4c, 0x0d, 0xac);
+        vpatch(rom, 0x2c5a, 8, 0xa5, 0x3e, call_row[0], call_row[1], call_row[2], 0x4c, 0x81, 0xac);
+    }
+
+    if (rom->map.has_roads) {
+        /* Hook $CDC6 (after Archipelago's $CDBF mailbox hook) to return early on Safe Road ($6816 == 2,
+         * overworld $45 == 1, grass metatile $E0 == 0). Skips both vanilla rolls and danger_meter. */
+        uint16_t at = find_free_space(rom->content, FIXED_FREE_START, 25);
+        vpatch(rom, at, 25,
+            0xa5, 0xe0,                               /* lda $e0 */
+            0xd0, 0x0d,                               /* bne normal */
+            0xa5, 0x45,                               /* lda $45 */
+            0xc9, 0x01,                               /* cmp #$01 (overworld) */
+            0xd0, 0x07,                               /* bne normal */
+            0xad, 0x16, 0x68,                         /* lda $6816 */
+            0xc9, 0x02,                               /* cmp #$02 (TILE_ROAD) */
+            0xf0, 0x07,                               /* beq done */
+            0xa5, 0xe0,                               /* normal: lda $e0 */
+            0xc9, 0x06,                               /* cmp #$06 */
+            0x4c, 0xca, 0xcd,                         /* jmp $cdca */
+            0x60);                                    /* done: rts */
+        vpatch(rom, 0xcdc6, 4, 0x4c, LO(at), HI(at), 0xea);
+    }
 }
 
 /* Puts a routine in bank 7 and gives the 3 bytes that call it. FALSE when there is no room. */
@@ -4825,7 +4959,7 @@ static void stats_screen_hooks(dw_rom *rom)
     /* 4. Throne room exit ($2f1f in bank 0, 12 bytes): clear IN_BATTLE on map load, set $df bit 3, stamp KEY_TIME */
     {
         const uint8_t throne_exit[] = {
-            0xa9, 0x00, 0x8d, 0x45, 0x6c,           /* lda #$00 / sta $6c45 (clear IN_BATTLE) */
+            0xa9, 0x00, 0x8d, 0x4e, 0x6c,           /* lda #$00 / sta $6c4e (clear IN_BATTLE) */
             0x8a, 0x48,                             /* txa / pha */
             0xa5, 0x45, 0xc9, 0x05, 0xf0, 0x15,     /* lda $45 / cmp #$05 / beq @done */
             0xa5, 0xdf, 0x29, 0x08, 0xd0, 0x0f,     /* lda $df / and #$08 / bne @done */
@@ -4909,14 +5043,14 @@ static void stats_screen_hooks(dw_rom *rom)
         vpatch(rom, 0xeaf3, 3, 0x20, LO(spell_stub), HI(spell_stub));
     }
 
-    /* 9. Clear per-quest stat scroll timers ($6C00-$6C46) and write-once timestamps ($6760-$67C0)
+    /* 9. Clear per-quest stat scroll timers ($6C00-$6C53) and write-once timestamps ($6760-$67C0)
      *    on "Begin a New Quest" ($F8E5: JSR $F68F) so a second quest in the same save does not
      *    inherit frozen area times or timestamps from an earlier ending. */
     {
         const uint8_t reset_stats[] = {
             0x20, 0x8f, 0xf6,           /* jsr $f68f (vanilla new-quest init) */
             0xa9, 0x00,                 /* lda #$00 */
-            0xa2, 0x46,                 /* ldx #$46 ($6C00..$6C46: 71 bytes) */
+            0xa2, 0x53,                 /* ldx #$53 ($6C00..$6C53: 84 bytes) */
             0x9d, 0x00, 0x6c,           /* sta $6c00,x */
             0xca,                       /* dex */
             0x10, 0xfa,                 /* bpl -6 */
@@ -5846,6 +5980,34 @@ static void random_town_entrances(dw_rom *rom)
     }
 }
 
+/* Installs the 2 one-frame hero-name hooks in $BA3C-$BA53 of bank 1 (cleared by apply_stuff_to_rom),
+ * using $6819 for the remaining letter count so $E5 stays free for message speed or Build Options.
+ * Both hooks are reached from bank 1 code, so bank 1 is mapped. */
+static void install_one_frame_name_hooks(dw_rom *rom)
+{
+    // When finding name length, $6819 is $ff if the buffer holds the player name: replace it with the name length.
+    // The caller loads A next ($B89A: lda #$fa), so A is not kept; C is the cmp result, as before.
+    vpatch(rom, 0x7897, 2, 0x3c, 0xba); // Hook in NameToNameBuf at JSR FindNameEnd
+    vpatch(rom, 0x7a3c, 14,
+        0x20, 0xd9, 0xb8,   // JSR FindNameEnd (original code)
+        0xad, 0x19, 0x68,   // LDA $6819
+        0xc9, 0xff,         // CMP #FF — Are we printing the name?
+        0xd0, 0x03,         // BNE: no, done
+        0x8c, 0x19, 0x68,   // STY $6819: the name length
+        0x60                // RTS
+    );
+
+    // Set $6819 = ff when we know we're about to print the name.
+    vpatch(rom, 0x76b6, 2, 0x4a, 0xba); // Hook over JMP DoNAME
+    vpatch(rom, 0x7a4a, 10,
+        0x48,               // PHA
+        0xa9, 0xff,         // LDA #FF
+        0x8d, 0x19, 0x68,   // STA $6819
+        0x68,               // PLA
+        0x4c, 0xf9, 0xb7    // Original JMP
+    );
+}
+
 /**
  * The message speed menu reads Normal, Fast, Faster (Slow is gone), and the hero name prints instantly.
  * MessageSpeed ($E5) is the menu row: 0 Normal (2 frames a letter), 1 Fast (1 frame), 2 Faster (1 frame
@@ -5853,7 +6015,8 @@ static void random_town_entrances(dw_rom *rom)
  * A save from an older build keeps its number: Fast (0) loads as Normal, Normal (1) as Fast, Slow (2) as Faster.
  * The name letters left to print are counted in $6819, so the chosen speed is kept (older builds counted
  * them in $E5 and every speed became Fast after the name). $681A toggles each letter for Faster.
- * Build options use $E5 for the build and hard code Fast (text_scroller_extras); Instant Text skips the wait.
+ * Build options use $E5 for the build and run build_faster_text (with the same $6819 one-frame name);
+ * Instant Text skips the wait.
  *
  * @param rom The rom struct
  */
@@ -5918,61 +6081,54 @@ static void text_speeds(dw_rom *rom)
         0xe6, 0xd2,                     /* inc $d2 */
         0x60);                          /* rts */
 
-    /* The 2 name hooks go in $BA3C-$BA53 of bank 1, spare since apply_stuff_to_rom clears it, so they take no
-     * fixed bank room. Both are reached from bank 1 code, so bank 1 is mapped. */
-    // When finding name length, $6819 is $ff if the buffer holds the player name: replace it with the name length.
-    // The caller loads A next ($B89A: lda #$fa), so A is not kept; C is the cmp result, as before.
-    vpatch(rom, 0x7897, 2, 0x3c, 0xba); // Hook in NameToNameBuf at JSR FindNameEnd
-    vpatch(rom, 0x7a3c, 14,
-        0x20, 0xd9, 0xb8,   // JSR FindNameEnd (original code)
-        0xad, 0x19, 0x68,   // LDA $6819
-        0xc9, 0xff,         // CMP #FF — Are we printing the name?
-        0xd0, 0x03,         // BNE: no, done
-        0x8c, 0x19, 0x68,   // STY $6819: the name length
-        0x60                // RTS
-    );
-
-    // Set $6819 = ff when we know we're about to print the name.
-    vpatch(rom, 0x76b6, 2, 0x4a, 0xba); // Hook over JMP DoNAME
-    vpatch(rom, 0x7a4a, 10,
-        0x48,               // PHA
-        0xa9, 0xff,         // LDA #FF
-        0x8d, 0x19, 0x68,   // STA $6819
-        0x68,               // PLA
-        0x4c, 0xf9, 0xb7    // Original JMP
-    );
+    install_one_frame_name_hooks(rom);
 }
 
-/* Build options: text runs Faster from its own wait. The vanilla wait reads $E5, which holds the stat build
-* here, so the wait is replaced at $BA31 after text_scroller_extras, which writes the Fast version there. */
+/* Build options: text runs Faster from its own wait with one-frame hero names via $6819. The vanilla wait
+ * reads $E5, which holds the stat build here, so the wait is replaced at $BA31 after text_scroller_extras,
+ * which writes the Fast fallback there. */
 static void build_faster_text(dw_rom *rom)
 {
-    /* A build option owns $E5 (the stat build), so text runs Faster from its own wait: 1 frame every 2 letters,
-     * as Faster does. Instant Text patches the frame wait itself, so it is skipped here. */
-    const uint8_t faster[13] = {
-        0xee, 0x1a, 0x68,   /* inc $681a : lda $681a : lsr  */
-        0xad, 0x1a, 0x68,
-        0x4a,
-        0x90, 0x03,         /* bcc skip ; every 2nd letter   */
-        0x20, 0x74, 0xff,   /* jsr $ff74 : 1 frame           */
-        0x60                /* skip: rts                     */
-    };
-    /* The stub at $BA31 calls it, then sets X and $D2 as the wait loop did. */
-    const uint8_t stub[8] = {0x20, 0x3c, 0xba, 0xa2, 0xff, 0xe6, 0xd2, 0x60};
+    uint16_t wait, blip;
 
+    /* Instant Text patches the frame wait itself, so it is skipped here. */
     if (FAST_TEXT(rom))
         return;
-    vpatch(rom, 0x7a3c, 13, faster[0], faster[1], faster[2], faster[3], faster[4], faster[5],
-        faster[6], faster[7], faster[8], faster[9], faster[10], faster[11], faster[12]);
-    vpatch(rom, 0x7a31, 8, stub[0], stub[1], stub[2], stub[3], stub[4], stub[5], stub[6], stub[7]);
+
+    /* Ends with RTS ($60), never $FF, so the next find_free_space cannot treat its last byte as free. */
+    wait = find_free_space(rom->content, FIXED_FREE_START, 25);
+    vpatch(rom, wait, 25,
+        0xae, 0x19, 0x68,   /*   ldx $6819 : dex : cpx #8       */
+        0xca, 0xe0, 0x08,
+        0xb0, 0x04,         /*   bcs faster  ; no name letters  */
+        0x8e, 0x19, 0x68,   /*   stx $6819   ; name: no wait    */
+        0x60,               /*   rts                            */
+        0xee, 0x1a, 0x68,   /* faster: inc $681a : lda $681a    */
+        0xad, 0x1a, 0x68,
+        0x4a,               /*   lsr                            */
+        0x90, 0x03,         /*   bcc skip    ; every 2nd letter */
+        0x20, 0x74, 0xff,   /*   jsr $ff74   ; 1 frame          */
+        0x60);              /* skip: rts                        */
+
     /* The letter blip ($BA11: lda $d2 : lsr : bcc) plays on odd columns, so at 2 letters a frame it would restart
      * every frame and buzz. It plays on every 4th column instead, once every 2 frames as at Fast. */
-    vpatch(rom, 0x7a49, 7,
+    blip = find_free_space(rom->content, FIXED_FREE_START, 7);
+    vpatch(rom, blip, 7,
         0xa5, 0xd2,         /* lda $d2 : the column */
         0x29, 0x03,         /* and #3               */
         0xc9, 0x03,         /* cmp #3 : C set on 3  */
         0x60);              /* rts                  */
-    vpatch(rom, 0x7a11, 3, 0x20, 0x49, 0xba);   /* jsr $ba49, in place of lda $d2 : lsr */
+
+    vpatch(rom, 0x7a11, 3, 0x20, blip & 0xff, blip >> 8);   /* jsr blip, in place of lda $d2 : lsr */
+
+    /* In place of the vanilla wait loop: X ends at $FF as it did. */
+    vpatch(rom, 0x7a31, 8,
+        0x20, wait & 0xff, wait >> 8,   /* jsr wait */
+        0xa2, 0xff,                     /* ldx #$ff */
+        0xe6, 0xd2,                     /* inc $d2 */
+        0x60);                          /* rts */
+
+    install_one_frame_name_hooks(rom);
 }
 
 /**
@@ -5992,7 +6148,7 @@ void apply_stuff_to_rom(dw_rom *rom)
     memset(&rom->content[0x6181], 0xff, 0x6194 - 0x6181);
     memset(&rom->content[0x6bc0], 0xff, 0x6bc4 - 0x6bc0);
 #endif
-    memset(&rom->content[0x7a3c], 0xff, 0x7a59 - 0x7a3c); // $BA3C-$BA58: a vanilla routine no build calls; text_speeds puts its name hooks there. $BA3B, the RTS the branch at $B9F3 lands on, stays.
+    memset(&rom->content[0x7a3c], 0xff, 0x7a59 - 0x7a3c); // $BA3C-$BA58: a vanilla routine no build calls; one-frame name hooks go there. $BA3B, the RTS the branch at $B9F3 lands on, stays.
     memset(&rom->content[0xc288], 0xff, 0xc529 - 0xc288);
     memset(&rom->content[0xc6c9], 0xff, 0xc6f0 - 0xc6c9);
     memset(&rom->content[0xc7ec], 0xff, 0xc9b5 - 0xc7ec);
@@ -6012,10 +6168,12 @@ void apply_stuff_to_rom(dw_rom *rom)
     check_quest_items(rom);
     /* The Z2 map takes the place of the generated map. It must come before the spike table (the Golem guard) and
      * before the code that goes in the map's spare end. */
-    if (Z2_MAP(rom))
+    if (Z2_MAP(rom)) {
         map_z2(rom);
-    else
+        z2_bank7_and_roads(rom);
+    } else {
         map_generate_terrain(rom);
+    }
 
     spike_rewrite(rom);
     if (Z2_MAP(rom))
@@ -6232,6 +6390,7 @@ static uint64_t dwr_randomize_once(const char* input_file, uint64_t seed, char *
             custom_music_load_theme(dwr_get_theme());
     }
     setup_expansion(rom);
+    write_seed_summary(rom, crc);
     run_bank_win_hook(rom);
     {
         /* An Archipelago ROM has little room left in the fixed bank: best fit keeps

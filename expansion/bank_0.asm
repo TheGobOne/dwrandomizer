@@ -11,9 +11,13 @@ WIN_LEVEL     EQU $67BB ; finishing level, 16-bit LE ($67BB-$67BC)
 KEY_TIME      EQU $67BD ; Magic Key timestamp, 3 bytes LE ($67BD-$67BF)
 ITEM_ADD_ID   EQU $67C0 ; transient item id captured before b3_e01b ($67C0)
 STEP_COUNT    EQU $6804 ; step counter, 16-bit LE ($6804-$6805)
-TIME_BASE     EQU $6C00 ; 23 time-in counters, 3 bytes LE each ($6C00-$6C44)
-IN_BATTLE     EQU $6C45 ; 0=field, 1=normal battle, 2=Dragonlord
-TIMERS_FROZEN EQU $6C46 ; nonzero once snapshot_timer freezes the run
+TIME_BASE     EQU $6C00 ; 26 time-in counters, 3 bytes LE each ($6C00-$6C4D)
+IN_BATTLE     EQU $6C4E ; 0=field, 1=normal battle, 2=Dragonlord
+TIMERS_FROZEN EQU $6C4F ; nonzero once snapshot_timer freezes the run
+IDLE_X        EQU $6C50 ; last hero X_POS seen by count_frame
+IDLE_Y        EQU $6C51 ; last hero Y_POS seen by count_frame
+IDLE_MAP      EQU $6C52 ; last MAP_INDEX seen by count_frame
+IDLE_CNT      EQU $6C53 ; consecutive field frames stationary with no input (0..60)
 
 .db "NES", $1a
 .db 8  ; PRG ROM banks of this asm build; the randomizer writes 16 (PRG_BANKS in dwr.h)

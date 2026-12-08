@@ -762,7 +762,7 @@ static BOOL has_tag(const song_t *s, const char *const tags[4])
  * dwr.c), odd banks below the vectors at $BFFA. A Stat Scroll song larger than bank 6's room uses banks 8+9
  * together in 32 KB mode (up to $FFFA, 24.9 KB). Each 16 KB music bank holds a copy of the driver at FT_BASE. */
 #define MUSIC_BANKS 12
-#define BANK4_HIGH 0xbbf8   /* site: 0xbfd8 - this = 992 */
+#define BANK4_HIGH 0xbf9c   /* site: 0xbfd8 - this = 60 */
 #define GIANT_CREDITS_END 0xfffa
 #define GIANT_CREDITS_ROOM (GIANT_CREDITS_END - FT_SONGS)
 #define GIANT_CREDITS_BNK 15
