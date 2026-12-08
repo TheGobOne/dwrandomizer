@@ -697,6 +697,19 @@ function buildOverworldBase() {
     }
   };
   const wet = (x, y) => { if (x < 0 || y < 0 || x > 119 || y > 119) return true; const n = nib[y * 120 + x]; return n === 4 || n === 0xb || n === 0xd; };
+  const bgAttr = (x, y) => {
+    for (const [dx, dy] of [[-1,0],[0,-1],[1,0],[0,1]]) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx > 119 || ny > 119) continue;
+      const t = nib[ny * 120 + nx];
+      if (t === 0xe) return 0;
+      if (t === 0) return 1;
+      if (t === 1) return 3;
+      if (t === 6 || t === 7 || t === 2) return 2;
+    }
+    return 1;
+  };
+  const hasRoads = nib.includes(0xe);
   for (let y = 0; y < 120; y++) for (let x = 0; x < 120; x++) {
     const n = nib[y * 120 + x];
     if (n === 0xd) {
@@ -711,7 +724,12 @@ function buildOverworldBase() {
     let b = look[n];
     if (n === 4) { const m = (!wet(x, y-1)?1:0) + (!wet(x-1, y)?2:0) + (!wet(x+1, y)?4:0) + (!wet(x, y+1)?8:0); b = m ? 23 + m : 15; }
     const e = b * 5;
-    put(x, y, [meta[e], meta[e+1], meta[e+2], meta[e+3]], meta[e+4]);
+    if (hasRoads && n === 8 && meta[e + 4] === 1) {
+      const attr = bgAttr(x, y);
+      put(x, y, attr === 1 ? [meta[e], meta[e+1], meta[e+2], meta[e+3]] : [0xfc, 0xfd, 0xfe, 0xff], attr);
+      continue;
+    }
+    put(x, y, [meta[e], meta[e+1], meta[e+2], meta[e+3]], meta[e + 4]);
   }
   owBaseCanvas = document.createElement("canvas");
   owBaseCanvas.width = owBaseCanvas.height = W;

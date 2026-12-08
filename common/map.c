@@ -113,9 +113,6 @@ static int optimize_map(uint8_t *encoded_map, uint16_t *pointers, uint16_t base)
  * as a normal bridge (see vertical_bridges in dwr.c). */
 #define TILE_BRIDGE_V 0xd
 
-/* Set while the Zelda II map is encoded: every bridge is stored as an across bridge (see map_z2). */
-static BOOL flat_bridges = FALSE;
-
 static BOOL bridge_tile_is(dw_map *map, int x, int y, dw_tile tile)
 {
     return x >= 0 && x < 120 && y >= 0 && y < 120 && map->tiles[x][y] == tile;
@@ -139,7 +136,7 @@ static uint8_t map_encoded_tile(dw_map *map, int x, int y)
 {
     int across, down;
 
-    if (map->tiles[x][y] != TILE_BRIDGE || flat_bridges)
+    if (map->tiles[x][y] != TILE_BRIDGE)
         return map->tiles[x][y];
     across = bridge_run(map, x, y, 1, 0);
     down = bridge_run(map, x, y, 0, 1);
@@ -3953,8 +3950,8 @@ static const uint8_t z2_road_runs[][3] = {
     { 51, 16, 2}, { 52, 88, 1}, { 53, 16, 1}, { 53, 45, 2}, { 53, 88, 1}, { 54, 11, 6},
     { 54, 44, 2}, { 54, 88, 2}, { 55, 10, 2}, { 55, 43, 2}, { 55, 89, 1}, { 56,  9, 2},
     { 56, 41, 3}, { 56, 89, 1}, { 57,  8, 2}, { 57, 40, 2}, { 57, 49, 3}, { 57, 88, 2},
-    { 58,  8, 1}, { 58, 40, 1}, { 58, 49, 1}, { 58, 51, 1}, { 58, 86, 3}, { 59, 40, 1},
-    { 59, 49, 3}, { 59, 86, 1}, { 60, 40, 1}, { 60, 86, 1}, { 61,  9, 4}, { 61, 40, 1},
+    { 58,  8, 1}, { 58, 40, 1}, { 58, 49, 1}, { 58, 51, 1}, { 58, 86, 3}, { 59,  8, 1}, { 59, 40, 1},
+    { 59, 49, 3}, { 59, 86, 1}, { 60, 40, 1}, { 60, 86, 1}, { 61,  8, 5}, { 61, 40, 1},
     { 61, 86, 1}, { 62,  8, 8}, { 62, 40, 1}, { 62, 85, 2}, { 63,  8, 8}, { 63, 40, 1},
     { 63, 85, 1}, { 64,  9, 6}, { 64, 40, 1}, { 64, 85, 1}, { 65, 39, 2}, { 65, 85, 1},
     { 66, 38, 2}, { 66, 85, 1}, { 67, 35, 4}, { 67, 84, 3}, { 67,115, 3}, { 68, 84, 1},
@@ -4130,9 +4127,7 @@ void map_z2(dw_rom *rom)
     }
     if (i == tries)
         dwr_give_up("No Zelda II map layout could be finished.");
-    flat_bridges = TRUE;
     encoded = map_encode_z2_bank7(rom);
-    flat_bridges = FALSE;
     if (!encoded)
         dwr_give_up("The Zelda II map does not fit in Bank 7.");
 }

@@ -224,8 +224,8 @@ size_t dw2ascii(uint8_t *string, size_t bufsize);
 #define BANK_1_FREE_END 0x7fd8
 /* Ask dwr_randomize to write a .spoiler.html next to the ROM. */
 void dwr_set_spoiler(BOOL enabled);
-uint16_t find_free_space(uint8_t *content, uint16_t start, uint8_t n);
-uint16_t find_free_space_in(uint8_t *content, uint16_t start, uint16_t end, uint8_t n);
+uint16_t find_free_space(uint8_t *content, uint16_t start, uint16_t n);
+uint16_t find_free_space_in(uint8_t *content, uint16_t start, uint16_t end, uint16_t n);
 void dwr_no_room(void);
 /* The output ROM has 16 PRG banks of 16 KB (256 KB): banks 0-2 and the fixed bank (15, last) from the original
  * game, and 12 expansion banks (3-14) in rom->expansion.
@@ -238,7 +238,7 @@ void dwr_no_room(void);
  * Every bank with room at the top gets the original reset stub at $BFD8 and vectors at $BFFA (add_reset_stubs). */
 #define PRG_BANKS 16
 #define EXPANSION_SIZE ((PRG_BANKS - 4) * 0x4000)
-int dwr_try_free_space(uint8_t *content, uint16_t start, uint8_t n);
+int dwr_try_free_space(uint8_t *content, uint16_t start, uint16_t n);
 /* TRUE when the flag code uses only A-Z and 2-7 and is 40, 42 or 44 characters; prints why when not. */
 BOOL dwr_flags_valid(const char *flags);
 /* Sets dropdown values no option uses to the option's normal setting, as the site does. TRUE when it

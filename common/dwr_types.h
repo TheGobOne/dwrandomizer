@@ -321,6 +321,8 @@ typedef struct {
     uint8_t has_roads;
     /* Set when the overworld RLE map is stored in Bank 7 ($A000+) instead of Bank 0 ($9D5D). */
     uint8_t z2_bank7;
+    /* Bank 0 ROM offset of the 1-byte switch enabling dynamic Town/Castle terrain-matched subpalettes. */
+    uint16_t town_bg_enable_addr;
 } dw_map;
 
 /** A struct for the rom data */

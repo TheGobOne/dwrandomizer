@@ -23,6 +23,7 @@ HILL_IDS  = (0xA2, 0xA3, 0xA4, 0xA5)
 MTN_IDS   = (0xA6, 0xA7, 0xF4, 0xF5)
 FOREST_IDS = (0x7F, 0x78, 0x80, 0x79)
 TOWN_IDS  = (0x82, 0x83, 0x84, 0x85)
+TOWN_BG2_IDS = (0xFC, 0xFD, 0xFE, 0xFF)  # unused battle-tile duplicates: color-2 exterior for Road/Forest/Desert towns
 CAVE_IDS  = (0x86, 0x87, 0x88, 0x89)
 CAST_IDS   = (0x8A, 0x8B, 0x8C, 0x8D)
 BRIDGE_IDS = (0x9B, 0x9C, 0x9D, 0x9E)
@@ -743,8 +744,8 @@ def build_theme_tiles():
         "1..2.2..1.2.22.2", ".1....1....2..11", ".22..1..2.1..111", "1..211.2221..121",
     ])
     t[0x77] = encode_tile([
-        "33323332", "22222222", "32333233", "22222222",
-        "33323332", "22222222", "32333233", "22222222",
+        "333.333.", "333.333.", "333.333.", "........",
+        ".333.333", ".333.333", ".333.333", "........",
     ])
     put_16(t, MTN_IDS, [
         "3......2322...23", "........2...21.2", ".....12...22222.", "..222221..2..122",
@@ -760,10 +761,10 @@ def build_theme_tiles():
         ".111111112.2222.", "..2222222..2222.", "..222.222.......", "..222.222.......",
     ])
     put_16(t, CAST_IDS, [
-        "................", "11111111111111..", "................", "..1.1.1.1.1.1...",
-        "................", "..1331331331....", "..1331331331....", "..1331331331....",
-        "..1331331331....", "..1331331331....", "................", ".111111111111...",
-        "................", "11111111111111..", "................", "................",
+        "................", ".11111111111111.", "................", "...1.1.1.1.1.1..",
+        "................", "...1331331331...", "...1331331331...", "...1331331331...",
+        "...1331331331...", "...1331331331...", "...1331331331...", "................",
+        "..111111111111..", "................", ".11111111111111.", "................",
     ])
     put_16(t, BRIDGE_IDS, [
         "3333333333333333", "3333333333333333", "................", "222.222.222.222.",
@@ -772,10 +773,10 @@ def build_theme_tiles():
         "222.222.222.222.", "................", "3333333333333333", "3333333333333333",
     ])
     put_16(t, WALL_IDS, [
-        "2222222222222222", "2333333333333332", "2333333333333332", "2331111111111332",
-        "2331333333331332", "2331321331231332", "2331311331131332", "2331333223331332",
-        "2331333223331332", "2331311331131332", "2331321331231332", "2331333333331332",
-        "2331111111111332", "2333333333333332", "2333333333333332", "2222222222222222",
+        "................", ".11111111111112.", ".12222222222223.", ".12333333333323.",
+        ".12311111111323.", ".12312233221323.", ".12312133121323.", ".12313322331323.",
+        ".12313322331323.", ".12312133121323.", ".12312233221323.", ".12311111111323.",
+        ".12333333333323.", ".12222222222223.", ".23333333333333.", "................",
     ])
     put_16(t, CHEST_IDS, [
         "................", "..111111111111..", ".12222222222221.", ".12332222223321.",
@@ -908,13 +909,22 @@ def build_theme_tiles():
     out["Castlevania"] = t
 
     # Blend Town & Castle exterior onto Subpalette 1 ground (3) with a 1px black outline,
+    # also generate a color-2-exterior Town variant in unused CHR slots $FC-$FF for Road/Forest/Desert,
     # and blend Chest & Stairs Up exterior onto each theme's floor pattern when custom floor tiles exist.
-    grass_bg = ["3" * 16] * 16
-    for tmap in out.values():
+    grass_bg3 = ["3" * 16] * 16
+    bg2 = ["2" * 16] * 16
+    for tname, tmap in out.items():
         if all(tid in tmap for tid in TOWN_IDS):
-            put_16(tmap, TOWN_IDS, blend_icon_16(decode_16(tmap, TOWN_IDS), grass_bg, remap_c3_to_c2=True))
+            raw_town = decode_16(tmap, TOWN_IDS)
+            put_16(tmap, TOWN_IDS, blend_icon_16(raw_town, grass_bg3, remap_c3_to_c2=True))
+            fg_bg2 = [r.replace("2", "3") for r in raw_town]
+            put_16(tmap, TOWN_BG2_IDS, blend_icon_16(fg_bg2, bg2, remap_c3_to_c2=False))
         if all(tid in tmap for tid in CAST_IDS):
-            put_16(tmap, CAST_IDS, blend_icon_16(decode_16(tmap, CAST_IDS), grass_bg, remap_c3_to_c2=True))
+            raw_cast = decode_16(tmap, CAST_IDS)
+            if tname == "Zelda II":
+                put_16(tmap, CAST_IDS, [r.replace("3", "2") for r in raw_cast])
+            else:
+                put_16(tmap, CAST_IDS, blend_icon_16(raw_cast, grass_bg3, remap_c3_to_c2=True))
         if 0x77 in tmap:
             floor_rows = decode_16(tmap, (0x77, 0x77, 0x77, 0x77))
             for ids in (CHEST_IDS, STUP_IDS):
@@ -957,9 +967,9 @@ THEME_SPECS = [
      [0x30,0x37,0x11, 0x37,0x17,0x27, 0x37,0x1A,0x17, 0x37,0x27,0x11],
      [0x30,0x0E,0x0E, 0x2C,0x0C,0x1C, 0x0E,0x0E,0x0E, 0x0E,0x0E,0x0E]),
 
-    ("Zelda II", "zelda2", "Azure Hyrule sea, lime-green plains, brown peaks, North Castle stone and Blue Palaces",
+    ("Zelda II", "zelda2", "Azure Hyrule sea, lime-green plains, brown peaks, warm terracotta houses and Blue Palaces",
      [0x30,0x28,0x21, 0x30,0x17,0x29, 0x29,0x19,0x17, 0x29,0x36,0x21],
-     [0x30,0x28,0x21, 0x30,0x10,0x00, 0x29,0x19,0x17, 0x29,0x36,0x21],
+     [0x30,0x28,0x21, 0x37,0x16,0x07, 0x29,0x19,0x17, 0x29,0x36,0x21],
      [0x30,0x0E,0x0E, 0x31,0x21,0x01, 0x0E,0x0E,0x0E, 0x0E,0x0E,0x0E]),
 
     ("Crystalis", "crystalis", "Turquoise sea, mint meadows, faceted peaks, amethyst caves",

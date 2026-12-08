@@ -38,7 +38,7 @@
 #define LO(a) ((a) & 0xff)
 #define HI(a) (((a) >> 8) & 0xff)
 
-static int search_free_space(uint8_t *content, uint16_t start, uint16_t end, uint8_t n);
+static int search_free_space(uint8_t *content, uint16_t start, uint16_t end, uint16_t n);
 
 /* The [ and ] are actually opening/closing quotes. The / is .'. = is .. */
 const char alphabet[] = "0123456789abcdefghijklmnopqrstuvwxyz"
@@ -2776,7 +2776,7 @@ static void begin_quest_checksum(dw_rom *rom, uint64_t crc)
  */
 /* The spare end of the overworld map in bank 0 ($9D5D-$A652), for code that only bank 0 code calls.
  * Returns a content index, or -1 when it is full. Its CPU address is the index plus $8000. */
-static int map_tail_space(dw_rom *rom, uint8_t n)
+static int map_tail_space(dw_rom *rom, uint16_t n)
 {
     return search_free_space(rom->content, 0x1d5d, 0x2653, n);
 }
@@ -2803,59 +2803,62 @@ static void vertical_bridges(dw_rom *rom)
     uint16_t clear, lookup, draw, entry, shore;
     uint16_t cpu = 0;   /* added to a content index for its CPU address: $8000 in bank 0, 0 in the fixed bank */
 
+    rom->map.town_bg_enable_addr = 0;
     if (!rom->map.vertical_bridges && !rom->map.has_roads)
         return;
 
     if (rom->map.has_roads) {
-        uint16_t rd_entry;
-        int whole = map_tail_space(rom, 116);
+        int whole = map_tail_space(rom, 318);
+        uint16_t probe_bg, map_attr, vb_entry, rd_entry, bg_entries, enable;
 
         if (whole >= 0)
             cpu = 0x8000;
         else
-            whole = find_free_space(rom->content, FIXED_FREE_START, 116);
+            whole = find_free_space(rom->content, FIXED_FREE_START, 318);
         clear = (uint16_t)whole;
         lookup = clear + 10;
-        draw = clear + 37;
-        entry = clear + 99;
-        rd_entry = clear + 104;
-        shore = clear + 109;
+        draw = clear + 50;
+        probe_bg = (uint16_t)(clear + 144 + cpu);
+        map_attr = (uint16_t)(clear + 238 + cpu);
+        vb_entry = (uint16_t)(clear + 280 + cpu);
+        rd_entry = (uint16_t)(clear + 285 + cpu);
+        bg_entries = (uint16_t)(clear + 290 + cpu);
+        shore = clear + 310;
+        enable = (uint16_t)(clear + 317 + cpu);
+        rom->map.town_bg_enable_addr = (uint16_t)(clear + 317);
 
-        vpatch(rom, clear, 10,
-            0xa9, 0x00, 0x8d, LO(flag), HI(flag),     /* lda #0 : sta flag */
-            0xa5, 0x3c, 0x85, 0x42,                   /* lda $3c : sta $42 */
-            0x60);
-        vpatch(rom, lookup, 27,
-            0xb9, 0xe3, 0x99,                         /* lda $99e3,y */
-            0xc0, 0x0d, 0xd0, 0x08,                   /* cpy #$0d : bne chk_road */
-            0xa9, 0x01, 0x8d, LO(flag), HI(flag),     /* lda #1 : sta flag */
-            0xa9, 0x0a, 0x60,                         /* lda #$0a (bridge) : rts */
-            0xc0, 0x0e, 0xd0, 0x07,                   /* chk_road: cpy #$0e : bne done */
-            0xa9, 0x02, 0x8d, LO(flag), HI(flag),     /* lda #2 : sta flag */
-            0xa9, 0x00,                               /* lda #$00 (grass metatile) */
-            0x60);                                    /* done: rts */
-        vpatch(rom, draw, 62,
-            0xa5, 0x45, 0xc9, 0x01, 0xd0, 0x25,       /* lda $45 : cmp #1 : bne normal */
-            0xad, LO(flag), HI(flag), 0xf0, 0x20,     /* lda flag : beq normal */
-            0xc9, 0x02, 0xf0, 0x0f,                   /* cmp #2 : beq draw_road */
-            0xa5, 0x3c, 0xc9, 0x0a, 0xd0, 0x16,       /* lda $3c : cmp #$0a : bne normal */
-            0xa9, LO(entry + cpu), 0x85, 0x40,
-            0xa9, HI(entry + cpu), 0x85, 0x41,
-            0x60,
-            0xa5, 0x3c, 0xd0, 0x09,                   /* draw_road: lda $3c : bne normal */
-            0xa9, LO(rd_entry + cpu), 0x85, 0x40,
-            0xa9, HI(rd_entry + cpu), 0x85, 0x41,
-            0x60,
-            0xa5, 0x3c, 0x0a, 0x0a, 0x65, 0x3c,       /* normal: original metatile lookup */
-            0x6d, 0xb3, 0xf5, 0x85, 0x40,
-            0xad, 0xb4, 0xf5, 0x69, 0x00, 0x85, 0x41,
-            0x60);
-        vpatch(rom, entry, 5, tiles[0], tiles[1], tiles[2], tiles[3], 0x00);
-        vpatch(rom, rd_entry, 5, 0x7a, 0x7a, 0x7a, 0x7a, 0x00);
-        vpatch(rom, shore, 7,
-            0xc9, 0xb0, 0xf0, 0x02,                   /* cmp #$b0 : beq done */
-            0xc9, 0xd0,                               /* cmp #$d0 */
-            0x60);
+        {
+            const uint8_t block[318] = {
+                0xa9, 0x00, 0x8d, 0x16, 0x68, 0xa5, 0x3c, 0x85, 0x42, 0x60, 0xc0, 0x0d,
+                0xd0, 0x08, 0xa9, 0x01, 0x8d, 0x16, 0x68, 0xa9, 0x0a, 0x60, 0xc0, 0x0e,
+                0xd0, 0x08, 0xa9, 0x02, 0x8d, 0x16, 0x68, 0xa9, 0x00, 0x60, 0xc0, 0x08,
+                0xd0, 0x08, 0xad, LO(enable), HI(enable), 0xf0, 0x03, 0x4c, LO(probe_bg), HI(probe_bg), 0xb9, 0xe3,
+                0x99, 0x60, 0xa5, 0x45, 0xc9, 0x01, 0xd0, 0x45, 0xad, 0x16, 0x68, 0xf0,
+                0x40, 0x30, 0x20, 0xc9, 0x02, 0xf0, 0x0f, 0xa5, 0x3c, 0xc9, 0x0a, 0xd0,
+                0x34, 0xa9, LO(vb_entry), 0x85, 0x40, 0xa9, HI(vb_entry), 0x85, 0x41, 0x60, 0xa5, 0x3c,
+                0xd0, 0x27, 0xa9, LO(rd_entry), 0x85, 0x40, 0xa9, HI(rd_entry), 0x85, 0x41, 0x60, 0xa5,
+                0x3c, 0xc9, 0x07, 0xd0, 0x18, 0xad, 0x16, 0x68, 0x29, 0x03, 0x85, 0x40,
+                0x0a, 0x0a, 0x18, 0x65, 0x40, 0x18, 0x69, LO(bg_entries), 0x85, 0x40, 0xa9, HI(bg_entries),
+                0x69, 0x00, 0x85, 0x41, 0x60, 0xa5, 0x3c, 0x0a, 0x0a, 0x65, 0x3c, 0x6d,
+                0xb3, 0xf5, 0x85, 0x40, 0xad, 0xb4, 0xf5, 0x69, 0x00, 0x85, 0x41, 0x60,
+                0x8a, 0x48, 0xa6, 0x3c, 0xe0, 0x00, 0xf0, 0x10, 0x8a, 0x38, 0xe9, 0x01,
+                0x85, 0x3c, 0xa5, 0x3e, 0x20, 0xe8, 0xab, 0x20, LO(map_attr), HI(map_attr), 0xb0, 0x3a,
+                0xa5, 0x3e, 0xf0, 0x0d, 0x86, 0x3c, 0x38, 0xe9, 0x01, 0x20, 0xe8, 0xab,
+                0x20, LO(map_attr), HI(map_attr), 0xb0, 0x29, 0xe0, 0x77, 0xf0, 0x10, 0x8a, 0x18, 0x69,
+                0x01, 0x85, 0x3c, 0xa5, 0x3e, 0x20, 0xe8, 0xab, 0x20, LO(map_attr), HI(map_attr), 0xb0,
+                0x15, 0xa5, 0x3e, 0xc9, 0x77, 0xf0, 0x0d, 0x86, 0x3c, 0x18, 0x69, 0x01,
+                0x20, 0xe8, 0xab, 0x20, LO(map_attr), HI(map_attr), 0xb0, 0x02, 0xa9, 0x01, 0x86, 0x3c,
+                0x09, 0x80, 0x8d, 0x16, 0x68, 0x68, 0xaa, 0xa9, 0x07, 0x60, 0xc9, 0xe0,
+                0xd0, 0x04, 0xa9, 0x00, 0x38, 0x60, 0xc9, 0x00, 0xd0, 0x04, 0xa9, 0x01,
+                0x38, 0x60, 0xc9, 0x10, 0xd0, 0x04, 0xa9, 0x03, 0x38, 0x60, 0xc9, 0x60,
+                0xf0, 0x08, 0xc9, 0x70, 0xf0, 0x04, 0xc9, 0x20, 0xd0, 0x04, 0xa9, 0x02,
+                0x38, 0x60, 0x18, 0x60, 0x55, 0x56, 0x79, 0x78, 0x00, 0x7a, 0x7a, 0x7a,
+                0x7a, 0x00, 0xfc, 0xfd, 0xfe, 0xff, 0x00, 0x82, 0x83, 0x84, 0x85, 0x01,
+                0xfc, 0xfd, 0xfe, 0xff, 0x02, 0xfc, 0xfd, 0xfe, 0xff, 0x03, 0xc9, 0xb0,
+                0xf0, 0x02, 0xc9, 0xd0, 0x60, 0x00
+            };
+            patch(rom, clear, sizeof(block), block);
+        }
 
         vpatch(rom, 0x2c17, 4, 0x20, LO(clear + cpu), HI(clear + cpu), 0xea);
         vpatch(rom, 0x2c90, 3, 0x20, LO(lookup + cpu), HI(lookup + cpu));
@@ -6594,7 +6597,7 @@ uint64_t dwr_randomize(const char* input_file, uint64_t seed, char *flags,
 }
 
 // Looks through the ROM for at least n bytes of free space
-uint16_t find_free_space(uint8_t *content, uint16_t start, uint8_t n)
+uint16_t find_free_space(uint8_t *content, uint16_t start, uint16_t n)
 {
     return find_free_space_in(content, start, 0xfffe, n);
 }
@@ -6604,7 +6607,7 @@ uint16_t find_free_space(uint8_t *content, uint16_t start, uint8_t n)
  * a build ran out of room, so builds that already worked keep exactly the same bytes. */
 
 /* The search itself. Returns the address, or -1 when nothing fits. */
-static int search_free_space(uint8_t *content, uint16_t start, uint16_t end, uint8_t n)
+static int search_free_space(uint8_t *content, uint16_t start, uint16_t end, uint16_t n)
 {
     BOOL found;
     uint32_t i, j;
@@ -6655,7 +6658,7 @@ static int search_free_space(uint8_t *content, uint16_t start, uint16_t end, uin
 
 // Like find_free_space, for code that has to stay below end (not inclusive), such as within one bank.
 // If there is no room, randomizing stops and returns an error.
-uint16_t find_free_space_in(uint8_t *content, uint16_t start, uint16_t end, uint8_t n)
+uint16_t find_free_space_in(uint8_t *content, uint16_t start, uint16_t end, uint16_t n)
 {
     int at = search_free_space(content, start, end, n);
 
@@ -6667,7 +6670,7 @@ uint16_t find_free_space_in(uint8_t *content, uint16_t start, uint16_t end, uint
 }
 
 /* Like find_free_space, but returns -1 instead of stopping the build when nothing fits. */
-int dwr_try_free_space(uint8_t *content, uint16_t start, uint8_t n)
+int dwr_try_free_space(uint8_t *content, uint16_t start, uint16_t n)
 {
     return search_free_space(content, start, 0xfffe, n);
 }

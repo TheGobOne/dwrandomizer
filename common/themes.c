@@ -206,8 +206,11 @@ void dwr_apply_theme(dw_rom *rom)
         memcpy(&rom->content[0x01a66], th->dn_pal, 12);
         /* Put Overworld Town (meta 7) and Castle (meta 9) on Subpalette 1 so they sit on grass
          * with a 1px black outline instead of a black box. Keep masked towns untouched. */
-        if (!masked)
+        if (!masked) {
             rom->content[0x0f5dc] = 1;
+            if (rom->map.town_bg_enable_addr)
+                rom->content[rom->map.town_bg_enable_addr] = 1;
+        }
         rom->content[0x0f5e6] = 1;
         if (th->hill_sub2)
             rom->content[0x0f5c3] = 2;

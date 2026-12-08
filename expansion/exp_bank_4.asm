@@ -12,6 +12,8 @@
     NMI_FLAGS      .dsb 1
     RAW_CHAR_FLAG  .dsb 1
     PPUATTR_LEN    .dsb 1
+    PAL_FADE       .dsb 1  ; subtracted from every palette color in init_ppu ($30 = darkest, 0 = normal)
+    DIRECT_PPU     .dsb 1  ; nonzero: put_tile writes the PPU itself (screen off) and the NMI only runs the music
 .ende
 .enum $40
     PRODUCT
@@ -40,9 +42,16 @@
     J_IDX          .dsb 1
     ROW_START      .dsb 2
     TOTAL_BATTLES  .dsb 2  ; sum of all 40 monster encounters ($6670-$66BF), capped at 9999
+    TOTAL_WINS     .dsb 2  ; sum of all 40 monster defeats ($66C0-$670F), capped at 9999
+    TOTAL_FLEES    .dsb 2  ; max(0, TOTAL_BATTLES - TOTAL_WINS - battle deaths)
+    TOTAL_SPELLS   .dsb 2  ; sum of all 10 spell cast counters ($665C-$666F), capped at 9999
+    TOTAL_HEALS    .dsb 2  ; HEAL ($665C) + HEALMORE ($666C), capped at 9999
+    TOTAL_HURTS    .dsb 2  ; HURT ($665E) + HURTMORE ($666E), capped at 9999
+    SUM_OAM_ON     .dsb 1  ; nonzero while Seed Summary gold border OAM sprites are active
 .ende
 
 NMI_INIT_PPU       EQU %00010000
+NMI_INIT_SUM       EQU %00100000
 NMI_SKIP_TILE      EQU $f7
 
 INSTR_SEED_SUMMARY EQU $f0
@@ -125,32 +134,73 @@ ENDIF
     sta TMP_ADDR+1
     jsr calculate_play_time
 
-    ; Sum all 40 per-monster encounter counters ($6670..$66BF) into TOTAL_BATTLES (cap 9999)
+    ; Compute aggregate run/combat/magic totals into ZP (capped at 9999)
+    lda #$70                ; $6670..$66BF: 40 monster encounters -> TOTAL_BATTLES
+    ldy #$66
     ldx #78
--   clc
-    lda TOTAL_BATTLES
-    adc $6670,x
+    jsr sum_u16_capped
+    lda BCD_INPUT
     sta TOTAL_BATTLES
-    lda TOTAL_BATTLES+1
-    adc $6671,x
+    lda BCD_INPUT+1
     sta TOTAL_BATTLES+1
-    bcs @cap_battles
-    dex
-    dex
-    bpl -
-    lda TOTAL_BATTLES+1
-    cmp #$27
-    bcc +
-    bne @cap_battles
+
+    lda #$c0                ; $66C0..$670F: 40 monster defeats -> TOTAL_WINS
+    ldy #$66
+    ldx #78
+    jsr sum_u16_capped
+    lda BCD_INPUT
+    sta TOTAL_WINS
+    lda BCD_INPUT+1
+    sta TOTAL_WINS+1
+
+    lda #$10                ; $6710..$675F: 40 monster battle deaths -> TOTAL_FLEES = max(0, Battles - Wins - BattleDeaths)
+    ldy #$67
+    ldx #78
+    jsr sum_u16_capped
+    sec
     lda TOTAL_BATTLES
-    cmp #$10
-    bcc +
-@cap_battles:
-    lda #$0f
-    sta TOTAL_BATTLES
-    lda #$27
-    sta TOTAL_BATTLES+1
-+
+    sbc TOTAL_WINS
+    sta TOTAL_FLEES
+    lda TOTAL_BATTLES+1
+    sbc TOTAL_WINS+1
+    sta TOTAL_FLEES+1
+    bcc @zero_flees
+    sec
+    lda TOTAL_FLEES
+    sbc BCD_INPUT
+    sta TOTAL_FLEES
+    lda TOTAL_FLEES+1
+    sbc BCD_INPUT+1
+    sta TOTAL_FLEES+1
+    bcs @flees_done
+@zero_flees:
+    lda #0
+    sta TOTAL_FLEES
+    sta TOTAL_FLEES+1
+@flees_done:
+
+    lda #$5c                ; $665C..$666F: 10 spell counters -> TOTAL_SPELLS
+    ldy #$66
+    ldx #18
+    jsr sum_u16_capped
+    lda BCD_INPUT
+    sta TOTAL_SPELLS
+    lda BCD_INPUT+1
+    sta TOTAL_SPELLS+1
+
+    ldx #0                  ; HEAL ($665C) + HEALMORE ($666C) -> TOTAL_HEALS
+    jsr sum_spell_pair
+    lda BCD_INPUT
+    sta TOTAL_HEALS
+    lda BCD_INPUT+1
+    sta TOTAL_HEALS+1
+
+    ldx #2                  ; HURT ($665E) + HURTMORE ($666E) -> TOTAL_HURTS
+    jsr sum_spell_pair
+    lda BCD_INPUT
+    sta TOTAL_HURTS
+    lda BCD_INPUT+1
+    sta TOTAL_HURTS+1
 ;     lda #1
 ;     ldx #<sounds
 ;     ldy #>sounds
@@ -280,33 +330,7 @@ handler_rts:
 +next_instr:
     cmp #INSTR_MON_STAT
     bne +next_instr
-    lda (STATS_ADDR),y      ; load the monster index
-    asl                     ; double it (2 bytes per monster; the index is below 40, so C stays clear)
-    adc #$70                ; Add @$6670 to this number and store in the
-    sta TMP_ADDR            ; temporary address variable
-    lda #$66
-    adc #00
-    sta TMP_ADDR+1
-    jsr inc_stats_addr      ; increment the stats script pointer
-
-    ldx #2                  ; 3 columns, 80 bytes apart
--   txa
-    pha                     ; keep the count: the BCD code uses X and Y
-    jsr addr_to_bcd         ; convert the value at TMP_ADDR to a BCD
-    jsr print_bcd           ; print the result to the screen
-    pla
-    tax
-    dex
-    bpl +
-    jmp wipe_mon_ahead      ; no blank after the last column; clear 1 line ahead
-+   jsr put_blank           ; print a blank space and move the cursor (keeps X)
-    lda TMP_ADDR
-    clc
-    adc #80                 ; add 80 to the temporary address
-    sta TMP_ADDR
-    bcc -
-    inc TMP_ADDR+1
-    bcs -                   ; always: C is still 1
+    jmp render_mon_page
 
 +next_instr:
     cmp #INSTR_PLAY_TIME
@@ -376,6 +400,13 @@ time_separators:            ; after SECONDS, MINUTES, HOURS
 +next_instr:
     cmp #INSTR_SPELL_TIMES
     bne +next_instr
+    lda (STATS_ADDR),y      ; 0 = SPELL TIMES page, 1 = SPELL USAGE column
+    pha
+    jsr inc_stats_addr
+    pla
+    beq @do_spell_times
+    jmp render_spell_usage
+@do_spell_times:
     jmp render_spell_times
 
 +next_instr:
@@ -436,7 +467,18 @@ put_blank:                  ; prints a blank space, then moves the cursor
 put_tile:                   ; prints the tile in A, then moves the cursor (keeps X and Y). Returns with N=0, since
                             ; the cursor's high byte is a PPU address below $8000: callers use bpl as an always-branch
     sta NEXT_TILE
-    jsr exp_wait_for_nmi
+    lda DIRECT_PPU
+    beq +
+    lda PPU_POSITION+1      ; direct mode: rendering is off and the NMI leaves the PPU alone, so write now
+    sta PPUADDR
+    lda PPU_POSITION
+    sta PPUADDR
+    lda NEXT_TILE
+    sta PPUDATA
+    lda #NMI_SKIP_TILE
+    sta NEXT_TILE
+    bne inc_ppu_position    ; always
++   jsr exp_wait_for_nmi
 inc_ppu_position:           ; increments the position of the cursor
     lda #1
 add_ppu_position:           ; adds A to the position of the cursor
@@ -459,9 +501,9 @@ add_stats_addr:             ; adds A to the script pointer
     sta STATS_ADDR+1
     rts
 
-clear_full_screen:          ; wipes rows 0..27 ($2000..$237f) and resets all attrs ($23c0..$23ff)
+clear_full_screen:          ; wipes rows 0..29 ($2000..$23bf) and resets all attrs ($23c0..$23ff)
     lda #$00
-    ldx #14
+    ldx #15
     ldy #$c0
     bne clear_ppu_common
 clear_body:                 ; wipes rows 6..27 ($20c0..$237f) and resets body attrs ($23d0..$23ff)
@@ -665,6 +707,16 @@ render_spell_times:
     cmp #ITEM_ROW_COUNT
     bne @build_loop
 
+    lda #0                  ; 0 = spell_order_lt
+    jsr sort_slots
+
+    ; --- draw the rows: learned spells vertically centered, rest blank ---
+    lda #0
+    jmp draw_centered_rows
+
+; Shared insertion sort on SORT_LIST[0..SORT_COUNT-1]. Input: A = 0 (spell_order_lt) or 1 (slot_time_lt).
+sort_slots:
+    sta CUR_SLOT
     lda SORT_COUNT
     cmp #2
     bcc @sort_done
@@ -685,7 +737,13 @@ render_spell_times:
     dex
     lda SORT_LIST,x
     sta CMP_SLOT_B
+    lda CUR_SLOT
+    beq @cmp_spell
+    jsr slot_time_lt
+    jmp @cmp_chk
+@cmp_spell:
     jsr spell_order_lt
+@cmp_chk:
     cmp #0
     beq @sort_inner_done
     ldx J_IDX
@@ -703,54 +761,114 @@ render_spell_times:
     inc I_IDX
     jmp @sort_outer
 @sort_done:
+    rts
 
-    ; --- draw the rows: learned spells vertically centered, rest blank ---
-    lda #ITEM_ROW_COUNT
-    sec
-    sbc SORT_COUNT
-    lsr a
-    sta OFF_A
-    clc
-    adc SORT_COUNT
-    sta OFF_B
-    lda #<ITEM_ROW_ADDR
+render_mon_page:            ; reads starting monster index (0, 10, 20, 30) then 10 x 14-char inline names
+    lda (STATS_ADDR),y
+    sta CUR_SLOT
+    jsr inc_stats_addr
+    lda #<ITEM_ROW_ADDR     ; $2102
     sta ROW_START
     lda #>ITEM_ROW_ADDR
     sta ROW_START+1
-    lda #0
+    lda #10
     sta SORT_ROW
-    sta I_IDX
-@row_loop:
+@mon_loop:
     lda ROW_START
     sta PPU_POSITION
     lda ROW_START+1
     sta PPU_POSITION+1
-    lda SORT_ROW
-    cmp OFF_A
-    bcc @row_blank
-    cmp OFF_B
-    bcs @row_blank
-    ldx I_IDX
-    lda SORT_LIST,x
-    jsr render_spell_row
-    inc I_IDX
+    lda STATS_ADDR
+    sta NAME_PTR
+    lda STATS_ADDR+1
+    sta NAME_PTR+1
+    ldx #14
+    jsr print_name_x
+    lda #14
+    jsr add_stats_addr
+    lda CUR_SLOT
+    asl                     ; *2 (index < 40, carry stays clear)
+    adc #$70
+    sta TMP_ADDR
+    lda #$66
+    adc #0
+    sta TMP_ADDR+1
+    ldx #2                  ; 3 columns, 80 bytes apart
+@col_loop:
+    txa
+    pha
+    jsr addr_to_bcd
+    jsr print_bcd
+    pla
+    tax
+    dex
+    bpl @col_next
+    jsr wipe_mon_ahead
     jmp @row_next
-@row_blank:
-    jsr blank_row
+@col_next:
+    jsr put_blank
+    lda TMP_ADDR
+    clc
+    adc #80
+    sta TMP_ADDR
+    bcc @col_loop
+    inc TMP_ADDR+1
+    bcs @col_loop
 @row_next:
+    inc CUR_SLOT
     lda ROW_START
     clc
     adc #$40
     sta ROW_START
-    lda ROW_START+1
-    adc #0
-    sta ROW_START+1
-    inc SORT_ROW
-    lda SORT_ROW
-    cmp #ITEM_ROW_COUNT
-    bne @row_loop
+    bcc +
+    inc ROW_START+1
++   dec SORT_ROW
+    bne @mon_loop
+    rts
 
-    jmp restore_play_time
+render_spell_usage:         ; prints 10 SPELL USAGE rows at $2102..$2342 from spell_names + $665c
+    lda #<ITEM_ROW_ADDR
+    sta ROW_START
+    lda #>ITEM_ROW_ADDR
+    sta ROW_START+1
+    lda #<spell_names
+    sta NAME_PTR
+    lda #>spell_names
+    sta NAME_PTR+1
+    lda #$5c
+    sta TMP_ADDR
+    lda #$66
+    sta TMP_ADDR+1
+    lda #10
+    sta SORT_ROW
+@u_loop:
+    lda ROW_START
+    sta PPU_POSITION
+    lda ROW_START+1
+    sta PPU_POSITION+1
+    ldx #9
+    jsr print_name_x
+    jsr addr_to_bcd
+    jsr print_bcd
+    lda NAME_PTR
+    clc
+    adc #9
+    sta NAME_PTR
+    bcc +
+    inc NAME_PTR+1
++   lda TMP_ADDR
+    clc
+    adc #2
+    sta TMP_ADDR
+    lda ROW_START
+    clc
+    adc #$40
+    sta ROW_START
+    bcc +
+    inc ROW_START+1
++   dec SORT_ROW
+    bne @u_loop
+    rts
 
 render_hms:
     jsr calculate_play_time
@@ -856,23 +974,16 @@ render_item_row:
     jmp print_spaces_x
 
 render_item_times:
-    lda #0                  ; include all items (including Rainbow Drop)
     jsr build_item_sort
-    jmp draw_item_rows
+    lda #1
+    jmp draw_centered_rows
 
-; Input: A = 0 for KEY ITEMS (max 10, includes Rainbow Drop); A = 1 for JOURNEY (max 9, skips Rainbow Drop slot 8)
+; Builds chronologically sorted acquired key-item list (max 10; includes Rainbow Drop)
 build_item_sort:
-    sta OFF_A               ; save skip_drop flag
     lda #0
     sta CUR_SLOT
     sta SORT_COUNT
 @build_loop:
-    lda OFF_A
-    beq @chk_slot
-    lda CUR_SLOT
-    cmp #8                  ; skip Rainbow Drop (slot 8) on JOURNEY
-    beq @build_skip
-@chk_slot:
     ldx CUR_SLOT
     lda SLOT_OFFSET,x
     tax
@@ -893,66 +1004,18 @@ build_item_sort:
     lda magic_key_row
     bne @build_loop
 @build_done:
-    lda OFF_A
-    bne @cap_9
     lda SORT_COUNT
     cmp #ITEM_ROW_COUNT+1
     bne @fits
     lda #KEY_SLOT
     sta SORT_LIST+RING_SLOT
     dec SORT_COUNT
-    jmp @fits
-@cap_9:
-    lda SORT_COUNT
-    cmp #10                 ; 10 non-Drop items -> drop Fighter's Ring (index 8) to fit 9 rows
-    bne @fits
-    lda #KEY_SLOT
-    sta SORT_LIST+8
-    dec SORT_COUNT
 @fits:
-    lda SORT_COUNT
-    cmp #2
-    bcc @sort_done
-    lda #1
-    sta I_IDX
-@sort_outer:
-    lda I_IDX
-    cmp SORT_COUNT
-    bcs @sort_done
-    lda I_IDX
-    sta J_IDX
-@sort_inner:
-    lda J_IDX
-    beq @sort_inner_done
-    ldx J_IDX
-    lda SORT_LIST,x
+    lda #1                  ; 1 = slot_time_lt
+    jmp sort_slots
+
+draw_centered_rows:         ; input: A = 0 (spell), 1 (item), 2 (time)
     sta CMP_SLOT_A
-    dex
-    lda SORT_LIST,x
-    sta CMP_SLOT_B
-    jsr slot_time_lt
-    cmp #0
-    beq @sort_inner_done
-    ldx J_IDX
-    lda SORT_LIST,x
-    pha
-    dex
-    lda SORT_LIST,x
-    ldy J_IDX
-    sta SORT_LIST,y
-    pla
-    sta SORT_LIST,x
-    dec J_IDX
-    jmp @sort_inner
-@sort_inner_done:
-    inc I_IDX
-    jmp @sort_outer
-@sort_done:
-    rts
-
-draw_item_rows:
-
-    ; --- draw acquired items vertically centered, rest blank ---
     lda #ITEM_ROW_COUNT
     sec
     sbc SORT_COUNT
@@ -980,7 +1043,7 @@ draw_item_rows:
     bcs @row_blank
     ldx I_IDX
     lda SORT_LIST,x
-    jsr render_item_row
+    jsr @dispatch_row
     inc I_IDX
     jmp @row_next
 @row_blank:
@@ -997,6 +1060,18 @@ draw_item_rows:
     lda SORT_ROW
     cmp #ITEM_ROW_COUNT
     bne @row_loop
+    jmp restore_play_time
+
+@dispatch_row:
+    ldx CMP_SLOT_A
+    beq @go_spell
+    dex
+    beq @go_item
+    jmp render_time_row
+@go_spell:
+    jmp render_spell_row
+@go_item:
+    jmp render_item_row
 
 restore_play_time:
     lda #<$6f00
@@ -1017,63 +1092,73 @@ time_page_rows:
     .db 7, 8, 9, 10, 11, 12, 13, 14, 4
 
 time_names:
-    .db "Overworld         " ; 0
-    .db "Towns             " ; 1
-    .db "Caves             " ; 2
-    .db "Charlock          " ; 3
-    .db "Hauksness         " ; 4
-    .db "Battles           " ; 5
-    .db "Dragonlord        " ; 6
-    .db "Swamp Cave        " ; 7
-    .db "Mountain Cave B1  " ; 8
-    .db "Mountain Cave B2  " ; 9
-    .db "Garin's Grave B1  " ; 10
-    .db "Garin's Grave B2  " ; 11
-    .db "Garin's Grave B3  " ; 12
-    .db "Garin's Grave B4  " ; 13
-    .db "Erdrick's Cave    " ; 14
-    .db "Charlock 1F       " ; 15
-    .db "Charlock B1       " ; 16
-    .db "Charlock B2       " ; 17
-    .db "Charlock B3       " ; 18
-    .db "Charlock B4       " ; 19
-    .db "Charlock B5       " ; 20
-    .db "Charlock B6       " ; 21
-    .db "Charlock Throne   " ; 22
-    .db "Menus             " ; 23
-    .db "Idling            " ; 24
-    .db "Asleep in Battle  " ; 25
+    .db "Overworld", 0        ; 0
+    .db "Towns", 0            ; 1
+    .db "Caves", 0            ; 2
+    .db "Charlock", 0         ; 3
+    .db "Hauksness", 0        ; 4
+    .db "Battles", 0          ; 5
+    .db "D Lord", 0           ; 6
+    .db "Swamp Cave", 0       ; 7
+    .db "Mountain Cave B1", 0 ; 8
+    .db "Mountain Cave B2", 0 ; 9
+    .db "Garin's Grave B1", 0 ; 10
+    .db "Garin's Grave B2", 0 ; 11
+    .db "Garin's Grave B3", 0 ; 12
+    .db "Garin's Grave B4", 0 ; 13
+    .db "Erdrick's Cave", 0   ; 14
+    .db "Charlock 1F", 0      ; 15
+    .db "Charlock B1", 0      ; 16
+    .db "Charlock B2", 0      ; 17
+    .db "Charlock B3", 0      ; 18
+    .db "Charlock B4", 0      ; 19
+    .db "Charlock B5", 0      ; 20
+    .db "Charlock B6", 0      ; 21
+    .db "Charlock Throne", 0  ; 22
+    .db "Menus", 0            ; 23
+    .db "Idling", 0           ; 24
+    .db "Asleep", 0           ; 25
 
-set_time_name_ptr:          ; input: A = slot (0..25); sets NAME_PTR = time_names + A*18
-    asl a
+set_time_name_ptr:          ; input: A = slot (0..25); sets NAME_PTR -> null-terminated string in time_names
+    tax
+    lda #<time_names
     sta NAME_PTR
-    lda #0
+    lda #>time_names
     sta NAME_PTR+1
-    lda NAME_PTR
-    asl a
-    asl a
-    asl a
-    rol NAME_PTR+1
-    clc
-    adc NAME_PTR
-    sta NAME_PTR
-    lda NAME_PTR+1
-    adc #0
-    sta NAME_PTR+1
-    lda NAME_PTR
-    clc
-    adc #<time_names
-    sta NAME_PTR
-    lda NAME_PTR+1
-    adc #>time_names
-    sta NAME_PTR+1
+    txa
+    beq @done
+    ldy #0
+@scan:
+    lda (NAME_PTR),y
+    inc NAME_PTR
+    bne +
+    inc NAME_PTR+1
++   cmp #0
+    bne @scan
+    dex
+    bne @scan
+@done:
     rts
+
+print_zstr_padded:          ; prints null-terminated (NAME_PTR), padded with spaces to X tiles total
+    ldy #0
+@chr:
+    lda (NAME_PTR),y
+    beq @pad
+    jsr convert_character
+    jsr put_tile
+    iny
+    dex
+    bne @chr
+    rts
+@pad:
+    jmp print_spaces_x
 
 render_time_row:
     sta CUR_SLOT
     jsr set_time_name_ptr
     ldx #ITEM_NAME_WIDTH
-    jsr print_name_x
+    jsr print_zstr_padded
     ldx #ITEM_TIME_GAP
     jsr print_spaces_x
     lda CUR_SLOT
@@ -1131,66 +1216,73 @@ render_time_page:
     cmp #23
     bne @cl_loop
 @draw_rows:
-    lda #ITEM_ROW_COUNT
-    sec
-    sbc SORT_COUNT
-    lsr a
-    sta OFF_A
-    clc
-    adc SORT_COUNT
-    sta OFF_B
-    lda #<ITEM_ROW_ADDR
-    sta ROW_START
-    lda #>ITEM_ROW_ADDR
-    sta ROW_START+1
-    lda #0
-    sta SORT_ROW
-    sta I_IDX
-@row_loop:
-    lda ROW_START
-    sta PPU_POSITION
-    lda ROW_START+1
-    sta PPU_POSITION+1
-    lda SORT_ROW
-    cmp OFF_A
-    bcc @row_blank
-    cmp OFF_B
-    bcs @row_blank
-    ldx I_IDX
-    lda SORT_LIST,x
-    jsr render_time_row
-    inc I_IDX
-    jmp @row_next
-@row_blank:
-    jsr blank_row
-@row_next:
-    lda ROW_START
-    clc
-    adc #$40
-    sta ROW_START
-    lda ROW_START+1
-    adc #0
-    sta ROW_START+1
-    inc SORT_ROW
-    lda SORT_ROW
-    cmp #ITEM_ROW_COUNT
-    bne @row_loop
-    jmp restore_play_time
+    lda #2
+    jmp draw_centered_rows
 
 ; *** 1-screen Z2R-style Seed Summary (shown first before logo/credits; press A to continue) ***
+; Sum 16-bit LE counters at (Y:A), X = 2*(N-1), capped at 9999 in BCD_INPUT..BCD_INPUT+1
+sum_u16_capped:
+    sta TMP_ADDR
+    sty TMP_ADDR+1
+    lda #0
+    sta BCD_INPUT
+    sta BCD_INPUT+1
+    txa
+    tay
+@loop:
+    clc
+    lda BCD_INPUT
+    adc (TMP_ADDR),y
+    sta BCD_INPUT
+    iny
+    lda BCD_INPUT+1
+    adc (TMP_ADDR),y
+    sta BCD_INPUT+1
+    bcs set_bcd_9999
+    dey
+    dey
+    dey
+    bpl @loop
+cap_bcd_9999:
+    lda BCD_INPUT+1
+    cmp #$27
+    bcc cap_bcd_ok
+    bne set_bcd_9999
+    lda BCD_INPUT
+    cmp #$10
+    bcc cap_bcd_ok
+set_bcd_9999:
+    lda #$0f
+    sta BCD_INPUT
+    lda #$27
+    sta BCD_INPUT+1
+cap_bcd_ok:
+    rts
+
+; Sum base spell ($665C+X) + upgrade spell ($666C+X), capped at 9999 in BCD_INPUT
+sum_spell_pair:
+    clc
+    lda $665c,x
+    adc $666c,x
+    sta BCD_INPUT
+    lda $665d,x
+    adc $666d,x
+    sta BCD_INPUT+1
+    bcs set_bcd_9999
+    bcc cap_bcd_9999
+
 summary_check6_text:
     .db "0 0 0 0 0 0"       ; 11 ASCII chars, filled by write_seed_summary()
 summary_hdr_strs:
     .db " RUN "             ; off 0, len 5
     .db " TIME SPENT "      ; off 5, len 12
-    .db " STATS "           ; off 17, len 7
-    .db " JOURNEY "         ; off 24, len 9
-    .db "PRESS A FOR EXPANDED STATS" ; off 33, len 26
-    .db "Time"              ; off 59, len 4
-    .db "D Lord   "         ; off 63, len 9
-    .db "Asleep   "         ; off 72, len 9
+    .db " COMBAT "          ; off 17, len 8
+    .db " JOURNEY "         ; off 25, len 9
+    .db " MAGIC "           ; off 34, len 7
+    .db "PRESS A FOR EXPANDED STATS" ; off 41, len 26
+    .db "Time"              ; off 67, len 4
 
-; Left RUN + STATS rows (interior 12 cols: 8-char label + 4-digit BCD, or 7-char + 5-digit for STEP_COUNT)
+; Left RUN (5) + COMBAT (8) + MAGIC (4) rows (12 cols: 8-char label + 4-digit BCD, or 7-char + 5-digit for STEP_COUNT)
 summary_run_rows:
     .db "Level   "
     .word WIN_LEVEL
@@ -1198,7 +1290,17 @@ summary_run_rows:
     .word STEP_COUNT
     .db "Deaths  "
     .word $6630
-summary_stat_rows:
+    .db "Bonks   "
+    .word $663a
+    .db "Spells  "
+    .word TOTAL_SPELLS
+summary_combat_rows:
+    .db "Battles "
+    .word TOTAL_BATTLES
+    .db "Wins    "
+    .word TOTAL_WINS
+    .db "Flees   "
+    .word TOTAL_FLEES
     .db "Attacks "
     .word $6632
     .db "Crits   "
@@ -1209,10 +1311,15 @@ summary_stat_rows:
     .word $6638
     .db "Blocks  "
     .word $663c
-    .db "Bonks   "
-    .word $663a
-    .db "Battles "
-    .word TOTAL_BATTLES
+summary_magic_rows:
+    .db "Heals   "
+    .word TOTAL_HEALS
+    .db "Hurts   "
+    .word TOTAL_HURTS
+    .db "Sleep   "
+    .word $6660
+    .db "Repels  "
+    .word $666a
 
 ; Substring offsets + lengths inside item_names[] for each of the 11 ITEM_TIMES slots (padded to 9 chars)
 summary_item_sub:
@@ -1220,12 +1327,78 @@ summary_item_sub:
 summary_item_len:
     .db  5,  5,  4,  6,  5,  8,  5,  5,  4,  4,  9
 
-; Compact box-header descriptors: PPU lo, PPU hi, left_bar, str_off, str_len, right_bar, end_tile ($62=joined, $67=corner)
+; Compact box-header descriptors: PPU lo, PPU hi, left_bar, str_off, str_len, right_bar, end_tile
 summary_hdr_table:
-    .db $60, $20, 3,  0,  5, 3, $62 ; RUN (cols 0..12, joins col 13)
-    .db $6d, $20, 2,  5, 12, 3, $67 ; TIME SPENT (cols 13..31)
-    .db $60, $21, 2, 17,  7, 2, $62 ; STATS (cols 0..12, joins col 13)
-    .db $ed, $21, 4, 24,  9, 4, $67 ; JOURNEY (row 15, cols 13..31)
+    .db $60, $20, 3,  0,  5, 3, $62 ; 0: RUN (row 3, cols 0..12)
+    .db $6d, $20, 2,  5, 12, 3, $67 ; 1: TIME SPENT (row 3, cols 13..31)
+    .db $60, $21, 1, 17,  8, 2, $62 ; 2: COMBAT (row 11, cols 0..12)
+    .db $ed, $21, 4, 25,  9, 4, $67 ; 3: JOURNEY (row 15, cols 13..31; col 13 corner via OAM)
+    .db $a0, $22, 2, 34,  7, 2, $62 ; 4: MAGIC (row 21, cols 0..12)
+
+; 60 OAM sprites drawing all vertical walls & col-13 mid corners in uniform warm gold ($27):
+; (start_row, count, X_px, tile)
+sum_oam_runs:
+    .db  4,  6,   0, $61    ; col 0: RUN rows 4..9
+    .db 12,  8,   0, $61    ; col 0: COMBAT rows 12..19
+    .db 22,  4,   0, $61    ; col 0: MAGIC rows 22..25
+    .db  4, 10, 104, $61    ; col 13: TIME SPENT rows 4..13
+    .db 14,  1, 104, $65    ; col 13: TIME SPENT bottom-left corner row 14
+    .db 15,  1, 104, $64    ; col 13: JOURNEY top-left corner row 15
+    .db 16, 10, 104, $61    ; col 13: JOURNEY rows 16..25
+    .db  4, 10, 248, $66    ; col 31: TIME SPENT rows 4..13
+    .db 16, 10, 248, $66    ; col 31: JOURNEY rows 16..25
+
+init_summary_oam:
+    ldx #0
+    lda #$ff
+-   sta $0700,x             ; hide all 64 sprites offscreen (page $0700 is unused by music/credits)
+    inx
+    bne -
+    stx OFF_A               ; OAM cursor
+    stx I_IDX               ; descriptor cursor
+@desc_loop:
+    ldx I_IDX
+    lda sum_oam_runs,x
+    asl a
+    asl a
+    asl a
+    sec
+    sbc #1                  ; NES OAM Y = row*8 - 1
+    sta OFF_B
+    lda sum_oam_runs+1,x
+    sta J_IDX
+    lda sum_oam_runs+2,x
+    sta CMP_SLOT_A
+    lda sum_oam_runs+3,x
+    sta CMP_SLOT_B
+    ldy OFF_A
+@spr_loop:
+    lda OFF_B
+    sta $0700,y
+    iny
+    lda CMP_SLOT_B
+    sta $0700,y
+    iny
+    lda #0
+    sta $0700,y
+    iny
+    lda CMP_SLOT_A
+    sta $0700,y
+    iny
+    lda OFF_B
+    clc
+    adc #8
+    sta OFF_B
+    dec J_IDX
+    bne @spr_loop
+    sty OFF_A
+    lda I_IDX
+    clc
+    adc #4
+    sta I_IDX
+    cmp #36
+    bne @desc_loop
+    rts
 
 sum_put_repeat:             ; prints tile A, X times
     pha
@@ -1242,12 +1415,6 @@ sum_set_ppu:                ; sets PPU_POSITION = (Y=hi, A=lo)
     sty PPU_POSITION+1
     rts
 
-sum_put_attr:               ; writes A repeated 8 times at PPU_POSITION
-    sta NEXT_TILE
-    lda #8
-    sta PPUATTR_LEN
-    jmp exp_wait_for_nmi
-
 sum_put_hdr_str:            ; prints X ASCII chars from summary_hdr_strs + A
     clc
     adc #<summary_hdr_strs
@@ -1257,7 +1424,7 @@ sum_put_hdr_str:            ; prints X ASCII chars from summary_hdr_strs + A
     sta NAME_PTR+1
     jmp print_name_x
 
-sum_draw_hdr_idx:           ; draws box header index A (0..3) from summary_hdr_table (7 bytes/entry)
+sum_draw_hdr_idx:           ; draws box header index A (0..4) from summary_hdr_table (7 bytes/entry)
     sta OFF_A               ; *7 = *8 - *1
     asl a
     asl a
@@ -1270,7 +1437,10 @@ sum_draw_hdr_idx:           ; draws box header index A (0..3) from summary_hdr_t
     jsr sum_set_ppu
     stx OFF_A
     lda #$64
-    jsr put_tile
+    cpx #21                 ; entry 3 (JOURNEY) col-13 corner is drawn by OAM sprite
+    bne +
+    lda #$5f
++   jsr put_tile
     ldx OFF_A
     lda summary_hdr_table+2,x
     tax
@@ -1297,6 +1467,11 @@ sum_draw_bottom:            ; draws $65, X * $68, end tile Y ($68=joined left, $
     pha
     lda #$65
     jsr put_tile
+    jmp sum_draw_bottom_tail
+sum_draw_bottom_mid:        ; draws X * $68, end tile Y (left corner drawn by OAM sprite)
+    tya
+    pha
+sum_draw_bottom_tail:
     lda #$68
     jsr sum_put_repeat
     pla
@@ -1309,17 +1484,12 @@ sum_init_loop:              ; ROW_START = (Y=hi, A=lo), SORT_ROW = 0
     sta SORT_ROW
     rts
 
-sum_row_start:              ; sets PPU_POSITION = ROW_START and prints left wall ($61)
+sum_row_pos:                ; sets PPU_POSITION = ROW_START (vertical wall drawn by OAM sprite)
     lda ROW_START
     ldy ROW_START+1
-    jsr sum_set_ppu
-    lda #$61
-    jmp put_tile
+    jmp sum_set_ppu
 
-sum_row_end_r:              ; prints right wall ($66), then advances ROW_START += $20 and inc SORT_ROW
-    lda #$66
-    jsr put_tile
-sum_row_adv:                ; advances ROW_START += $20 and inc SORT_ROW (left panel shares col 13 wall)
+sum_row_adv:                ; advances ROW_START += $20 and inc SORT_ROW
     lda ROW_START
     clc
     adc #$20
@@ -1327,6 +1497,18 @@ sum_row_adv:                ; advances ROW_START += $20 and inc SORT_ROW (left p
     bcc +
     inc ROW_START+1
 +   inc SORT_ROW
+    rts
+
+sum_draw_stat_rows:         ; draws X consecutive stat rows starting at ROW_START=(Y:A) from NAME_PTR
+    stx OFF_A
+    jsr sum_init_loop
+@loop:
+    jsr sum_row_pos
+    jsr sum_print_stat_entry
+    jsr sum_row_adv
+    lda SORT_ROW
+    cmp OFF_A
+    bne @loop
     rts
 
 sum_print_stat_entry:       ; NAME_PTR -> 10-byte entry (8-char label + 2-byte addr); advances NAME_PTR by 10
@@ -1358,12 +1540,17 @@ sum_print_stat_entry:       ; NAME_PTR -> 10-byte entry (8-char label + 2-byte a
 +   rts
 
 render_summary_screen:
-    ; All body text & top bar use pal 0 (pure white $30); row 27 prompt uses pal 3 (orange $27)
-    lda #$f0
-    ldy #$23
-    jsr sum_set_ppu
-    lda #$f0
-    jsr sum_put_attr
+    ; Load dedicated 4-color Seed Summary palette + attribute map, then enable gold OAM vertical walls
+    jsr init_summary_oam
+    lda #NMI_INIT_SUM
+    sta NMI_FLAGS
+    jsr exp_wait_for_nmi
+    lda #$80                ; sprites use Pattern Table 0 ($0000) for window border tiles
+    sta PPUCTRL
+    lda #1
+    sta SUM_OAM_ON
+    sta DIRECT_PPU          ; draw the whole screen in 1 go with rendering off (1 tile per frame looked broken)
+    jsr exp_wait_for_nmi    ; this NMI turns rendering off
 
     ; Row 1 ($2021): 8*$49 + " " + 11-char check6 + " " + 8*$49
     lda #$21
@@ -1384,7 +1571,7 @@ render_summary_screen:
     ldx #8
     jsr sum_put_repeat
 
-    ; Draw all 4 box headers (0=RUN, 1=TIME SPENT, 2=STATS, 3=JOURNEY)
+    ; Draw all 5 box headers (0=RUN, 1=TIME SPENT, 2=COMBAT, 3=JOURNEY, 4=MAGIC)
     lda #0
     sta SORT_ROW
 @hdr_loop:
@@ -1392,17 +1579,15 @@ render_summary_screen:
     jsr sum_draw_hdr_idx
     inc SORT_ROW
     lda SORT_ROW
-    cmp #4
+    cmp #5
     bne @hdr_loop
 
-    ; --- LEFT-TOP RUN BOX (rows 4..9, cols 0..12; col 13 wall drawn by right panel) ---
-    ; Row 4 ($2080): $61 + "Time" + total play time rounded UP to nearest second (8 tiles: " 0:47:19")
-    lda #$80
+    ; --- LEFT-TOP RUN BOX (rows 4..10, cols 1..12; col 0 wall drawn by OAM) ---
+    ; Row 4 ($2081): "Time" + total play time rounded UP to nearest second (" 0:47:19")
+    lda #$81
     ldy #$20
     jsr sum_set_ppu
-    lda #$61
-    jsr put_tile
-    lda #59
+    lda #67
     ldx #4
     jsr sum_put_hdr_str
     lda FRAMES              ; round UP if centiseconds > 0
@@ -1423,89 +1608,66 @@ render_summary_screen:
 @no_round:
     jsr render_hms_ready
 
-    ; Row 5 ($20a0): left wall only (clean breathing room under Time)
-    lda #$a0
-    ldy #$20
-    jsr sum_set_ppu
-    lda #$61
-    jsr put_tile
-
-    ; Rows 6..8 ($20c0, $20e0, $2100): Level, Steps, Deaths
-    lda #$c0
-    ldy #$20
-    jsr sum_init_loop
+    ; Rows 5..9 ($20a1): Level, Steps, Deaths, Bonks, Spells
     lda #<summary_run_rows
     sta NAME_PTR
     lda #>summary_run_rows
     sta NAME_PTR+1
-@run_loop:
-    jsr sum_row_start
-    jsr sum_print_stat_entry
-    jsr sum_row_adv
-    lda SORT_ROW
-    cmp #3
-    bne @run_loop
+    lda #$a1
+    ldy #$20
+    ldx #5
+    jsr sum_draw_stat_rows
 
-    ; Row 9 ($2120): RUN box bottom border (cols 0..12, joins col 13 wall)
-    lda #$20
+    ; Row 10 ($2140): RUN box bottom border (cols 0..12, joins col 13 wall)
+    lda #$40
     ldy #$21
     jsr sum_set_ppu
     ldx #11
     ldy #$68
     jsr sum_draw_bottom
 
-    ; --- LEFT-BOTTOM STATS BOX (rows 12..25, cols 0..12) ---
-    ; NAME_PTR already points to summary_stat_rows!
-    lda #$80
+    ; --- LEFT-MID COMBAT BOX (rows 12..20, cols 1..12) ---
+    ; NAME_PTR already points to summary_combat_rows!
+    lda #$81
     ldy #$21
-    jsr sum_init_loop
-@stat_loop:
-    jsr sum_row_start
-    lda SORT_ROW
-    lsr a
-    bcs @stat_next
-    jsr sum_print_stat_entry
-@stat_next:
-    jsr sum_row_adv
-    lda SORT_ROW
-    cmp #13
-    bne @stat_loop
+    ldx #8
+    jsr sum_draw_stat_rows
 
-    ; Row 25 ($2320): STATS box bottom border (cols 0..12, joins col 13 corner)
-    lda #$20
+    ; Row 20 ($2280): COMBAT box bottom border
+    lda #$80
+    ldy #$22
+    jsr sum_set_ppu
+    ldx #11
+    ldy #$68
+    jsr sum_draw_bottom
+
+    ; --- LEFT-BOTTOM MAGIC BOX (rows 22..26, cols 1..12) ---
+    ; NAME_PTR already points to summary_magic_rows!
+    lda #$c1
+    ldy #$22
+    ldx #4
+    jsr sum_draw_stat_rows
+
+    ; Row 26 ($2340): MAGIC box bottom border
+    lda #$40
     ldy #$23
     jsr sum_set_ppu
     ldx #11
     ldy #$68
     jsr sum_draw_bottom
 
-    ; --- RIGHT-TOP TIME SPENT BOX (rows 4..14, cols 13..31) ---
-    lda #$8d
+    ; --- RIGHT-TOP TIME SPENT BOX (rows 4..14, cols 14..30; col 13 & 31 walls drawn by OAM) ---
+    lda #$8e
     ldy #$20
     jsr sum_init_loop
 @ts_loop:
-    jsr sum_row_start
+    jsr sum_row_pos
     ldx SORT_ROW
     lda time_page_rows,x
     sta CUR_SLOT
-    cmp #6
-    beq @ts_dlord
-    cmp #25
-    beq @ts_asleep
     jsr set_time_name_ptr
     ldx #9
-    jsr print_name_x
-    jmp @ts_time
-@ts_dlord:
-    lda #63
-    ldx #9
-    jsr sum_put_hdr_str
-    jmp @ts_time
-@ts_asleep:
-    lda #72
-    ldx #9
-    jsr sum_put_hdr_str
-@ts_time:
+    jsr print_zstr_padded
     lda CUR_SLOT
     asl a
     clc
@@ -1514,30 +1676,29 @@ render_summary_screen:
     lda #>TIME_BASE
     sta TMP_ADDR+1
     jsr render_hms
-    jsr sum_row_end_r
+    jsr sum_row_adv
     lda SORT_ROW
     cmp #10
     bne @ts_loop
 
-    ; Row 14 ($21cd): TIME SPENT bottom border (cols 13..31)
-    lda #$cd
+    ; Row 14 ($21ce): TIME SPENT bottom border (col 13 corner drawn by OAM sprite, cols 14..31 on BG)
+    lda #$ce
     ldy #$21
     jsr sum_set_ppu
     ldx #17
     ldy #$69
-    jsr sum_draw_bottom
+    jsr sum_draw_bottom_mid
 
-    ; --- RIGHT-BOTTOM JOURNEY BOX (rows 16..25, cols 13..31, 9 rows, no Rainbow Drop) ---
-    lda #1                  ; skip Rainbow Drop (slot 8), cap at 9 rows
+    ; --- RIGHT-BOTTOM JOURNEY BOX (rows 16..26, all 10 key items including Rainbow Drop) ---
     jsr build_item_sort
-    lda #$0d
+    lda #$0e
     ldy #$22
     jsr sum_init_loop
 @jrn_loop:
-    jsr sum_row_start
+    jsr sum_row_pos
     lda SORT_ROW
     cmp SORT_COUNT
-    bcs @jrn_blank
+    bcs @jrn_next
     tax
     lda SORT_LIST,x
     sta CUR_SLOT
@@ -1572,34 +1733,53 @@ render_summary_screen:
     adc #>ITEM_TIMES
     sta TMP_ADDR+1
     jsr render_hms
-    jmp @jrn_wall_r
-@jrn_blank:
-    lda #17
-    jsr add_ppu_position
-@jrn_wall_r:
-    jsr sum_row_end_r
+@jrn_next:
+    jsr sum_row_adv
     lda SORT_ROW
-    cmp #9
+    cmp #10
     bne @jrn_loop
 
-    ; Row 25 ($232d): JOURNEY box bottom border (cols 13..31)
-    lda #$2d
+    ; Row 26 ($234d): JOURNEY box bottom border (cols 13..31, full gold attr row 13)
+    lda #$4d
     ldy #$23
     jsr sum_set_ppu
     ldx #17
     ldy #$69
     jsr sum_draw_bottom
 
-    ; Row 27 ($2363): PRESS A FOR EXPANDED STATS (orange)
-    lda #$63
+    ; Row 28 ($2383): PRESS A FOR EXPANDED STATS (warm gold, attr row 7 is $0f)
+    lda #$83
     ldy #$23
     jsr sum_set_ppu
-    lda #33
+    lda #41
     ldx #26
     jsr sum_put_hdr_str
 
+    lda #0
+    sta DIRECT_PPU          ; back to NMI drawing: the next NMI turns the screen and the wall sprites on
+    lda #$30                ; fade in: reload the palette 4 times, 1 step brighter every 4 frames
+@fade:
+    sta PAL_FADE
+    lda #NMI_INIT_SUM
+    sta NMI_FLAGS
+    ldx #4
+-   jsr exp_wait_for_nmi
+    dex
+    bne -
+    lda PAL_FADE
+    sec
+    sbc #$10
+    bcs @fade
+
     jsr wait_for_a
+    lda #0
+    sta SUM_OAM_ON          ; disable Seed Summary border sprites
+    lda #$88                ; restore default PPUCTRL
+    sta PPUCTRL
     jsr clear_full_screen
+    lda #NMI_INIT_PPU       ; restore expanded stats palette (green logo + serif orange headers)
+    sta NMI_FLAGS
+    jsr exp_wait_for_nmi
     jmp restore_play_time
 
 wait_for_a:
@@ -1763,214 +1943,62 @@ stats_data:
     .word $20c2
     .db "MONSTER     FOUGHT  WON DIED"
 
-    .db INSTR_SET_PPU
-    .word $2102 ; PPU address
-    .db "Slime         "      ; /* 0 */
     .db INSTR_MON_STAT, 0
-
-    .db INSTR_SET_PPU
-    .word $2142 ; PPU address
+    .db "Slime         "
     .db "Red Slime     "
-    .db INSTR_MON_STAT, 1
-
-    .db INSTR_SET_PPU
-    .word $2182 ; PPU address
     .db "Drakee        "
-    .db INSTR_MON_STAT, 2
-
-    .db INSTR_SET_PPU
-    .word $21c2 ; PPU address
     .db "Ghost         "
-    .db INSTR_MON_STAT, 3
-
-    .db INSTR_SET_PPU
-    .word $2202 ; PPU address
     .db "Magician      "
-    .db INSTR_MON_STAT, 4
-
-    .db INSTR_SET_PPU
-    .word $2242 ; PPU address
     .db "Magidrakee    "
-    .db INSTR_MON_STAT, 5
-
-    .db INSTR_SET_PPU
-    .word $2282 ; PPU address
     .db "Scorpion      "
-    .db INSTR_MON_STAT, 6
-
-    .db INSTR_SET_PPU
-    .word $22c2 ; PPU address
     .db "Druin         "
-    .db INSTR_MON_STAT, 7
-
-    .db INSTR_SET_PPU
-    .word $2302 ; PPU address
     .db "Poltergeist   "
-    .db INSTR_MON_STAT, 8
-
-    .db INSTR_SET_PPU
-    .word $2342 ; PPU address
     .db "Droll         "
-    .db INSTR_MON_STAT, 9
 
     .db INSTR_WAIT, 240
     .db INSTR_WIPE_TOP
 
-    .db INSTR_SET_PPU
-    .word $2102 ; PPU address
-    .db "Drakeema      "  ;  /* 10 */
     .db INSTR_MON_STAT, 10
-
-    .db INSTR_SET_PPU
-    .word $2142 ; PPU address
+    .db "Drakeema      "
     .db "Skeleton      "
-    .db INSTR_MON_STAT, 11
-
-    .db INSTR_SET_PPU
-    .word $2182 ; PPU address
     .db "Warlock       "
-    .db INSTR_MON_STAT, 12
-
-    .db INSTR_SET_PPU
-    .word $21c2 ; PPU address
     .db "Metal Scorpion"
-    .db INSTR_MON_STAT, 13
-
-    .db INSTR_SET_PPU
-    .word $2202 ; PPU address
     .db "Wolf          "
-    .db INSTR_MON_STAT, 14
-
-    .db INSTR_SET_PPU
-    .word $2242 ; PPU address
     .db "Wraith        "
-    .db INSTR_MON_STAT, 15
-
-    .db INSTR_SET_PPU
-    .word $2282 ; PPU address
     .db "Metal Slime   "
-    .db INSTR_MON_STAT, 16
-
-    .db INSTR_SET_PPU
-    .word $22c2 ; PPU address
     .db "Specter       "
-    .db INSTR_MON_STAT, 17
-
-    .db INSTR_SET_PPU
-    .word $2302 ; PPU address
     .db "Wolflord      "
-    .db INSTR_MON_STAT, 18
-
-    .db INSTR_SET_PPU
-    .word $2342 ; PPU address
     .db "Druinlord     "
-    .db INSTR_MON_STAT, 19
 
     .db INSTR_WAIT, 240
     .db INSTR_WIPE_TOP
 
-    .db INSTR_SET_PPU
-    .word $2102 ; PPU address
-    .db "Drollmagi     "  ; /* 20 */
     .db INSTR_MON_STAT, 20
-
-    .db INSTR_SET_PPU
-    .word $2142 ; PPU address
+    .db "Drollmagi     "
     .db "Wyvern        "
-    .db INSTR_MON_STAT, 21
-
-    .db INSTR_SET_PPU
-    .word $2182 ; PPU address
     .db "Rogue Scorpion"
-    .db INSTR_MON_STAT, 22
-
-    .db INSTR_SET_PPU
-    .word $21c2 ; PPU address
     .db "Wraith Knight "
-    .db INSTR_MON_STAT, 23
-
-    .db INSTR_SET_PPU
-    .word $2202 ; PPU address
     .db "Golem         "
-    .db INSTR_MON_STAT, 24
-
-    .db INSTR_SET_PPU
-    .word $2242 ; PPU address
     .db "Goldman       "
-    .db INSTR_MON_STAT, 25
-
-    .db INSTR_SET_PPU
-    .word $2282 ; PPU address
     .db "Knight        "
-    .db INSTR_MON_STAT, 26
-
-    .db INSTR_SET_PPU
-    .word $22c2 ; PPU address
     .db "Magiwyvern    "
-    .db INSTR_MON_STAT, 27
-
-    .db INSTR_SET_PPU
-    .word $2302 ; PPU address
     .db "Demon Knight  "
-    .db INSTR_MON_STAT, 28
-
-    .db INSTR_SET_PPU
-    .word $2342 ; PPU address
     .db "Werewolf      "
-    .db INSTR_MON_STAT, 29
 
     .db INSTR_WAIT, 240
     .db INSTR_WIPE_TOP
 
-    .db INSTR_SET_PPU
-    .word $2102 ; PPU address
-    .db "Green Dragon  " ; /* 30 */
     .db INSTR_MON_STAT, 30
-
-    .db INSTR_SET_PPU
-    .word $2142 ; PPU address
+    .db "Green Dragon  "
     .db "Starwyvern    "
-    .db INSTR_MON_STAT, 31
-
-    .db INSTR_SET_PPU
-    .word $2182 ; PPU address
     .db "Wizard        "
-    .db INSTR_MON_STAT, 32
-
-    .db INSTR_SET_PPU
-    .word $21c2 ; PPU address
     .db "Axe Knight    "
-    .db INSTR_MON_STAT, 33
-
-    .db INSTR_SET_PPU
-    .word $2202 ; PPU address
     .db "Blue Dragon   "
-    .db INSTR_MON_STAT, 34
-
-    .db INSTR_SET_PPU
-    .word $2242 ; PPU address
     .db "Stoneman      "
-    .db INSTR_MON_STAT, 35
-
-    .db INSTR_SET_PPU
-    .word $2282 ; PPU address
     .db "Armored Knight"
-    .db INSTR_MON_STAT, 36
-
-    .db INSTR_SET_PPU
-    .word $22c2 ; PPU address
     .db "Red Dragon    "
-    .db INSTR_MON_STAT, 37
-
-    .db INSTR_SET_PPU
-    .word $2302 ; PPU address
     .db "Dragonlord 1  "
-    .db INSTR_MON_STAT, 38
-
-    .db INSTR_SET_PPU
-    .word $2342 ; PPU address
     .db "Dragonlord 2  "
-    .db INSTR_MON_STAT, 39
 
     .db INSTR_WAIT, 240
     .db INSTR_CLEAR_BODY
@@ -1986,7 +2014,7 @@ stats_data:
     .db INSTR_SET_PPU
     .word $20c2 ; PPU address
     .db "SPELL       LEVEL     TIME    "
-    .db INSTR_SPELL_TIMES
+    .db INSTR_SPELL_TIMES, 0
     .db INSTR_WAIT, 240
     .db INSTR_WAIT, 120
     .db INSTR_CLEAR_BODY
@@ -2011,66 +2039,7 @@ stats_data:
     .word $20c2
     .db " SPELL USAGE"
     .db INSTR_REPEAT_CHAR, 19, " "
-
-    .db INSTR_SET_PPU
-    .word $2102 ; PPU address
-    .db "HEAL     "
-    .db INSTR_SHOW_NUMBER
-    .word $665c ; Data address
-
-    .db INSTR_SET_PPU
-    .word $2142
-    .db "HURT     "
-    .db INSTR_SHOW_NUMBER
-    .word $665e ; Data address
-
-    .db INSTR_SET_PPU
-    .word $2182 ; PPU address
-    .db "SLEEP    "
-    .db INSTR_SHOW_NUMBER
-    .word $6660 ; Data address
-
-    .db INSTR_SET_PPU
-    .word $21c2 ; PPU address
-    .db "RADIANT  "
-    .db INSTR_SHOW_NUMBER
-    .word $6662 ; Data address
-
-    .db INSTR_SET_PPU
-    .word $2202 ; PPU address
-    .db "STOPSPELL"
-    .db INSTR_SHOW_NUMBER
-    .word $6664 ; Data address
-
-    .db INSTR_SET_PPU
-    .word $2242
-    .db "OUTSIDE  "
-    .db INSTR_SHOW_NUMBER
-    .word $6666 ; Data address
-
-    .db INSTR_SET_PPU
-    .word $2282 ; PPU address
-    .db "RETURN   "
-    .db INSTR_SHOW_NUMBER
-    .word $6668 ; Data address
-
-    .db INSTR_SET_PPU
-    .word $22c2 ; PPU address
-    .db "REPEL    "
-    .db INSTR_SHOW_NUMBER
-    .word $666a ; Data address
-
-    .db INSTR_SET_PPU
-    .word $2302 ; PPU address
-    .db "HEALMORE "
-    .db INSTR_SHOW_NUMBER
-    .word $666c ; Data address
-
-    .db INSTR_SET_PPU
-    .word $2342 ; PPU address
-    .db "HURTMORE "
-    .db INSTR_SHOW_NUMBER
-    .word $666e ; Data address
+    .db INSTR_SPELL_TIMES, 1
 
     .db INSTR_SET_PPU
     .word $20d2
@@ -2367,44 +2336,70 @@ stats_palette:
     .hex 0f 2a 0f 0f
     .hex 0f 10 0f 10
     .hex 0f 0f 27 27
+summary_palette:
+    .hex 0f 30 0f 30        ; BG pal 0: pure white (values)
+    .hex 0f 21 0f 21        ; BG pal 1: sky blue (RUN/COMBAT/MAGIC/TIME SPENT labels & top dashes)
+    .hex 0f 2a 0f 2a        ; BG pal 2: emerald green (JOURNEY item labels)
+    .hex 0f 27 0f 27        ; BG pal 3: warm gold (headers, horizontal borders, checksum, PRESS A)
+    .hex 0f 27 0f 27        ; Sprite pal 0: warm gold (vertical walls & col-13 corners -> 100% uniform gold!)
 
-; clear_screen:
-;     lda #$00
-;     sta PPUMASK     ; disable rendering
-;     lda #$20
-;     sta PPUADDR
-;     lda #$00
-;     sta PPUADDR
-;     ldx #$c0
-;     ldy #3
-;     lda #$5f
-; -   sta PPUDATA
-;     dex
-;     bpl -
-;     dey
-;     bpl -
-;     lda #%00011010
-;     rts
+summary_attrs:
+    .hex f5 f5 fd ff ff f7 f5 f5 ; rows  0- 3: sky dashes, gold checksum, gold RUN & TIME SPENT headers
+    .hex 55 51 00 44 55 55 00 00 ; rows  4- 7: sky labels, white values
+    .hex f5 f5 f0 74 55 55 00 00 ; rows  8-11: Bonks/Spells, gold RUN bot & COMBAT hdr
+    .hex 55 55 00 c4 f5 f5 f0 f0 ; rows 12-15: sky/white COMBAT, gold TIME SPENT bot & JOURNEY hdr
+    .hex 55 55 00 88 aa aa 00 00 ; rows 16-19: sky/white COMBAT, emerald JOURNEY labels + white times
+    .hex 5f 5f 0f 8b aa aa 00 00 ; rows 20-23: gold COMBAT bot & MAGIC hdr, sky/white MAGIC, emerald JOURNEY
+    .hex f5 f5 f0 f8 fa fa f0 f0 ; rows 24-27: Sleep/Return, Sword/Drop, gold bottom borders & PRESS A
 
 init_ppu:
-    ; load the palette
+    ; A holds NMI_FLAGS & (NMI_INIT_PPU | NMI_INIT_SUM)
+    and #NMI_INIT_SUM
+    pha
+    beq @pal_stats
+    ldx #$10
+    ldy #$14                ; 16 BG + 4 Sprite pal 0 bytes
+    bne @pal_load
+@pal_stats:
+    ldx #$00
+    ldy #$10
+@pal_load:
     lda #$3f
     sta PPUADDR
     lda #$00
     sta PPUADDR
-    ldx #$00
 -   lda stats_palette, x
-    sta PPUDATA
+    sec
+    sbc PAL_FADE
+    bcs +
+    lda #$0f                ; faded below black
++   sta PPUDATA
     inx
-    cpx #$10
+    dey
     bne -
     lda #$23
     sta PPUADDR
-    ldx #$c0
-    stx PPUADDR
+    lda #$c0
+    sta PPUADDR
+    pla
+    bne @attr_sum
+    ldx #$40
     lda #0
 -   sta PPUDATA
+    dex
+    bne -
+    rts
+@attr_sum:
+    ldx #0
+-   lda summary_attrs, x
+    sta PPUDATA
     inx
+    cpx #56
+    bne -
+    lda #$0f                ; attr row 7 (tile rows 28-29): gold for PRESS A
+    ldx #8
+-   sta PPUDATA
+    dex
     bne -
     rts
     
@@ -2428,8 +2423,12 @@ nmi:
     lda #$00
     sta PPUMASK     ; disable rendering
 
+    lda DIRECT_PPU
+    beq +
+    jmp credits_music_update ; direct mode: the main thread owns the PPU, only the music runs
++
     lda NMI_FLAGS
-    and #NMI_INIT_PPU
+    and #(NMI_INIT_PPU | NMI_INIT_SUM)
     beq +
     jsr init_ppu
 +   lda #0
@@ -2453,11 +2452,27 @@ nmi:
     lda #NMI_SKIP_TILE
     sta NEXT_TILE
 ++
+    lda SUM_OAM_ON
+    beq @no_oam
+    lda #$00
+    sta $2003
+    lda #$07
+    sta OAMDMA
+@no_oam:
     lda #$20
     sta PPUADDR
     lda #$00
     sta PPUADDR
-    lda #%00011010
+    lda SUM_OAM_ON
+    beq @mask_bg
+    lda #0          ; PPUADDR $20xx leaves fine-Y scroll at 2: zero it so the BG lines up with the wall sprites
+    sta PPUSCROLL
+    sta PPUSCROLL
+    lda #%00011110  ; BG + Sprites (including leftmost 8px for col-0 gold border)
+    bne @set_mask
+@mask_bg:
+    lda #%00001010  ; BG only (sprites off for expanded stats)
+@set_mask:
     sta PPUMASK     ; enable rendering
 credits_music_update:
     jsr famistudio_update
