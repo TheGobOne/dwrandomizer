@@ -42,8 +42,9 @@ CLAUDE.md
 # Built by the Pages deploy from archipelago/dwr
 site/dwr.apworld
 
-# Local test harness and Discord drafts, never pushed (tests/archipelago is tracked for CI)
+# Local test harness and Discord drafts, never pushed (tests/archipelago and tests/c are tracked for CI)
 docs/discord*.txt
 tests/*
 !tests/archipelago/
+!tests/c/
 tests/archipelago/__pycache__/

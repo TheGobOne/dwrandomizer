@@ -37,10 +37,10 @@ class DropPersonal(unittest.TestCase):
         cls.order_exe = os.path.join(cls.dir, "fallback_order_check.exe")
         for exe, src in ((cls.exe, "drop_personal_check.c"), (cls.order_exe, "fallback_order_check.c")):
             run = subprocess.run([GCC, "-std=gnu99", "-O0", "-I", os.path.join(ROOT, "common"), "-o", exe,
-                                  os.path.join(ROOT, "tests", "c", src)] + sources,
+                                  os.path.join(ROOT, "tests", "c", src)] + sources + ["-lm"],
                                  capture_output=True, text=True)
             if run.returncode:
-                raise RuntimeError(run.stderr[-2000:])
+                raise RuntimeError(run.stderr[:2000])
 
     @classmethod
     def tearDownClass(cls):
