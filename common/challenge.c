@@ -114,6 +114,8 @@ void no_numbers(dw_rom *rom)
 
 }
 
+static uint16_t bonk_sound_addr = 0;
+
 /**
  * Makes bonking deal damage
  *
@@ -121,9 +123,10 @@ void no_numbers(dw_rom *rom)
  */
 void damage_bonks(dw_rom *rom)
 {
-    uint8_t damage = 0, sound = 0x8f;
+    uint8_t damage = 0;
     uint16_t newcode;
 
+    bonk_sound_addr = 0;
     if (!DAMAGE_BONKS(rom))
         return;
     newcode = find_free_space(rom->content, FIXED_FREE_START, 44);
@@ -146,13 +149,13 @@ void damage_bonks(dw_rom *rom)
         }
     }
 
-    // Make the swamp damage sound if no red flashes is on so we know we get damaged
-    if(NO_RED_FLASH(rom))
-        sound = 0x84;
+    /* Always write 0x8f before the checksum; no_red_flash() patches 0x84 after
+     * the checksum so Disable Red Flashes stays a pure personal option. */
+    bonk_sound_addr = (uint16_t)(newcode + 1);
 
     // This is basically a copy of the swamp damage routine, with a rts at the end
     vpatch(rom, newcode, 44,
-        0xa9, sound,0x00, 0x04, 0x17, 0x20, 0x14, 0xee,
+        0xa9, 0x8f, 0x00, 0x04, 0x17, 0x20, 0x14, 0xee,
         0x20, 0x74, 0xff, 0xa5, 0xc5, 0x38, 0xe9, damage,
         0xb0, 0x02, 0xa9, 0x00, 0x85, 0xc5, 0x20, 0x74,
         0xff, 0x20, 0x28, 0xee, 0xa5, 0xc5, 0xd0, 0x07,
@@ -160,9 +163,17 @@ void damage_bonks(dw_rom *rom)
         0xa9, 10,         // LDA #10: the bonk counter ($663A)
         0x4c, EXEC_COUNTER_SUB & 0xff, EXEC_COUNTER_SUB >> 8);  // JMP: counts in bank 3 and stops at 9999
 
-    if(DAMAGE_BONKS(rom) == 6) // HP >> 1
-        vpatch(rom, newcode + 14, 3, 0x4a, 0xea, 0xd0); // lsr, nop
+    if(DAMAGE_BONKS(rom) == 6) { // HP >> 1, non-lethal (floor at 1 HP)
+        vpatch(rom, newcode + 14, 3, 0x4a, 0xea, 0xd0); // lsr, nop, bne +2
+        vpatch(rom, newcode + 19, 1, 0x01);             // lda #$01 at 1 HP
+    }
 
     // Don't load the bonk sound for now, jsr at newcode instead
     vpatch(rom, 0x31e9, 5, 0xea, 0xea, 0x20, newcode & 0xff, (newcode >> 8) & 0xff);
+}
+
+void damage_bonks_no_red_flash(dw_rom *rom)
+{
+    if (bonk_sound_addr && NO_RED_FLASH(rom))
+        vpatch(rom, bonk_sound_addr, 1, 0x84);
 }

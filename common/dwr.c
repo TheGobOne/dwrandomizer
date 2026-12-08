@@ -132,6 +132,9 @@ BOOL dwr_normalize_flags(uint8_t raw[28])
         raw[21] &= (uint8_t)~0xe0;
         odd = TRUE;
     }
+    if (raw[21] & 0xe0) {   /* Easy Charlock only works with Vanilla Run Mechanics */
+        raw[10] &= (uint8_t)~0xc0;
+    }
     if (((raw[21] & 0x1c) >> 2) >= 6) {   /* Gold Chest: 500-755 G */
         raw[21] &= (uint8_t)~0x1c;
         odd = TRUE;
@@ -3132,6 +3135,8 @@ static void no_red_flash(dw_rom *rom)
 
     // RTS after the wait for nmi
     vpatch(rom, 0xee17, 1, 0x60);
+    // Use the swamp damage sound on wall bonks so damage is still audible
+    damage_bonks_no_red_flash(rom);
 }
 
 /**
@@ -4903,6 +4908,28 @@ static void stats_screen_hooks(dw_rom *rom)
         spell_stub = far_stub(rom, rec_spell, (int)sizeof(rec_spell), 0xdbf0);
         vpatch(rom, 0xeaf3, 3, 0x20, LO(spell_stub), HI(spell_stub));
     }
+
+    /* 9. Clear per-quest stat scroll timers ($6C00-$6C46) and write-once timestamps ($6760-$67C0)
+     *    on "Begin a New Quest" ($F8E5: JSR $F68F) so a second quest in the same save does not
+     *    inherit frozen area times or timestamps from an earlier ending. */
+    {
+        const uint8_t reset_stats[] = {
+            0x20, 0x8f, 0xf6,           /* jsr $f68f (vanilla new-quest init) */
+            0xa9, 0x00,                 /* lda #$00 */
+            0xa2, 0x46,                 /* ldx #$46 ($6C00..$6C46: 71 bytes) */
+            0x9d, 0x00, 0x6c,           /* sta $6c00,x */
+            0xca,                       /* dex */
+            0x10, 0xfa,                 /* bpl -6 */
+            0xa2, 0x60,                 /* ldx #$60 ($6760..$67C0: 97 bytes) */
+            0x9d, 0x60, 0x67,           /* sta $6760,x */
+            0xca,                       /* dex */
+            0x10, 0xfa,                 /* bpl -6 */
+            0x60                        /* rts */
+        };
+        if (!far_place(rom, reset_stats, (int)sizeof(reset_stats), call))
+            dwr_no_room();
+        vpatch(rom, 0xf8e5, 3, call[0], call[1], call[2]);
+    }
 }
 
 /**
@@ -6198,8 +6225,12 @@ static uint64_t dwr_randomize_once(const char* input_file, uint64_t seed, char *
 
     skip_vanilla_credits(rom);
     dwr_resolve_theme(rom);
-    if (dwr_get_theme_music() && !DISABLE_MUSIC(rom))
-        custom_music_load_theme(dwr_get_theme());
+    if (dwr_get_theme_music() && !DISABLE_MUSIC(rom)) {
+        if (!dwr_theme_is_explicit() && custom_music_has_user_pack())
+            printf("Keeping loaded custom music pack (theme %s was auto-selected).\n", dwr_get_theme());
+        else
+            custom_music_load_theme(dwr_get_theme());
+    }
     setup_expansion(rom);
     run_bank_win_hook(rom);
     {
@@ -6211,8 +6242,12 @@ static uint64_t dwr_randomize_once(const char* input_file, uint64_t seed, char *
     }
 
     dwr_apply_theme(rom);
-    sprite(rom, sprite_name);
-    dwr_apply_theme_npcs(rom, sprite_name);
+    {
+        uint8_t chr1_before[0x1000];
+        memcpy(chr1_before, &rom->content[0x12000], sizeof(chr1_before));
+        sprite(rom, sprite_name);
+        dwr_apply_theme_npcs(rom, chr1_before);
+    }
     invisible_npcs(rom); // in case the custom sprite also changed NPCS.
     dwr_ap_found_frame(rom); /* after the sprite, which writes names into the messages this moves */
     noir_mode(rom);
@@ -6228,10 +6263,7 @@ static uint64_t dwr_randomize_once(const char* input_file, uint64_t seed, char *
         return 0;
     }
     if (!spoiler_log(rom, output_file, crc)) {
-        free(rom->header);
-        free(rom->expansion);
-        free(rom);
-        return 0;
+        fprintf(stderr, "Warning: could not write spoiler log (ROM was saved).\n");
     }
     free(rom->header);
     free(rom->expansion);

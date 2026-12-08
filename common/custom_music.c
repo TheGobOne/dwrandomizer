@@ -549,6 +549,10 @@ void custom_music_clear_theme(void)
     theme_music_active = FALSE;
     active_theme_sfx = NULL;
     last_giant_credits = FALSE;
+    if (pack_count > 0) {
+        memcpy(songs, pack, sizeof(song_t) * (size_t)pack_count);
+        song_count = pack_count;
+    }
 }
 
 BOOL custom_music_load_theme(const char *theme_name)
@@ -566,11 +570,22 @@ BOOL custom_music_load_theme(const char *theme_name)
         if (strcmp(set->theme_name, theme_name) != 0)
             continue;
         /* Theme music shadows any loaded custom music pack for this build. Keep pack[] intact so a
-         * Theme: Random retry rolling a non-music theme can still use the loaded pack. */
-        if (pack_count > 0) {
-            song_count = 0;
-        } else if (song_count > 0) {
-            custom_music_clear();
+         * retry or non-music theme can still use the loaded pack. When songs[] holds user-loaded
+         * exact picks (pack_count == 0), preserve them into pack[] instead of freeing them. */
+        {
+            BOOL had_user_pack = (pack_count > 0 || song_count > 0);
+            if (pack_count > 0) {
+                song_count = 0;
+            } else if (song_count > 0) {
+                int n = song_count < MAX_SONGS ? song_count : MAX_SONGS;
+                memcpy(pack, songs, sizeof(song_t) * (size_t)n);
+                pack_count = n;
+                for (j = (size_t)n; j < (size_t)song_count; j++)
+                    free(songs[j].data);
+                song_count = 0;
+            }
+            if (had_user_pack)
+                printf("Note: %s Theme Music overrides the loaded custom music pack (use --theme-music off to keep the pack).\n", theme_name);
         }
         for (j = 0; j < set->song_count && song_count < MAX_SONGS; j++) {
             const dwr_theme_song_t *ts = &set->songs[j];
@@ -1931,6 +1946,7 @@ void custom_music_apply(dw_rom *rom)
     uint8_t *start_at = credits + (CREDITS_MUSIC_START - 0x8000);
     uint8_t *update_at = credits + (CREDITS_MUSIC_UPDATE - 0x8000);
 
+    last_giant_credits = FALSE;
     if (music_disabled) {
         /* Left out for lack of room (dwr_randomize). */
         if (song_count > 0 || pack_count > 0)
@@ -1979,6 +1995,11 @@ BOOL custom_music_has_pack(void)
 BOOL custom_music_is_theme(void)
 {
     return theme_music_active;
+}
+
+BOOL custom_music_has_user_pack(void)
+{
+    return (pack_count > 0 || (!theme_music_active && song_count > 0)) ? TRUE : FALSE;
 }
 
 BOOL custom_music_has_giant_credits(void)

@@ -26,9 +26,4 @@ jobs:
           cmake --build build --target dwrandomizer
 
       - name: Run ROM-free unit tests
-        run: |
-          if [ -d tests/archipelago ]; then
-            python -m pytest tests/archipelago -v
-          else
-            echo "No tracked tests/archipelago directory; skipping pytest."
-          fi
+        run: python -m pytest tests/archipelago -v

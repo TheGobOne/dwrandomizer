@@ -109,7 +109,8 @@ a{color:var(--cyan)}
 
 /* Veil mode */
 .veil-wrap{position:relative}
-.veil-wrap.veiled>.veil-body{filter:blur(10px);user-select:none;pointer-events:none;opacity:.32}
+.veil-wrap.veiled>.veil-body{visibility:hidden;filter:blur(10px);user-select:none;pointer-events:none;opacity:.32}
+.veil-wrap.veiled>.win-title>.wt-sub{visibility:hidden}
 .veil-cover{display:none;position:absolute;inset:0;z-index:10;align-items:center;justify-content:center;background:rgba(0,0,0,.52);border-radius:5px}
 .veil-wrap.veiled>.veil-cover{display:flex}
 
@@ -516,13 +517,17 @@ function getHeroCalcState() {
   const str = calcBuildStat(lv, b, "str");
   const agi = calcBuildStat(lv, b, "agi");
   const dn = !!($("#cc-dn")?.checked);
-  if (dn) hp = Math.floor(hp * 3 / 4);
+  if (dn) hp = hp - Math.floor(hp / 4);
   const wpn = $("#cc-wpn") ? (WEAPONS[Number($("#cc-wpn").value)]?.[1] || 0) : 0;
   const arm = $("#cc-arm") ? (ARMORS[Number($("#cc-arm").value)]?.[1] || 0) : 0;
   const shd = $("#cc-shd") ? (SHIELDS[Number($("#cc-shd").value)]?.[1] || 0) : 0;
   const atk = str + wpn + ($("#cc-ring")?.checked ? 2 : 0) + (dn ? 10 : 0);
   const def = Math.floor(agi / 2) + arm + shd + ($("#cc-scale")?.checked ? 2 : 0);
   return { lv: lv.lvl, buildName: b.name, hp, mp, str, agi, atk, def };
+}
+
+function effectiveEnemyXp(e, heroLv) {
+  return (D.meta.scaledSlimes && e.id === 16 && heroLv < 8) ? heroLv * 32 : e.xp;
 }
 
 function calcEnemyMatchup(e, hero) {
@@ -557,8 +562,9 @@ function calcEnemyMatchup(e, hero) {
   } else if (D.meta.runMechanics === 2) {
     runPct = 50; runLabel = "50%"; runTitle = "DW4: 50% / 50% / 75% / 100%";
   } else if (D.meta.runMechanics === 4) {
-    const xpCost = Math.floor(e.xp / 8);
-    runPct = 100; runLabel = `${xpCost} XP`; runTitle = `Running costs ${xpCost} XP (1/8 enemy XP)`;
+    const effXp = effectiveEnemyXp(e, hero.lv);
+    const xpCost = Math.floor(effXp / 8);
+    runPct = null; runLabel = `${xpCost} XP*`; runTitle = `Running costs ${xpCost} XP (1/8 enemy XP; fails if your XP is below the cost)`;
   } else {
     const grpMult = e.id < 20 ? 0.25 : e.id < 30 ? 0.375 : e.id < 35 ? 0.5 : (D.meta.easyCharlock ? 0.75 : 1.0);
     const thresh = e.agi * grpMult;
@@ -638,7 +644,7 @@ function openEnemyCard(id) {
       <div class="en-stat"><div class="k">HP</div><div class="v">${e.hp}</div></div>
       <div class="en-stat"><div class="k">Str (Atk)</div><div class="v">${e.str}</div></div>
       <div class="en-stat"><div class="k">Def (Agi)</div><div class="v">${e.agi}</div></div>
-      <div class="en-stat"><div class="k">XP</div><div class="v" style="color:var(--cyan)">${e.xp}</div></div>
+      <div class="en-stat"><div class="k">XP</div><div class="v" style="color:var(--cyan)">${(D.meta.scaledSlimes && e.id === 16) ? `${effectiveEnemyXp(e, hero.lv)} <span style="font-size:12px;color:var(--muted)">(Lv&times;32 &lt;Lv8; ${e.xp} at Lv8+)</span>` : e.xp}</div></div>
       <div class="en-stat"><div class="k">Gold</div><div class="v" style="color:var(--gold)">${e.gold}</div></div>
     </div>
     <div class="en-sec">
@@ -1971,7 +1977,7 @@ function renderPlaces() {
     <td><button class="btn sm" data-jump-floor="${t.map},${t.x},${t.y}">Floor</button></td>
   </tr>`).join("");
 
-  const raftHtml = D.rafts.length ? wrapVeil("pl_rafts", "Earth Biome Raft Docks", `<div class="tbl-scroll"><table>
+  const raftHtml = D.rafts.length ? wrapVeil("pl_rafts", "Raft Docks", `<div class="tbl-scroll"><table>
     <thead><tr><th>Dock</th><th>Pair</th><th>Coords</th><th>Leads To</th><th style="width:76px">Jump</th></tr></thead>
     <tbody>${D.rafts.map(r => `<tr><td><b>${esc(r.name)}</b></td><td>Raft ${r.pair}</td><td>(${r.x}, ${r.y})</td><td>(${r.toX}, ${r.toY})</td><td><button class="btn sm" data-jump-ow="${r.x},${r.y},${esc(r.name)}">Map</button></td></tr>`).join("")}</tbody>
   </table></div>`) : "";
@@ -2076,7 +2082,7 @@ function renderShops() {
     </div>
   </div>`;
 
-  const salesHtml = D.sales.length ? wrapVeil("sh_sale", `Summer Sale Discounts (${D.sales.length})`, `<div class="tbl-scroll"><table>
+  const salesHtml = D.sales.length ? wrapVeil("sh_sale", "Summer Sale Discounts", `<div class="tbl-scroll"><table>
     <thead><tr><th>Item</th><th class="num">Original</th><th class="num">Sale Price</th><th class="num">Discount</th><th>Sold In</th></tr></thead>
     <tbody>${D.sales.map(s => {
       const locs = D.shops.filter(sh => sh.present && sh.items.some(i => i.id === s.id));
@@ -2093,7 +2099,7 @@ function renderShops() {
     }).join("")}</tbody>
   </table></div>`) : "";
 
-  const vendorHtml = D.vendors.length ? wrapVeil("sh_vend", `Vendor Shuffle (${D.vendors.length})`, `<div class="tbl-scroll"><table>
+  const vendorHtml = D.vendors.length ? wrapVeil("sh_vend", "Vendor Shuffle", `<div class="tbl-scroll"><table>
     <thead><tr><th>New Town &amp; Spot</th><th>Sells</th><th>Original Stock From</th><th>Wares</th><th style="width:76px">Jump</th></tr></thead>
     <tbody>${D.vendors.map(v => {
       const sh = D.shops.find(s => s.dialog === v.dialog);
@@ -2180,7 +2186,8 @@ function nameToBuild(name) {
   let sum = 0;
   for (let i = 0; i < 4; i++) {
     const ch = name[i];
-    if (!ch || ch === " ") sum += 0x5f;
+    if (!ch) sum += 0x60;
+    else if (ch === " ") sum += 0x5f;
     else {
       const idx = DW_ALPHA.indexOf(ch);
       sum += (idx >= 0 && ch !== "_") ? idx : 0x5f;
@@ -2313,7 +2320,7 @@ function renderHero() {
         const sp = lv.spells.map(id => D.spells[id].name).join(", ");
         const cols = builds.map(b => {
           let hp = calcBuildStat(lv, b, "hp");
-          if (dn) hp = Math.floor(hp * 3 / 4);
+          if (dn) hp = hp - Math.floor(hp / 4);
           const mp = calcBuildStat(lv, b, "mp");
           const str = calcBuildStat(lv, b, "str");
           const agi = calcBuildStat(lv, b, "agi");
@@ -2336,7 +2343,7 @@ function renderHero() {
         const sp = lv.spells.map(id => `${D.spells[id].name} (${D.spells[id].mp} MP)`).join(", ");
         const getVal = (l, k) => {
           let v = calcBuildStat(l, b, k);
-          if (k === "hp" && dn) v = Math.floor(v * 3 / 4);
+          if (k === "hp" && dn) v = v - Math.floor(v / 4);
           return v;
         };
         const statCell = k => {
@@ -2426,7 +2433,7 @@ function renderBestiary() {
     const str = calcBuildStat(lv, b, "str");
     const agi = calcBuildStat(lv, b, "agi");
     const dn = $("#cc-dn")?.checked;
-    if (dn) hp = Math.floor(hp * 3 / 4);
+    if (dn) hp = hp - Math.floor(hp / 4);
     const atk = str + (WEAPONS[Number($("#cc-wpn").value)]?.[1] || 0) + ($("#cc-ring").checked ? 2 : 0) + (dn ? 10 : 0);
     const def = Math.floor(agi / 2) + (ARMORS[Number($("#cc-arm").value)]?.[1] || 0) + (SHIELDS[Number($("#cc-shd").value)]?.[1] || 0) + ($("#cc-scale").checked ? 2 : 0);
     $("#cc-sum").innerHTML = `<span class="stat-chip">HP <b>${hp}</b></span><span class="stat-chip">MP <b>${mp}</b></span><span class="stat-chip">ATK <b>${atk}</b></span><span class="stat-chip">DEF <b>${def}</b></span><span class="stat-chip">STR <b>${str}</b></span><span class="stat-chip">AGI <b>${agi}</b></span>`;
@@ -2436,7 +2443,8 @@ function renderBestiary() {
     const hero = { lv: lv.lvl, buildName: b.name, hp, mp, str, agi, atk, def };
     const rows = D.enemies.map(e => {
       const m = calcEnemyMatchup(e, hero);
-      const xphp = e.hp > 0 ? e.xp / e.hp : 0;
+      const effXp = effectiveEnemyXp(e, hero.lv);
+      const xphp = e.hp > 0 ? effXp / e.hp : 0;
       return { e, ...m, xphp };
     }).filter(r => {
       const ab = (r.e.ab1Name + " " + r.e.ab2Name).toLowerCase();
@@ -2488,7 +2496,7 @@ function renderBestiary() {
         <td class="num">${e.str}</td>
         <td class="num">${e.agi}</td>
         <td class="num">${e.hp}</td>
-        <td class="num"><b style="color:var(--cyan)">${e.xp}</b></td>
+        <td class="num">${(D.meta.scaledSlimes && e.id === 16) ? `<b style="color:var(--cyan)" title="Scaled Metal Slime XP: level x 32 below Lv 8 (${e.xp} at Lv 8+)">Lv&times;32 / ${e.xp}</b>` : `<b style="color:var(--cyan)">${e.xp}</b>`}</td>
         <td class="num"><b style="color:var(--gold)">${e.gold}</b></td>
         <td class="num" style="color:var(--soft)">${r.xphp.toFixed(2)}</td>
         <td class="num">${e.dodge}</td>
@@ -2684,7 +2692,7 @@ function renderStairs() {
     </div>
   `).join("")}</div>`;
 
-  const rotHtml = D.special.rotations.length ? wrapVeil("st_rot", `Rotated / Mirrored Dungeon Floors (${rotMod} of ${D.special.rotations.length} modified)`, `
+  const rotHtml = D.special.rotations.length ? wrapVeil("st_rot", "Rotated / Mirrored Dungeon Floors", `
     <div class="tbl-tools">
       <div class="seg" id="rot-filt">
         <button type="button" data-rf="mod" class="active">Modified Only (${rotMod})</button>
@@ -2877,7 +2885,7 @@ function buildSearchIndex() {
   for (const p of D.places) idx.push({ cat: "Place", text: p.name + (p.origName ? " (" + p.origName + ")" : ""), sub: p.fromMap === 1 ? `(${p.x},${p.y})` : p.fromMapName, go: () => p.fromMap === 1 ? focusOverworldTile(p.x, p.y, p.name) : jumpToFloor(p.toMap, p.toX, p.toY) });
   for (const s of D.shops) if (s.present) for (const it of s.items) idx.push({ cat: "Shop", text: `${it.name} (${it.price} G)`, sub: `${s.mapName} ${s.kind}`, go: () => { switchTab("shops"); $("#sh-q").value = it.name; $("#sh-q").dispatchEvent(new Event("input")); } });
   for (const e of D.enemies) idx.push({ cat: "Enemy", text: e.name, sub: `HP ${e.hp} | XP ${e.xp} | ${e.gold}G`, go: () => openEnemyCard(e.id) });
-  for (const sp of D.spells) idx.push({ cat: "Spell", text: `${sp.name} (Lv ${sp.level}, ${sp.mp} MP)`, sub: sp.vanillaName, go: () => switchTab("hero") });
+  for (const sp of D.spells) idx.push({ cat: "Spell", text: `${sp.name} (${sp.level ? 'Lv ' + sp.level : 'not learned'}, ${sp.mp} MP)`, sub: sp.vanillaName, go: () => switchTab("hero") });
   for (const v of D.vendors) idx.push({ cat: "Vendor", text: `${v.kind} in ${v.toMapName}`, sub: `from ${v.fromMapName}`, go: () => jumpToFloor(v.toMap, v.toX, v.toY) });
   for (const kp of D.stairs.keyPaths) idx.push({ cat: "Route", text: `${kp.label} via ${kp.entrance}`, sub: `${kp.steps} steps`, go: () => switchTab("stairs") });
   if (Array.isArray(D.special.music.customTracks)) {
@@ -2955,7 +2963,7 @@ function buildPlainText() {
   }
   lines.push("");
   lines.push("== Spells ==");
-  for (const s of D.spells) lines.push(`  ${s.name.padEnd(12)} Lv ${String(s.level).padStart(2)}  ${s.mp} MP`);
+  for (const s of D.spells) lines.push(`  ${s.name.padEnd(12)} ${s.level ? 'Lv ' + String(s.level).padStart(2) : 'not learned'}  ${s.mp} MP`);
   if (D.stairs.keyPaths.length) {
     lines.push("");
     lines.push("== Dungeon Routes ==");

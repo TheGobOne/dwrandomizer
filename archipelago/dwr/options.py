@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from Options import FreeText, PerGameCommonOptions, Toggle
+from Options import Choice, DefaultOnToggle, FreeText, PerGameCommonOptions, Toggle
 
 
 class DWRFlags(FreeText):
@@ -21,7 +21,36 @@ class ProgressionMark(Toggle):
     default = 0
 
 
+class Theme(Choice):
+    """Visual theme for the ROM (palettes, 8x8 map tiles, and DW2/DW3/DW4 NPC sprites)."""
+    display_name = "Theme"
+    option_classic = 0
+    option_winter = 1
+    option_dw2 = 2
+    option_dw3 = 3
+    option_dw4 = 4
+    option_ff1 = 5
+    option_ff2 = 6
+    option_zelda1 = 7
+    option_zelda2 = 8
+    option_crystalis = 9
+    option_castlevania = 10
+    option_random = 11
+    alias_dragon_warrior_ii = 2
+    alias_dragon_warrior_iii = 3
+    alias_dragon_warrior_iv = 4
+    alias_zelda_ii = 8
+    default = 0
+
+
+class ThemeMusic(DefaultOnToggle):
+    """Plays matching built-in game music for themes that include it (DW2, DW3, DW4, Zelda II). On by default."""
+    display_name = "Theme Music"
+
+
 @dataclass
 class DWROptions(PerGameCommonOptions):
     dwr_flags: DWRFlags
     progression_mark: ProgressionMark
+    theme: Theme
+    theme_music: ThemeMusic

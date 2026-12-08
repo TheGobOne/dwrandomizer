@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Generates common/themes_data.h (NES palettes + custom 8x8 terrain CHR tiles)
-for DWR's visual themes.
+"""Generates common/themes_data.h (NES palettes, 8x8 terrain CHR tiles, and
+DW2/DW3/DW4 NPC sprites) for DWR's 9 custom visual themes.
 
-All tile art is original 2bpp NES pixel art inspired by classic NES RPGs.
+Terrain tiles are adapted from classic NES RPGs (including Zelda II overworld
+CHR tiles), and DW2/DW3/DW4 NPC sprite blobs come from their respective games.
 
 Usage:
-  python tools/build_themes.py                    # write common/themes_data.h
-  python tools/build_themes.py --preview out.html # also render a visual mockup
+  python tools/build_themes.py                               # write common/themes_data.h
+  python tools/build_themes.py --preview out.html [rom.nes]  # also render a visual mockup
 """
 import base64
 from collections import deque
@@ -120,7 +121,7 @@ def put_16(tile_map, ids, rows):
 
 
 def build_theme_tiles():
-    """Return {theme_name: {tile_id: 16-byte tile}} for the 8 custom themes."""
+    """Return {theme_name: {tile_id: 16-byte tile}} for the 9 custom themes."""
     out = {}
 
     # 1. Dragon Warrior II
@@ -759,8 +760,8 @@ def build_theme_tiles():
     ])
     put_16(t, CAST_IDS, [
         "................", "11111111111111..", "................", "..1.1.1.1.1.1...",
-        "................", "..1.31.31.31....", "..1.31.31.31....", "..1.31.31.31....",
-        "..1.31.31.31....", "..1.31.31.31....", "................", ".111111111111...",
+        "................", "..1331331331....", "..1331331331....", "..1331331331....",
+        "..1331331331....", "..1331331331....", "................", ".111111111111...",
         "................", "11111111111111..", "................", "................",
     ])
     put_16(t, BRIDGE_IDS, [
@@ -981,6 +982,11 @@ LOTO_SPRITE_TILES = (
 )
 
 
+# Princess (Gwaelin) throne-room NPC tiles — left vanilla so Swamp Cave ($A9-$AC),
+# carried frames ($A2-$BF), and the throne room all show the same character.
+PRINCESS_NPC_TILES = set(range(0x18, 0x1C)) | set(range(0x38, 0x40)) | {0xC0, 0xC1}
+
+
 def decode_npc_blob(b64_str):
     raw = base64.b64decode(b64_str)
     assert len(raw) % 17 == 0
@@ -988,6 +994,8 @@ def decode_npc_blob(b64_str):
     for i in range(0, len(raw), 17):
         tid = raw[i]
         assert tid not in LOTO_SPRITE_TILES, f"NPC tile 0x{tid:02x} overlaps Loto"
+        if tid in PRINCESS_NPC_TILES:
+            continue
         out[tid] = raw[i + 1:i + 17]
     return out
 
@@ -1378,7 +1386,8 @@ def main():
     npcs = build_theme_npcs()
     write_header(tiles, npcs)
     if len(sys.argv) >= 3 and sys.argv[1] == "--preview":
-        write_preview(sys.argv[2], tiles)
+        rom_path = sys.argv[3] if len(sys.argv) >= 4 else "C:/ROMs/Dragon_warrior.nes"
+        write_preview(sys.argv[2], tiles, rom_path)
 
 
 if __name__ == "__main__":

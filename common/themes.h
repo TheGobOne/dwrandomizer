@@ -12,8 +12,9 @@ const char *dwr_get_theme(void);
 void dwr_set_theme_music(BOOL enabled);
 BOOL dwr_get_theme_music(void);
 void dwr_resolve_theme(dw_rom *rom);
+BOOL dwr_theme_is_explicit(void);
 void dwr_reset_resolved_theme(void);
 void dwr_apply_theme(dw_rom *rom);
-void dwr_apply_theme_npcs(dw_rom *rom, const char *sprite_name);
+void dwr_apply_theme_npcs(dw_rom *rom, const uint8_t chr1_before[0x1000]);
 
 #endif

@@ -8,6 +8,7 @@
 #include "map.h"
 #include "dungeon_maps.h"
 #include "biome_maps.h"
+#include "archipelago.h"
 
 #define MIN_LM_SIZE     250   /* minimum size for a land_mass to use */
 #define MIN_WALKABLE    5000
@@ -1305,8 +1306,12 @@ static void check_keys(dw_rom *rom)
     /* Rebuilt from scratch. check_quest_items() runs after stair_shuffle() has
      * set these flags and can swap a key into Charlock while moving a quest item
      * out. A flag left set from before the swap could put Rimuldar on a land mass
-     * the player cannot reach, with no other way to buy keys. */
+     * the player cannot reach, with no other way to buy keys.
+     * In Archipelago mode every chest becomes an AP check (no DWR keys in chests),
+     * so leave key_access at 0 to guarantee a reachable key shop. */
     rom->map.key_access = 0;
+    if (dwr_ap_enabled())
+        return;
 
     for ( chest = rom->chests; chest < chest_end; chest++) {
         if (chest->item != KEY)

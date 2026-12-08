@@ -99,7 +99,7 @@ static void print_usage(const char *command, char *default_flags)
     printf("  --original-credits on|off   (off: Skip Original Credits)\n");
     printf("  --menu-wrap on|off\n");
     printf("  --theme <name>   (Classic, Winter, DW2, DW3, DW4, FF1, FF2, Zelda1, Zelda2, Crystalis, Castlevania, Random)\n");
-    printf("  --theme-music on|off   (on: play matching music for themes that include it; default on)\n");
+    printf("  --theme-music on|off   (on: play matching music for explicit DW2/DW3/DW4/Zelda2 themes, overriding --music; default on)\n");
     printf("  --race-card on|off   (on: print version, flags without your personal options, seed and checksum to share)\n");
     printf("\n");
     printf("Sprite should be one of: ");
@@ -115,7 +115,7 @@ static void print_usage(const char *command, char *default_flags)
 
 /* The same lines as the site's Copy button, without the link: the flags without the personal options
  * (the site's PERSONAL list), so every racer on the same flags and seed gets the same line. */
-static void print_race_card(const char *flags, uint64_t seed, uint64_t crc)
+static void print_race_card(const char *flags, uint64_t seed, uint64_t crc, int spoiler_on)
 {
     uint8_t raw[28] = {0};
     char code[64] = {0};
@@ -138,6 +138,8 @@ static void print_race_card(const char *flags, uint64_t seed, uint64_t crc)
         printf("Checksum: %016"PRIX64" (this ROM had no room to show it on the title screen)\n", crc);
     else
         printf("Checksum: %016"PRIX64" (the title screen shows %06"PRIX64")\n", crc, crc >> 40);
+    if (spoiler_on)
+        printf("Spoiler Log: On (changes the checksum)\n");
     if (dwr_last_repacked())
         printf("This build repacked the game code to make room, so its checksum can differ from racers with "
                 "other personal options.\n");
@@ -180,7 +182,7 @@ int main(int argc, char **argv)
     int responsive = -1, bank_cap = 0, bank_level = -1, encounters = -1, quick_spell = -1, quick_swap = -1, no_blink = -1, fast_hills = -1, key_herb = -1, free_charlock = -1, auto_return = -1, auto_stairs = -1, auto_doors = -1, biome = -1, z2_map = -1, lock_tantegel = -1, shuffle = -1;
     int gen_map = -1, no_sword = -1, big_radiant = -1;
     int run_bank = -1, safe_start = -1, fast_flute = -1, discard_flute = -1, no_shake = -1;
-    int no_spell_flash = -1, no_red_flash = -1, no_music = -1, dont_mute_jingles = -1, skip_credits = -1, menu_wrap = -1, race_card = 0;
+    int no_spell_flash = -1, no_red_flash = -1, no_music = -1, dont_mute_jingles = -1, skip_credits = -1, menu_wrap = -1, race_card = 0, spoiler_on = 0, theme_cli = 0, theme_music_cli = 0;
     static const char *const encounter_rates[4] = {"default", "low", "medium", "high"};
     char encoded[64] = {0};
 
@@ -230,7 +232,8 @@ int main(int argc, char **argv)
                 return 1;
             }
         } else if (!strcmp(argv[1], "--spoiler")) {
-            dwr_set_spoiler(on_off(argv[1], argv[2]));
+            spoiler_on = on_off(argv[1], argv[2]);
+            dwr_set_spoiler(spoiler_on);
         } else if (!strcmp(argv[1], "--key-herb")) {
             key_herb = on_off(argv[1], argv[2]);
         } else if (!strcmp(argv[1], "--auto-return")) {
@@ -313,6 +316,7 @@ int main(int argc, char **argv)
         } else if (!strcmp(argv[1], "--menu-wrap")) {
             menu_wrap = on_off(argv[1], argv[2]);
         } else if (!strcmp(argv[1], "--theme")) {
+            theme_cli = 1;
             if (!dwr_set_theme(argv[2])) {
                 fprintf(stderr, "--theme must be one of:");
                 for (size_t ti = 0; ti < dwr_theme_count(); ti++)
@@ -321,6 +325,7 @@ int main(int argc, char **argv)
                 exit(1);
             }
         } else if (!strcmp(argv[1], "--theme-music")) {
+            theme_music_cli = 1;
             dwr_set_theme_music(on_off(argv[1], argv[2]));
         } else if (!strcmp(argv[1], "--race-card")) {
             race_card = on_off(argv[1], argv[2]);
@@ -379,6 +384,10 @@ int main(int argc, char **argv)
         dwr_ap_patch_seed(&seed);
     if (free_charlock < 0)
         free_charlock = dwr_ap_patch_free_charlock();
+    if (!theme_cli && dwr_ap_patch_theme())
+        dwr_set_theme(dwr_ap_patch_theme());
+    if (!theme_music_cli && dwr_ap_patch_theme_music() >= 0)
+        dwr_set_theme_music(dwr_ap_patch_theme_music() != 0);
     if (argc > 5) {
         sprite = argv[4];
     } else {
@@ -497,8 +506,12 @@ int main(int argc, char **argv)
         {
             const uint8_t z2_before = raw[26];
             dwr_normalize_flags(raw);
-            if (raw[26] != z2_before)
-                fprintf(stderr, "Some map options conflict and are ignored: --z2-map, --shuffle and --lock-tantegel cannot go with Generated Map, and --lock-tantegel needs Deep, or Lite on the Zelda II map.\n");
+            if (raw[26] != z2_before) {
+                if (gen_map >= 0)
+                    fprintf(stderr, "Note: --generated-map on cleared conflicting map options (--z2-map, --shuffle, --lock-tantegel).\n");
+                else
+                    fprintf(stderr, "Some map options conflict and are ignored: --z2-map, --shuffle and --lock-tantegel cannot go with Generated Map, and --lock-tantegel needs Deep, or Lite on the Zelda II map.\n");
+            }
         }
         if (biome >= 0) {
             if (!(raw[0] & 0x03)) {
@@ -533,7 +546,7 @@ int main(int argc, char **argv)
         return 1;
     }
     if (race_card)
-        print_race_card(flags, seed, crc);
+        print_race_card(flags, seed, crc, spoiler_on);
 
     return 0;
 }

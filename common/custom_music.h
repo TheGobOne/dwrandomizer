@@ -40,6 +40,9 @@ void custom_music_clear_theme(void);
 /** TRUE when built-in theme music is currently loaded (rather than a user pack). */
 BOOL custom_music_is_theme(void);
 
+/** TRUE when a user custom music pack is loaded (even if shadowed by theme music). */
+BOOL custom_music_has_user_pack(void);
+
 /** TRUE when the last applied music used 32 KB giant credits across Banks 8+9. */
 BOOL custom_music_has_giant_credits(void);
 

@@ -46,15 +46,17 @@ name: MyName
 game: DWR
 DWR:
   dwr_flags: IVIAAV2EKADEAMAAAADYKEBWAAAJACAAAAIBQAAM75QA
+  theme: classic
+  theme_music: true
 ```
 
-Paste your own flag string in place of the example. Use "Copy full code" in the Archipelago tab on the site. Your personal options (such as Disable Music or Disable Red Flashes) stay as you have them on the site, and the full code carries them.
+Paste your own flag string in place of the example. Use "Copy full code" in the Archipelago tab on the site. Your personal options (such as Disable Music, Disable Red Flashes, Theme and Theme Music) carry into the YAML from the site; Player Sprite is not stored in the YAML.
 
 The Flags box, Copy and the page link hold gameplay flags only, so they leave out personal options such as Disable Red Flashes, Disable Spell Flashing and Disable Screen Shake, and the Archipelago ROM then has them off. Archipelago rejects these 7 flags when they are on: Random Chest Locations, Stair Shuffle, Cursed Princess, Three's Company, Radish Finish, Disguised Dragonlord and Zelda II Map. A flag set to Random is turned off instead, with a warning in the generation log. Under the Flags box, a line counts the rejected flags that are on, and the Archipelago tab names them.
 
 When you connect, the BizHawk Client logs which Random flags were turned off, and the generation spoiler log lists them too.
 
-The example string is the full code of the Gob Standard preset (44 letters), as "Copy full code" gives it. The Flags box shows a different string for the same preset (IVIAAF2EKADEAMAAAADYKEAQAAABACAAAAIBQAAM74QA), because it leaves the personal options out. It has Free Charlock on and none of the rejected flags. A YAML without `dwr_flags` uses this same Gob Standard string (the default in `archipelago/dwr/options.py`). Gob Standard also has these personal options on: Disable Spell Flashing, Disable Red Flashes, Disable Screen Shake, Disable Cursor Blink, Skip Original Credits, Menu Wrapping and Show Death Counter. Paste your own string if you want different ones. Free Charlock changes the logic as below.
+The example string (`IVIAAV2EKADEAMAAAADYKEBWAAAJACAAAAIBQAAM75QA`) is the default APWorld `dwr_flags` string (44 letters) with Free Charlock on and none of the rejected flags; the site's Flags box shows `IVIAAF2EKADEAMAACADYKEAQAAABACAAAAIBQAAM74QE` when Free Charlock normalizes No Armor and No Sword in Charlock and leaves out the personal options (Disable Spell Flashing, Disable Red Flashes, Disable Screen Shake, Disable Cursor Blink, Skip Original Credits and Menu Wrapping). Show Death Counter is a gameplay flag, not a personal option. The site also includes `Gob Standard` under Personal Presets (`IVIAAFSEKADQAMAAKACYKYAQAAABACAEAAIBQAEM74QW`). Paste your own string if you want different flags. Free Charlock changes the logic as below.
 
 The logic puts the Charlock chests and the Dragonlord behind the Stones of Sunlight, Staff of Rain and Erdrick's Token, the items the Rainbow Drop needs, even with Open Charlock or Free Charlock. With Free Charlock it also keeps your own Erdrick's Sword, Erdrick's Armor, Silver Harp, Stones of Sunlight, Staff of Rain and Erdrick's Token out of Charlock chests.
 

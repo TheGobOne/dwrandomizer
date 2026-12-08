@@ -181,13 +181,33 @@ void spoiler_record_flute_song(const char *name)
     snprintf(cap_flute_song, sizeof(cap_flute_song), "%s", name ? name : "");
 }
 
+static void copy_utf8_trunc(char *dst, size_t dst_sz, const char *src)
+{
+    size_t len;
+    if (!dst_sz) return;
+    snprintf(dst, dst_sz, "%s", src ? src : "");
+    len = strlen(dst);
+    /* If snprintf cut inside a multi-byte UTF-8 sequence, strip trailing incomplete bytes. */
+    if (len == dst_sz - 1 && len > 0) {
+        size_t i = len;
+        while (i > 0 && ((unsigned char)dst[i - 1] & 0xC0) == 0x80)
+            i--;
+        if (i > 0) {
+            unsigned char lead = (unsigned char)dst[i - 1];
+            size_t need = (lead < 0x80) ? 1 : (lead < 0xE0) ? 2 : (lead < 0xF0) ? 3 : 4;
+            if (len - (i - 1) < need)
+                dst[i - 1] = '\0';
+        }
+    }
+}
+
 void spoiler_record_custom_music(const char *slot, const char *title, uint32_t size, int bank)
 {
     if (cap_custom_music_count < 24) {
-        snprintf(cap_custom_music[cap_custom_music_count].slot,
-                 sizeof(cap_custom_music[cap_custom_music_count].slot), "%s", slot ? slot : "");
-        snprintf(cap_custom_music[cap_custom_music_count].title,
-                 sizeof(cap_custom_music[cap_custom_music_count].title), "%s", title ? title : "");
+        copy_utf8_trunc(cap_custom_music[cap_custom_music_count].slot,
+                        sizeof(cap_custom_music[cap_custom_music_count].slot), slot);
+        copy_utf8_trunc(cap_custom_music[cap_custom_music_count].title,
+                        sizeof(cap_custom_music[cap_custom_music_count].title), title);
         cap_custom_music[cap_custom_music_count].size = size;
         cap_custom_music[cap_custom_music_count].bank = bank;
         cap_custom_music_count++;
@@ -1712,12 +1732,13 @@ char *dwr_spoiler_json(dw_rom *rom, uint64_t crc)
         sb_puts(&sb, ",\"biome\":"); sb_jstr(&sb, biome_name);
         sb_puts(&sb, ",\"mapSize\":"); sb_jstr(&sb, map_size);
         sb_puts(&sb, ",\"mapShuffle\":"); sb_jstr(&sb, map_shuf);
-        sb_printf(&sb, ",\"lockTantegel\":%s,\"maskedOW\":%s,\"winterTheme\":%s,\"noirMode\":%s,\"verticalBridges\":%s",
+        sb_printf(&sb, ",\"lockTantegel\":%s,\"maskedOW\":%s,\"winterTheme\":%s,\"noirMode\":%s,\"verticalBridges\":%s,\"scaledSlimes\":%s",
                   LOCK_TANTEGEL(rom) ? "true" : "false",
                   MASK_OW_LOCATIONS(rom) ? "true" : "false",
                   strcmp(dwr_get_theme(), "Winter") == 0 ? "true" : "false",
                   NOIR_MODE(rom) ? "true" : "false",
-                  rom->map.vertical_bridges ? "true" : "false");
+                  rom->map.vertical_bridges ? "true" : "false",
+                  SCALED_SLIMES(rom) ? "true" : "false");
         sb_printf(&sb, ",\"goldMin\":%d,\"goldMax\":%d", gold_min, gold_max);
         sb_printf(&sb, ",\"buildMode\":%d,\"buildBonus\":%d", BUILD_OPTIONS(rom), bonus);
         sb_printf(&sb, ",\"maxKeys\":%d,\"maxHerbs\":%d", max_keys_v, max_herbs_v);
@@ -1984,7 +2005,7 @@ char *dwr_spoiler_json(dw_rom *rom, uint64_t crc)
         sb_printf(&sb, ",\"dialog\":%d,\"kind\":", shops[i].dialog);
         sb_jstr(&sb, shop_kind_names[shops[i].kind]);
         sb_puts(&sb, ",\"label\":");
-        sb_jstr(&sb, shops[i].label);
+        sb_jstr(&sb, (cap_vendor_count > 0 || report_map != shops[i].map) ? "" : shops[i].label);
         sb_printf(&sb, ",\"present\":%s,\"items\":[", present ? "true" : "false");
         if (present) {
             if (shops[i].kind == SELLS_KEYS) {
@@ -2051,9 +2072,11 @@ char *dwr_spoiler_json(dw_rom *rom, uint64_t crc)
             { CANTLIN, 98 }, { RIMULDAR, 53 }, { TANTEGEL, 85 }
         };
         for (i = 0; i < 3; i++) {
+            uint8_t cur_map = find_shopkeeper_map(rom, key_list[i].map, (uint8_t)(SHOP_KEYS + i));
+            uint8_t report_map = cur_map != NO_MAP ? cur_map : key_list[i].map;
             if (i) sb_putc(&sb, ',');
-            sb_printf(&sb, "{\"map\":%d,\"name\":", key_list[i].map);
-            sb_jstr(&sb, map_name(key_list[i].map));
+            sb_printf(&sb, "{\"map\":%d,\"name\":", report_map);
+            sb_jstr(&sb, map_name(report_map));
             sb_printf(&sb, ",\"price\":%d,\"vanilla\":%d}", rom->content[KEY_PRICES + i], key_list[i].van);
         }
     }

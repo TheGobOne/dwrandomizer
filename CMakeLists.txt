@@ -32,20 +32,23 @@ include_directories(common)
 
 find_program(SPOILER_PYTHON NAMES python3 python)
 if (SPOILER_PYTHON)
+    # Use stamp files in the build directory as OUTPUT so `make clean` never deletes tracked headers in common/.
     add_custom_command(
-        OUTPUT "${CMAKE_SOURCE_DIR}/common/spoiler_template.h"
+        OUTPUT "${CMAKE_BINARY_DIR}/spoiler_template.stamp"
         COMMAND "${SPOILER_PYTHON}" "${CMAKE_SOURCE_DIR}/tools/build_spoiler_template.py"
+        COMMAND "${CMAKE_COMMAND}" -E touch "${CMAKE_BINARY_DIR}/spoiler_template.stamp"
         DEPENDS "${CMAKE_SOURCE_DIR}/site/spoiler-template.html" "${CMAKE_SOURCE_DIR}/tools/build_spoiler_template.py"
         COMMENT "Regenerating common/spoiler_template.h from site/spoiler-template.html"
     )
-    set_source_files_properties(common/spoiler.c PROPERTIES OBJECT_DEPENDS "${CMAKE_SOURCE_DIR}/common/spoiler_template.h")
+    set_source_files_properties(common/spoiler.c PROPERTIES OBJECT_DEPENDS "${CMAKE_BINARY_DIR}/spoiler_template.stamp")
     add_custom_command(
-        OUTPUT "${CMAKE_SOURCE_DIR}/common/themes_data.h"
+        OUTPUT "${CMAKE_BINARY_DIR}/themes_data.stamp"
         COMMAND "${SPOILER_PYTHON}" "${CMAKE_SOURCE_DIR}/tools/build_themes.py"
+        COMMAND "${CMAKE_COMMAND}" -E touch "${CMAKE_BINARY_DIR}/themes_data.stamp"
         DEPENDS "${CMAKE_SOURCE_DIR}/tools/build_themes.py"
         COMMENT "Regenerating common/themes_data.h from tools/build_themes.py"
     )
-    set_source_files_properties(common/themes.c PROPERTIES OBJECT_DEPENDS "${CMAKE_SOURCE_DIR}/common/themes_data.h")
+    set_source_files_properties(common/themes.c PROPERTIES OBJECT_DEPENDS "${CMAKE_BINARY_DIR}/themes_data.stamp")
 endif()
 
 set(SOURCE_FILES

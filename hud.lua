@@ -6,8 +6,8 @@ debug = {
     player:set_experience(65535)
     player:set_gold(65535)
     memory.writebyte(0xbe, 255) -- best equipment
-    memory.writebyte(0xbf, 6)   -- 6 herbs
-    memory.writebyte(0xc0, 6)   -- 6 keys
+    memory.writebyte(0xbf, 6)   -- 6 keys
+    memory.writebyte(0xc0, 6)   -- 6 herbs
     memory.writebyte(0xc1, 14)  -- rainbow drop
   end 
 }
@@ -527,10 +527,10 @@ function overlay()
       if memory.readbyte(0x45) == 1 then
         zone = math.floor(player.map_x / 15) + math.floor(player.map_y / 15) * 8
         if zone % 2 == 1 then
-          zone = rom.readbyte(zone/2 + 0xf532)
+          zone = rom.readbyte(zone/2 + 0x3f532)
           zone = math.floor(zone % 16)
         else
-         zone = rom.readbyte(zone/2 + 0xf532)
+         zone = rom.readbyte(zone/2 + 0x3f532)
          zone = math.floor(zone / 16)
         end
         gui.text(215, 8,
@@ -544,7 +544,7 @@ end
 
 function read_levels()
   for i=1,31 do
-    levels[i] = rom.readbyte(0xf36c+(i*2)) * 256 + rom.readbyte(0xf36b+(i*2))
+    levels[i] = rom.readbyte(0x3f36c+(i*2)) * 256 + rom.readbyte(0x3f36b+(i*2))
   end
 end
 

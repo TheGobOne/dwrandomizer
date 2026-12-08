@@ -72,6 +72,8 @@ static char ap_flags[64] = "";
 static BOOL ap_have_seed = FALSE;
 static uint64_t ap_seed;
 static int ap_free_charlock = -1;
+static char ap_theme[32] = "";
+static int ap_theme_music = -1;
 static char ap_text[AP_TEXT_LOCS][AP_TEXT_LEN + 1];
 /* Where the AP code starts in bank 3 for this build ($C000 when AP is off); the
  * found-message names follow it. Custom music reads it after ap_changes has run. */
@@ -122,6 +124,8 @@ void dwr_set_ap(BOOL enabled, const char *slot_name)
         ap_flags[0] = '\0';
         ap_have_seed = FALSE;
         ap_free_charlock = -1;
+        ap_theme[0] = '\0';
+        ap_theme_music = -1;
         ap_bank3_start = 0xc000;
         memset(ap_text, 0, sizeof(ap_text));
     }
@@ -173,6 +177,8 @@ BOOL dwr_load_ap_patch(const char *path)
     ap_have_seed = FALSE;
     ap_seed = 0;
     ap_free_charlock = -1;
+    ap_theme[0] = '\0';
+    ap_theme_music = -1;
     memset(ap_text, 0, sizeof(ap_text));
     while (fgets(line, sizeof(line), f)) {
         line[strcspn(line, "\r\n")] = '\0';
@@ -187,6 +193,10 @@ BOOL dwr_load_ap_patch(const char *path)
             ap_have_seed = sscanf(line + 5, "%" SCNu64, &ap_seed) == 1;
         } else if (!strncmp(line, "free_charlock ", 14)) {
             ap_free_charlock = atoi(line + 14) ? 1 : 0;
+        } else if (!strncmp(line, "theme ", 6)) {
+            snprintf(ap_theme, sizeof(ap_theme), "%s", line + 6);
+        } else if (!strncmp(line, "theme_music ", 12)) {
+            ap_theme_music = atoi(line + 12) ? 1 : 0;
         } else if (sscanf(line, "loc %lx %n", &id, &pos) == 1) {
             if (id >= AP_LOC_BASE && id < AP_LOC_BASE + CHEST_COUNT)
                 n = id - AP_LOC_BASE;
@@ -256,6 +266,16 @@ int dwr_ap_patch_free_charlock(void)
     return ap_free_charlock;
 }
 
+const char *dwr_ap_patch_theme(void)
+{
+    return ap_theme[0] ? ap_theme : NULL;
+}
+
+int dwr_ap_patch_theme_music(void)
+{
+    return ap_theme_music;
+}
+
 /*
  * Chest and search code. Both end in message $D9, which dwr_ap_found_frame
  * rewrites to "Fortune smiles upon thee, <hero>.", a new line, then $F9. $F9's
@@ -266,7 +286,7 @@ int dwr_ap_patch_free_charlock(void)
  *
  * Bank 1 has no room for the names, so they sit at the top of expansion bank
  * 3: a low and a high pointer table, then the names end to end, ending at
- * $BFFF. The show routine maps bank 3 and calls the found routine there, which
+ * $BFF9. The show routine maps bank 3 and calls the found routine there, which
  * sets the location bit and copies the name into work RAM at AP_NAME_BUF. It then
  * maps the old bank back and points $A3/$A4 at the copy.
  */

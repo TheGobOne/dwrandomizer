@@ -159,6 +159,15 @@ class DWRWorld(World):
         receiving player's name if it is not this player's item.
         """
         player = self.player
+        theme_slugs = (
+            "classic", "winter", "dw2", "dw3", "dw4", "ff1", "ff2",
+            "zelda1", "zelda2", "crystalis", "castlevania", "random",
+        )
+        theme_opt = getattr(self.options, "theme", None)
+        theme_val = getattr(theme_opt, "value", 0) if theme_opt is not None else 0
+        theme_slug = theme_slugs[theme_val] if isinstance(theme_val, int) and 0 <= theme_val < len(theme_slugs) else "classic"
+        tm_opt = getattr(self.options, "theme_music", None)
+        theme_music_on = bool(getattr(tm_opt, "value", 1)) if tm_opt is not None else True
         lines = [
             f"slot {self.multiworld.player_name[player]}",
             f"flags {self.flags_text}",
@@ -166,6 +175,9 @@ class DWRWorld(World):
             f"free_charlock {1 if self.free_charlock else 0}",
             "text 2",  # the texts below are whole sentences (DWR AP version 005); older patches lack this line
         ]
+        if theme_slug != "classic":
+            lines.append(f"theme {theme_slug}")
+        lines.append(f"theme_music {1 if theme_music_on else 0}")
         for location in self.multiworld.get_locations(player):
             if location.address is None or location.item is None:
                 continue

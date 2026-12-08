@@ -102,16 +102,27 @@ BOOL dwr_get_theme_music(void)
     return theme_music_enabled;
 }
 
+static BOOL resolved_theme_explicit = FALSE;
+
+BOOL dwr_theme_is_explicit(void)
+{
+    return resolved_theme_explicit;
+}
+
 void dwr_resolve_theme(dw_rom *rom)
 {
     int idx = selected_theme;
 
+    resolved_theme_explicit = FALSE;
     if (idx < 0)
         idx = WINTER_THEME(rom) ? THEME_WINTER : THEME_CLASSIC;
-    if (idx <= THEME_CLASSIC && Z2_MAP(rom))
+    if (idx <= THEME_CLASSIC && Z2_MAP(rom)) {
         idx = THEME_ZELDA2;
-    if (idx == THEME_RANDOM)
+    } else if (idx == THEME_RANDOM) {
         idx = THEME_WINTER + (int)mt_rand(0, DWR_CUSTOM_THEME_COUNT);
+    } else {
+        resolved_theme_explicit = TRUE;
+    }
 
     if (idx <= THEME_CLASSIC || idx >= THEME_RANDOM) {
         resolved_theme_idx = THEME_CLASSIC;
@@ -149,6 +160,7 @@ static int last_applied_theme_idx = THEME_CLASSIC;
 void dwr_reset_resolved_theme(void)
 {
     resolved_theme_idx = -1;
+    resolved_theme_explicit = FALSE;
     last_applied_theme_idx = THEME_CLASSIC;
     applied_theme = dwr_theme_names[THEME_CLASSIC];
 }
@@ -232,54 +244,33 @@ void dwr_apply_theme(dw_rom *rom)
                                &rom->content[0x11000 + (size_t)vbridge_dst[b] * 16]);
             }
         }
-        /* Write Dragonlord North ($C4-$C7) before sprite() so newer player sprites that repurpose $C4-$C7
-         * for Hero+Gwaelin still override those 4 tiles cleanly; all other NPC tiles apply in dwr_apply_theme_npcs(). */
-        if (!INVISIBLE_NPCS(rom) && th->npc_tiles && th->npc_tile_count) {
-            for (i = 0; i < th->npc_tile_count; i++) {
-                uint8_t tid = th->npc_tiles[i].tile_id;
-                if (tid >= 0xc4 && tid <= 0xc7)
-                    memcpy(&rom->content[0x12000 + (size_t)tid * 16], th->npc_tiles[i].bytes, 16);
-            }
-        }
     }
 }
 
-void dwr_apply_theme_npcs(dw_rom *rom, const char *sprite_name)
+void dwr_apply_theme_npcs(dw_rom *rom, const uint8_t chr1_before[0x1000])
 {
     int idx = last_applied_theme_idx;
     const dwr_theme_def *th;
     unsigned int i;
-    BOOL skip_gwaelin;
-    static const uint8_t gw_w[16] = {
-        0x19, 0x03, 0x38, 0x43, 0x3d, 0x43, 0x3c, 0x43,
-        0x19, 0x03, 0x38, 0x43, 0x3b, 0x43, 0x3a, 0x43
-    };
 
     if (idx < THEME_FIRST_CUSTOM || idx >= THEME_RANDOM)
         return;
     if (INVISIBLE_NPCS(rom))
-        return;
-    /* Goomba intentionally replaces town NPCs. */
-    if (sprite_name && same_ci(sprite_name, "Goomba"))
         return;
 
     th = &dwr_custom_themes[idx - THEME_FIRST_CUSTOM];
     if (!th->npc_tiles || !th->npc_tile_count)
         return;
 
-    /* Gwaelin player sprite replaces Gwaelin NPC with Prince Guimond ($18-$1B, $38-$3F, $C0-$C1). */
-    skip_gwaelin = (sprite_name && same_ci(sprite_name, "Gwaelin"));
+    /* Skip any CHR bank 1 tile that sprite() modified (even partially). This
+     * preserves custom hero frames ($B0/$B1 for Cecil/Tov/Edge, $C4-$C7 for
+     * Hero+Gwaelin) and sprite-drawn NPCs (Goomba, Gwaelin, football, DoaE, etc.)
+     * regardless of Random sprite selection or Invisible Hero. */
     for (i = 0; i < th->npc_tile_count; i++) {
         uint8_t tid = th->npc_tiles[i].tile_id;
-        if (tid >= 0xc4 && tid <= 0xc7)
+        size_t off = (size_t)tid * 16;
+        if (chr1_before && memcmp(&rom->content[0x12000 + off], &chr1_before[off], 16) != 0)
             continue;
-        if (skip_gwaelin && ((tid >= 0x18 && tid <= 0x1b) || (tid >= 0x38 && tid <= 0x3f) || tid == 0xc0 || tid == 0xc1))
-            continue;
-        memcpy(&rom->content[0x12000 + (size_t)tid * 16], th->npc_tiles[i].bytes, 16);
-    }
-    if (!skip_gwaelin) {
-        /* Clean West-facing mirror for Gwaelin (NPC 13, dir 3), after sprite() so legacy sprites'
-         * stray 0x01705 patches do not corrupt Gwaelin's head. */
-        memcpy(&rom->content[0x1704], gw_w, sizeof(gw_w));
+        memcpy(&rom->content[0x12000 + off], th->npc_tiles[i].bytes, 16);
     }
 }

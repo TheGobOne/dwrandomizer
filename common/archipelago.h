@@ -17,7 +17,7 @@ void dwr_ap_found_frame(dw_rom *rom);
 
 /* In AP mode the top of expansion bank 3 holds the AP code (up to 200 bytes), then the
  * found-message data: a low and a high pointer table (one byte per location each), then
- * the names end to end, ending at $BFFF. Custom music stops its bank 3 songs below the
+ * the names end to end, ending at $BFF9. Custom music stops its bank 3 songs below the
  * AP code. AP_BANK3_NAMES is only the worst case for the names. */
 #define AP_BANK3_NAMES (0xbffa - AP_TEXT_LOCS * (AP_TEXT_LEN + 1 + 2))  /* longest names, below $BFFA reset vectors */
 
@@ -44,6 +44,8 @@ BOOL dwr_load_ap_patch(const char *path);
 const char *dwr_ap_patch_flags(void);
 BOOL dwr_ap_patch_seed(uint64_t *seed);
 int dwr_ap_patch_free_charlock(void);
+const char *dwr_ap_patch_theme(void);
+int dwr_ap_patch_theme_music(void);
 
 /* Marks the ROM signature: byte 10 is 1 when custom music went in, 2 when it runs from the frame only,
  * 3 when a pack was given but left out, so the client can say so. */

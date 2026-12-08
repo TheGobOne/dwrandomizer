@@ -57,8 +57,11 @@ def decode(flags: str) -> List[int]:
 def unsupported(flags: str) -> List[str]:
     """'Name: why' for each flag in this string that the APWorld does not support."""
     data = decode(flags)
+    random_map = bool(data[0] & 0x03)
     # A 40-letter string has 25 bytes; the flags in byte 26 on are off in it.
-    return [f"{name}: {why}" for name, index, mask, _, why in UNSUPPORTED if index < len(data) and data[index] & mask]
+    # Random/Generated Map overrides the Zelda II Map bit in DWR, so ignore Zelda II Map when Random Map is on.
+    return [f"{name}: {why}" for name, index, mask, _, why in UNSUPPORTED
+            if index < len(data) and data[index] & mask and not (name == "Zelda II Map" and random_map)]
 
 
 def random_off(flags: str) -> Tuple[str, List[str]]:

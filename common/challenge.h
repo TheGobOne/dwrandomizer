@@ -11,6 +11,7 @@ void invisible_hero(dw_rom *rom);
 void invisible_npcs(dw_rom *rom);
 void no_numbers(dw_rom *rom);
 void damage_bonks(dw_rom *rom);
+void damage_bonks_no_red_flash(dw_rom *rom);
 
 #ifdef __cplusplus
 }
