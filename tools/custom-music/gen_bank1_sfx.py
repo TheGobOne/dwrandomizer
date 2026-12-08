@@ -104,21 +104,12 @@ req_spell:
  pha
  lda $d7
  and #$0f
- ldy #1          ; Heal ($00) / Healmore ($08)
- cmp #0
- beq req_sp_ok
- cmp #8
- beq req_sp_ok
- ldy #2          ; Hurt ($01) / Hurtmore ($09)
- cmp #1
- beq req_sp_ok
- cmp #9
- beq req_sp_ok
  ldy #3          ; Outside ($05)
  cmp #5
  beq req_sp_ok
- ; Return ($06) uses Generic Spell Cast on $91; $81 plays the Return warp SFX once on actual warp.
- ldy #0          ; Generic Spell Cast
+ ; In NES DW2/DW3/DW4, Heal/Healmore/Hurt/Hurtmore/Sleep/etc. all play the game's Spell Cast chant;
+ ; Return ($06) also plays Spell Cast on $91, then $81 plays the Return warp SFX on actual warp.
+ ldy #0          ; Spell Cast
 req_sp_ok:
  pla
 req_try:

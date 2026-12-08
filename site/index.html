@@ -2061,7 +2061,7 @@ function heroWin(){
   return el('section',{class:'win herowin'},el('h2',{text:'Sprite'}),pic,el('div',{class:'herosel'},prev,s,next),animRow);
 }
 scr.append(...skipLinks(),
- el('section',{class:'win title'},el('h1',null,'DRAGON WARRIOR RANDOMIZER - ',el('span',{class:'gobone',text:'THEGOBONE'}),' REMIX V1.6')),
+ el('section',{class:'win title'},el('h1',null,'DRAGON WARRIOR RANDOMIZER - ',el('span',{class:'gobone',text:'THEGOBONE'}),' REMIX V1.6.1')),
  el('section',{class:'win'},el('h2',{text:'Setup'}),
    el('div',{class:'idrow'},el('div',{class:'idfields'},el('div',{class:'row romrow'},el('label',{text:'ROM'}),rb.label,rb.input,rb.name,rb.status,rb.forget),el('div',{class:'row flagsrow'},el('label',{for:'flags',text:'Flags'}),fb.flags),fb.ap,
    el('div',{class:'row seedrow'},el('label',{for:'seed',text:'Seed'}),fb.seed,fb.rnd,fb.err),
@@ -2081,6 +2081,10 @@ const apCount=()=>{ const s=el('span',{class:'count apmark'}); const p=()=>{ con
   s.replaceChildren(bad?'✗':'✓',el('span',{class:'sr',text:bad?' a flag Archipelago refuses is on':' ok'})); }; State.on(p); p(); return s; };
 /* Patch notes. Put each new update first in CHANGELOG with a new id: the tab glows for anyone who has not opened that id yet. */
 const CHANGELOG=[
+  {id:'2026-12-07-1.6.1',title:'Version 1.6.1',notes:[
+    'Fixed Dragon Warrior II, III, and IV Theme Music sound effects so every spell and action plays its authentic NES sound.',
+    'Heal, Healmore, Hurt, and Hurtmore now play each game\'s Spell Cast chant instead of mismatched SFX (such as the DW4 elevator on Healmore, DW3 laser, and DW2 Travel Door / floodgate).',
+    'Fixed Dragon Warrior II Outside and Return (Outside now plays the DW2 Outside sweep; Return uses the classic rising sweep) and restored the classic Critical Hit sound across DW2, DW3, and DW4.']},
   {id:'2026-12-07-1.6',title:'Version 1.6',notes:[
     'New Visual Themes: Dragon Warrior II, Dragon Warrior III, Dragon Warrior IV, and Zelda II (alongside Classic and Winter). DW2, DW3, and DW4 also replace town NPCs and the Dragonlord while preserving custom hero sprites and Princess Gwaelin. Classic on the Zelda II map uses Zelda II tiles automatically.',
     'Built-in Theme Music & SFX: full soundtracks for DW2, DW3, DW4, and Zelda II, plus DW2/DW3/DW4 jingles and sound effects. Loaded custom music packs take priority on Theme: Random and Classic on the Zelda II map.',

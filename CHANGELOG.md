@@ -1,3 +1,9 @@
+# 1.6.1 - Theme sound effect fixes #
+
+* Fixed Dragon Warrior II, III, and IV Theme Music sound effects so every spell and action plays its authentic NES sound.
+* Heal, Healmore, Hurt, and Hurtmore now play each game's Spell Cast chant instead of mismatched sounds (such as the DW4 elevator on Healmore, DW3 zapper, and DW2 Travel Door / floodgate).
+* Dragon Warrior II Outside now plays the DW2 Outside sweep and Return uses the classic rising sweep; Critical Hit uses the classic sound across DW2, DW3, and DW4.
+
 # 1.6 - Visual themes, theme music, and interactive spoiler log #
 
 * Visual themes: 4 new themes alongside Classic, Winter, and Random — Dragon Warrior II, Dragon Warrior III, Dragon Warrior IV, and Zelda II. DW2, DW3, and DW4 also replace town NPCs and the Dragonlord while keeping custom player sprites and Princess Gwaelin intact. Classic on the Zelda II map automatically uses Zelda II tiles.

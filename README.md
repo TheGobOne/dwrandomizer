@@ -2,11 +2,13 @@
 
 <img src="site/sprites/Loto.png" width="64" alt="Loto sprite"> <img src="site/sprites/Slime.png" width="64" alt="Slime sprite"> <img src="site/sprites/Metal%20Slime.png" width="64" alt="Metal Slime sprite"> <img src="site/sprites/Gwaelin.png" width="64" alt="Gwaelin sprite"> <img src="site/sprites/Dragonlord.png" width="64" alt="Dragonlord sprite">
 
-Version 1.6. A randomizer for the NES game *Dragon Warrior*. This remix adds its own options and a web page that builds the ROM.
+Version 1.6.1. A randomizer for the NES game *Dragon Warrior*. This remix adds its own options and a web page that builds the ROM.
 
 This is a hobby remix of [juef17's fork](https://github.com/juef17/dwrandomizer), which builds on [mcgrew's Dragon Warrior Randomizer](https://dwrandomizer.com/). For balanced tournament play, use mcgrew's official version.
 
 ## What the remix adds
+
+New in 1.6.1: fixed Dragon Warrior II, III, and IV Theme Music sound effects (Spell Cast, Outside, Return, and Critical Hit now match their authentic NES sounds). Full notes in [docs/release-1.6.1.md](docs/release-1.6.1.md).
 
 New in 1.6: 4 new Visual Themes (Dragon Warrior II, III, IV, and Zelda II) with built-in Theme Music and SFX, an interactive HTML Spoiler Log, Auto Doors, Faster text speed (with Fast Text renamed to Instant Text), expanded stat scroll end screens (credited to sillydabbit's dabbit edition), rotated north-south bridges, Personal Presets saving Theme/Theme Music/Sprite/Spoiler Log, and Archipelago theme options. Full notes in [docs/release-1.6.md](docs/release-1.6.md).
 
