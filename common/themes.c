@@ -199,45 +199,78 @@ void dwr_apply_theme(dw_rom *rom)
         const dwr_theme_def *th = &dwr_custom_themes[custom_theme_map[idx - THEME_FIRST_CUSTOM]];
         unsigned int i;
         BOOL masked = MASK_OW_LOCATIONS(rom) != 0;
-        BOOL use_4tile_forest = th->forest_4tile && !rom->map.vertical_bridges;
+        BOOL share_vbridge_top = FALSE;
+        BOOL use_4tile_forest = FALSE;
 
         memcpy(&rom->content[0x01a46], th->ow_pal, 12);
         memcpy(&rom->content[0x01a56], th->tn_pal, 12);
         memcpy(&rom->content[0x01a66], th->dn_pal, 12);
         /* Put Overworld Town (meta 7) and Castle (meta 9) on Subpalette 1 so they sit on grass
-         * with a 1px black outline instead of a black box. Keep masked towns untouched. */
+         * with a 1px black outline instead of a black box. Keep masked towns untouched.
+         * For Zelda II on a road map, enable terrain-matched Palaces (bit 1) as well so Road,
+         * Desert, and Swamp palaces match their surrounding tile via color 2. */
         if (!masked) {
             rom->content[0x0f5dc] = 1;
             if (rom->map.town_bg_enable_addr)
-                rom->content[rom->map.town_bg_enable_addr] = 1;
+                rom->content[rom->map.town_bg_enable_addr] = (uint8_t)(idx == THEME_ZELDA2 ? 3 : 1);
+        } else if (idx == THEME_ZELDA2 && rom->map.town_bg_enable_addr) {
+            rom->content[rom->map.town_bg_enable_addr] = 2;
         }
-        rom->content[0x0f5e6] = 1;
+        rom->content[0x0f5e6] = (uint8_t)((idx == THEME_ZELDA2 && rom->map.has_roads) ? 0 : 1);
         if (th->hill_sub2)
             rom->content[0x0f5c3] = 2;
-        if (use_4tile_forest) {
-            rom->content[0x0f5ed] = 0x78; /* Forest TR */
-            rom->content[0x0f5ef] = 0x79; /* Forest BR */
-        }
         for (i = 0; i < th->tile_count; i++) {
             uint8_t tid = th->tiles[i].tile_id;
             /* Masked Overworld Locations combines cave ($86,$88) + town ($83,$85) halves; leave $82-$89 intact. */
             if (masked && tid >= 0x82 && tid <= 0x89)
                 continue;
-            /* Preserve vertical bridge bottom tiles ($78/$79) when north-south bridges exist; $7F/$80 stays
-             * active so Zelda II still draws its seamless 2-tile forest on maps with vertical bridges. */
+            /* Defer $78/$79 until we know whether vertical bridges need them or can reuse $55/$56. */
             if (rom->map.vertical_bridges && (tid == 0x78 || tid == 0x79))
                 continue;
             memcpy(&rom->content[0x11000 + (size_t)tid * 16], th->tiles[i].bytes, 16);
         }
+        /* Zelda II palaces use color 2 for road/desert/swamp ground; on non-road maps (Grass, Sub 1)
+         * remap color 2 -> color 3 (grass) in $8A-$8D via plane0 |= plane1 while keeping 0 and 1 intact. */
+        if (idx == THEME_ZELDA2 && !rom->map.has_roads) {
+            int tid, r;
+            for (tid = 0x8a; tid <= 0x8d; tid++) {
+                uint8_t *tile = &rom->content[0x11000 + (size_t)tid * 16];
+                for (r = 0; r < 8; r++)
+                    tile[r] |= tile[r + 8];
+            }
+        }
         /* Rotate the theme's 16x16 horizontal bridge ($9B..$9E) 90 degrees clockwise into the
-         * vertical bridge tiles ($55 TL, $56 TR, $79 BL, $78 BR) when north-south bridges exist. */
+         * vertical bridge tiles ($55 TL, $56 TR, $79 BL, $78 BR) when north-south bridges exist.
+         * If the theme has 4-tile forest and its rotated bridge top and bottom halves match
+         * (Zelda II), reuse $55/$56 for BL/BR so $78/$79 remain free for 4-tile forest. */
         if (rom->map.vertical_bridges) {
             static const uint8_t vbridge_src[4] = {0x9d, 0x9b, 0x9e, 0x9c};
-            static const uint8_t vbridge_dst[4] = {0x55, 0x56, 0x79, 0x78};
+            uint8_t vrot[4][16];
             int b;
-            for (b = 0; b < 4; b++) {
-                rotate_tile_cw(&rom->content[0x11000 + (size_t)vbridge_src[b] * 16],
-                               &rom->content[0x11000 + (size_t)vbridge_dst[b] * 16]);
+            for (b = 0; b < 4; b++)
+                rotate_tile_cw(&rom->content[0x11000 + (size_t)vbridge_src[b] * 16], vrot[b]);
+            share_vbridge_top = th->forest_4tile && rom->map.vbridge_entry_addr &&
+                !memcmp(vrot[0], vrot[2], 16) && !memcmp(vrot[1], vrot[3], 16);
+            memcpy(&rom->content[0x11000 + 0x55 * 16], vrot[0], 16);
+            memcpy(&rom->content[0x11000 + 0x56 * 16], vrot[1], 16);
+            if (share_vbridge_top) {
+                rom->content[rom->map.vbridge_entry_addr + 2] = 0x55;
+                rom->content[rom->map.vbridge_entry_addr + 3] = 0x56;
+            } else {
+                memcpy(&rom->content[0x11000 + 0x79 * 16], vrot[2], 16);
+                memcpy(&rom->content[0x11000 + 0x78 * 16], vrot[3], 16);
+            }
+        }
+        use_4tile_forest = th->forest_4tile && (!rom->map.vertical_bridges || share_vbridge_top);
+        if (use_4tile_forest) {
+            rom->content[0x0f5ed] = 0x78; /* Forest TR */
+            rom->content[0x0f5ef] = 0x79; /* Forest BR */
+            if (rom->map.vertical_bridges) {
+                for (i = 0; i < th->tile_count; i++) {
+                    uint8_t tid = th->tiles[i].tile_id;
+                    if (tid == 0x78 || tid == 0x79)
+                        memcpy(&rom->content[0x11000 + (size_t)tid * 16], th->tiles[i].bytes, 16);
+                }
             }
         }
     }

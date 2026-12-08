@@ -323,6 +323,8 @@ typedef struct {
     uint8_t z2_bank7;
     /* Bank 0 ROM offset of the 1-byte switch enabling dynamic Town/Castle terrain-matched subpalettes. */
     uint16_t town_bg_enable_addr;
+    /* ROM content offset of the 5-byte vertical bridge metatile entry ({TL, TR, BL, BR, attr}). */
+    uint16_t vbridge_entry_addr;
 } dw_map;
 
 /** A struct for the rom data */

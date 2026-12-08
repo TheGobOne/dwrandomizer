@@ -761,10 +761,10 @@ def build_theme_tiles():
         ".111111112.2222.", "..2222222..2222.", "..222.222.......", "..222.222.......",
     ])
     put_16(t, CAST_IDS, [
-        "................", ".11111111111111.", "................", "...1.1.1.1.1.1..",
-        "................", "...1331331331...", "...1331331331...", "...1331331331...",
-        "...1331331331...", "...1331331331...", "...1331331331...", "................",
-        "..111111111111..", "................", ".11111111111111.", "................",
+        "2222222222222222", "11111111111111.2", "...............2", "2.1.1.1.1.1.1.22",
+        "22...........222", "221.21.21.21.222", "221.21.21.21.222", "221.21.21.21.222",
+        "221.21.21.21.222", "221.21.21.21.222", "2.............22", "2111111111111.22",
+        "...............2", "11111111111111.2", "...............2", "2222222222222222",
     ])
     put_16(t, BRIDGE_IDS, [
         "3333333333333333", "3333333333333333", "................", "222.222.222.222.",
@@ -919,12 +919,8 @@ def build_theme_tiles():
             put_16(tmap, TOWN_IDS, blend_icon_16(raw_town, grass_bg3, remap_c3_to_c2=True))
             fg_bg2 = [r.replace("2", "3") for r in raw_town]
             put_16(tmap, TOWN_BG2_IDS, blend_icon_16(fg_bg2, bg2, remap_c3_to_c2=False))
-        if all(tid in tmap for tid in CAST_IDS):
-            raw_cast = decode_16(tmap, CAST_IDS)
-            if tname == "Zelda II":
-                put_16(tmap, CAST_IDS, [r.replace("3", "2") for r in raw_cast])
-            else:
-                put_16(tmap, CAST_IDS, blend_icon_16(raw_cast, grass_bg3, remap_c3_to_c2=True))
+        if all(tid in tmap for tid in CAST_IDS) and tname != "Zelda II":
+            put_16(tmap, CAST_IDS, blend_icon_16(decode_16(tmap, CAST_IDS), grass_bg3, remap_c3_to_c2=True))
         if 0x77 in tmap:
             floor_rows = decode_16(tmap, (0x77, 0x77, 0x77, 0x77))
             for ids in (CHEST_IDS, STUP_IDS):
@@ -968,8 +964,8 @@ THEME_SPECS = [
      [0x30,0x0E,0x0E, 0x2C,0x0C,0x1C, 0x0E,0x0E,0x0E, 0x0E,0x0E,0x0E]),
 
     ("Zelda II", "zelda2", "Azure Hyrule sea, lime-green plains, brown peaks, warm terracotta houses and Blue Palaces",
-     [0x30,0x28,0x21, 0x30,0x17,0x29, 0x29,0x19,0x17, 0x29,0x36,0x21],
-     [0x30,0x28,0x21, 0x37,0x16,0x07, 0x29,0x19,0x17, 0x29,0x36,0x21],
+     [0x30,0x28,0x21, 0x30,0x17,0x29, 0x29,0x19,0x17, 0x30,0x36,0x21],
+     [0x30,0x28,0x21, 0x37,0x16,0x07, 0x29,0x19,0x17, 0x30,0x36,0x21],
      [0x30,0x0E,0x0E, 0x31,0x21,0x01, 0x0E,0x0E,0x0E, 0x0E,0x0E,0x0E]),
 
     ("Crystalis", "crystalis", "Turquoise sea, mint meadows, faceted peaks, amethyst caves",
