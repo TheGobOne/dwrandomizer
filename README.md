@@ -1,7 +1,7 @@
 <div align="center">
 
 <a href="https://thegobone.github.io/dwrandomizer/">
-  <img src="docs/assets/banner.svg" alt="Dragon Warrior Randomizer - TheGobOne Remix v1.6.2" width="920">
+  <img src="docs/assets/banner.svg" alt="Dragon Warrior Randomizer - TheGobOne Remix v1.7" width="920">
 </a>
 
 <br>
@@ -47,9 +47,9 @@
   <img src="docs/assets/divider.svg" alt="" width="920">
 </div>
 
-## <img src="site/sprites/Red%20Slime.png" width="24" alt=""> What's New in v1.6.2
+## <img src="site/sprites/Red%20Slime.png" width="24" alt=""> What's New in v1.7
 
-- **v1.6.2 — Seed Summary & Zelda II Roads:** A 1-screen Seed Summary after the ending with new stats and timers, Safe Roads on the Zelda II map, name entry wrapping, and Archipelago theme fixes. → [Release Notes](docs/release-1.6.2.md)
+- **v1.7 — Seed Summary, Zelda II Roads & Interiors:** A 1-screen Seed Summary after the ending with new stats and timers, Safe Roads, darker terracotta Zelda II interiors and rotated bridges, re-leveled theme music, name entry wrapping and preset resets, and Archipelago theme fixes. → [Release Notes](docs/release-1.7.md)
 - **v1.6.1 — Authentic Theme SFX:** Fixed Dragon Warrior II, III, and IV Theme Music sound effects so Spell Cast, Outside, Return, and Critical Hit match their authentic NES sounds. → [Release Notes](docs/release-1.6.1.md)
 - **v1.6 — Themes, Spoiler Log & QoL:** Added 4 new Visual Themes (`DW2`, `DW3`, `DW4`, `Zelda II`) with built-in Theme Music and SFX, an interactive HTML Spoiler Log, Auto Doors, Faster text speed (`Fast Text` renamed to `Instant Text`), expanded stat scroll end screens (credited to sillydabbit's dabbit edition), rotated north-south bridges, Personal Presets saving Theme/Theme Music/Sprite/Spoiler Log, and Archipelago theme options. → [Release Notes](docs/release-1.6.md)
 

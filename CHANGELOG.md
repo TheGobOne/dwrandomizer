@@ -1,8 +1,9 @@
-# 1.6.2 - Seed Summary and Zelda II roads #
+# 1.7 - Seed Summary, Zelda II roads and interiors #
 
 * Seed Summary: a 1-screen summary after the ending (Run, Combat, Magic, Time Spent, Journey) with new Battles, Wins, Flees, Heals, Hurts and Repels stats and new Menus and Idling timers. After the credits and expanded stats it returns to the summary and waits for A.
-* Zelda II map: Safe Roads skip random encounters.
-* Name entry no longer accepts a blank name, and Menu Wrapping also wraps the name entry cursor. Built-in presets set the theme to Classic, and Gob Standard is updated.
+* Zelda II map and theme: Safe Roads skip random encounters, darker warm terracotta house and castle interiors replace the light gray town interior palette, and overworld bridges use the rotated Zelda II bridge tile.
+* Theme music: re-leveled DW2, DW3, DW4 and Zelda II theme music and jingles to a more consistent volume.
+* Name entry no longer accepts a blank name, and Menu Wrapping also wraps the name entry cursor. Gob Standard is updated with a new preset layout, and built-in presets (and personal presets saved without those options) reset the theme to Classic and Spoiler Log to off.
 * Fix: the Archipelago Zelda II theme now builds Zelda II, and `theme: random` picks 1 of the 6 themes.
 
 # 1.6.1 - Theme sound effect fixes #

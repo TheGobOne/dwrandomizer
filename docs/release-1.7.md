@@ -1,4 +1,4 @@
-# Dragon Warrior Randomizer, TheGobOne Remix 1.6.2
+# Dragon Warrior Randomizer, TheGobOne Remix 1.7
 
 Build your own ROM at https://thegobone.github.io/dwrandomizer/ (you supply your own vanilla Dragon Warrior ROM).
 
@@ -14,13 +14,18 @@ Changes since 1.6.1.
 ## Zelda II map and theme
 
 - Safe Roads: walking on a Zelda II road tile skips random encounters.
+- Darker warm terracotta house and castle interiors replace the light gray town interior palette, and overworld bridges use the rotated Zelda II bridge tile.
+
+## Theme music
+
+- Re-leveled DW2, DW3, DW4 and Zelda II theme music and jingles to a more consistent volume.
 
 ## Menus and presets
 
 - With Menu Wrapping on, the name entry cursor wraps around all 4 edges.
 - The name entry no longer accepts a blank name. END with no letters (or only spaces) asks again.
 - Gob Standard is updated, and the preset buttons have a new layout.
-- The built-in presets, and personal presets saved without a theme, set the theme to Classic.
+- Built-in presets, and personal presets saved without a theme or Spoiler Log, reset the theme to Classic and Spoiler Log to off.
 
 ## Fixes
 
