@@ -1762,7 +1762,7 @@ function presetArea(){
       el('button',{type:'button',class:'mini preset',title:p.flags+(p.theme?' | Theme: '+p.theme:'')+(p.sprite?' | Sprite: '+p.sprite:'')+(p.spoiler?' (Spoiler Log on)':''),text:p.name,onclick:e=>{ applyPreset(p.name,()=>State.setFlags(p.flags),e.currentTarget);
         if(State.lastOk!==false){
           if(typeof p.spoiler==='boolean'&&State.setSpoiler) State.setSpoiler(p.spoiler);
-          if(typeof p.theme==='string'){ const ti=State.find('theme')[4].indexOf(p.theme); if(ti>=0) State.set('theme',ti); }
+          { const ti=State.find('theme')[4].indexOf(typeof p.theme==='string'?p.theme:'Classic'); if(ti>=0) State.set('theme',ti); } /* a preset saved without a theme means Classic */
           if(typeof p.thememusic==='boolean') State.set('thememusic',p.thememusic?1:0);
           if(typeof p.sprite==='string'){ const si=State.find('sprite')[4].indexOf(p.sprite); if(si>=0) State.set('sprite',si); }
         } }}),
@@ -1819,7 +1819,7 @@ function presetArea(){
   return root;
 }
 function presetButtons(cls,apply){
-  return PRESETS.map(p=>el('button',{type:'button',class:cls||'btn preset',onclick:e=>apply(p.name,()=>State.applyPreset(p),e.currentTarget),title:p.blurb},p.name));
+  return PRESETS.map(p=>el('button',{type:'button',class:cls||'btn preset',onclick:e=>{ apply(p.name,()=>State.applyPreset(p),e.currentTarget); const ti=State.find('theme')[4].indexOf('Classic'); if(ti>=0) State.set('theme',ti); },title:p.blurb},p.name));
 }
 function summaryList(){
   /* Everything that is on, grouped by tab. Compact shows one count per tab; click a tab to open it.
