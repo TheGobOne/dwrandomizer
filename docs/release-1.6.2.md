@@ -14,7 +14,6 @@ Changes since 1.6.1.
 ## Zelda II map and theme
 
 - Safe Roads: walking on a Zelda II road tile skips random encounters.
-- The Zelda II theme has the 4-tile forest again, with vertical bridges, and palaces take the color of the ground around them.
 
 ## Menus and presets
 
