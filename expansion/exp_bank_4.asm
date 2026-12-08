@@ -436,9 +436,9 @@ time_separators:            ; after SECONDS, MINUTES, HOURS
 +next_instr:
     cmp #INSTR_FINISH 
     bne +
-    lda #<stats_data        ; we've reached the end of the script, so return
-    sta STATS_ADDR          ; to the beginning
-    lda #>stats_data
+    lda #<credits_data      ; we've reached the end of the script, so go back to the Seed Summary,
+    sta STATS_ADDR          ; which holds until A and then runs the credits and stats again
+    lda #>credits_data
     sta STATS_ADDR+1
 +   rts
 
@@ -1542,6 +1542,8 @@ sum_print_stat_entry:       ; NAME_PTR -> 10-byte entry (8-char label + 2-byte a
 render_summary_screen:
     ; Load dedicated 4-color Seed Summary palette + attribute map, then enable gold OAM vertical walls
     jsr init_summary_oam
+    lda #$30                ; start black so a screen already showing (the loop back) does not flash in this palette
+    sta PAL_FADE
     lda #NMI_INIT_SUM
     sta NMI_FLAGS
     jsr exp_wait_for_nmi
@@ -1551,6 +1553,25 @@ render_summary_screen:
     sta SUM_OAM_ON
     sta DIRECT_PPU          ; draw the whole screen in 1 go with rendering off (1 tile per frame looked broken)
     jsr exp_wait_for_nmi    ; this NMI turns rendering off
+    lda #$20                ; blank the 960 tiles (not the attributes) so nothing of the last screen is left
+    sta PPUADDR
+    lda #0
+    sta PPUADDR
+    lda #$5f
+    ldy #3
+@clr_outer:
+    ldx #0
+@clr_inner:
+    sta PPUDATA
+    dex
+    bne @clr_inner
+    dey
+    bne @clr_outer
+    ldx #192
+@clr_tail:
+    sta PPUDATA
+    dex
+    bne @clr_tail
 
     ; Row 1 ($2021): 8*$49 + " " + 11-char check6 + " " + 8*$49
     lda #$21
