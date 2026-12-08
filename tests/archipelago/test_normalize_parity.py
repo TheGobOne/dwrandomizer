@@ -1,7 +1,7 @@
 """Flag normalization parity: the APWorld's unknown_values() and the C builder's dwr_normalize_flags() must agree on
 which dropdown values no option uses. The CLI prints "Fixed flag code: ..." when dwr_normalize_flags changed a value.
 
-Needs build/dwrandomizer.exe (or build/dwrandomizer) and the vanilla ROM at C:/ROMs/Dragon_warrior.nes; skipped
+Needs build/dwrandomizer.exe (or build/dwrandomizer) and the vanilla ROM at C:/ROMs/vanilla/Dragon Warrior.nes; skipped
 without them. The site's own check (State.setFlags in site/index.html) is not run here.
 """
 import importlib.util
@@ -20,7 +20,7 @@ _spec.loader.exec_module(F)
 
 EXE = next((p for p in (os.path.join(ROOT, "build", "dwrandomizer.exe"), os.path.join(ROOT, "build", "dwrandomizer"))
             if os.path.exists(p)), None)
-ROM = os.environ.get("DWR_VANILLA", "C:/ROMs/Dragon_warrior.nes")
+ROM = os.environ.get("DWR_VANILLA", "C:/ROMs/vanilla/Dragon Warrior.nes")
 BASE = "IVIAAV2EKADEAMAAAADYKEBWAAAJACAAAAIBQAAM75QA"   # Gob Standard, full code
 
 # (label, byte, mask, value): the value is written into the masked bits of the byte.

@@ -1220,7 +1220,7 @@ def write_header(tiles_by_theme, npcs_by_theme):
     print(f"Wrote {OUT_H} ({len(THEME_SPECS)} custom themes)")
 
 
-def write_preview(out_path, tiles_by_theme, rom_path="C:/ROMs/Dragon_warrior.nes"):
+def write_preview(out_path, tiles_by_theme, rom_path="C:/ROMs/vanilla/Dragon Warrior.nes"):
     with open(rom_path, "rb") as f:
         rom = f.read()[16:]
     chr_base = rom[0x11000:0x12000]
@@ -1386,7 +1386,7 @@ def main():
     npcs = build_theme_npcs()
     write_header(tiles, npcs)
     if len(sys.argv) >= 3 and sys.argv[1] == "--preview":
-        rom_path = sys.argv[3] if len(sys.argv) >= 4 else "C:/ROMs/Dragon_warrior.nes"
+        rom_path = sys.argv[3] if len(sys.argv) >= 4 else "C:/ROMs/vanilla/Dragon Warrior.nes"
         write_preview(sys.argv[2], tiles, rom_path)
 
 

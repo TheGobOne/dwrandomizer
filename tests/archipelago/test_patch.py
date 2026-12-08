@@ -93,7 +93,7 @@ class RomVersion(unittest.TestCase):
 EXE = os.path.join(test_client.ROOT if hasattr(test_client, "ROOT") else
                    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
                    "build", "dwrandomizer.exe")
-VANILLA = os.environ.get("DWR_VANILLA_ROM", "C:/ROMs/Dragon_warrior.nes")
+VANILLA = os.environ.get("DWR_VANILLA_ROM", "C:/ROMs/vanilla/Dragon Warrior.nes")
 
 
 def dw_text(s):

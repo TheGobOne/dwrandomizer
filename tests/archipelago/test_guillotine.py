@@ -4,7 +4,7 @@ The routine replaces the JSR $C04A at $D11E. It removes a mobile NPC (offset bel
 at $51,X, unless the NPC's dialogue byte, read through ($3C),Y, is $6B to $6E. Every other path must reach the
 original JSR target with A still holding the NPC's offset.
 
-Needs build/dwrandomizer.exe (or build/dwrandomizer) and the vanilla ROM at C:/ROMs/Dragon_warrior.nes; skipped
+Needs build/dwrandomizer.exe (or build/dwrandomizer) and the vanilla ROM at C:/ROMs/vanilla/Dragon Warrior.nes; skipped
 when either is missing (set DWR_REQUIRE_CLI=1 to fail instead).
 """
 import glob
@@ -17,7 +17,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 EXE = next((p for p in (os.path.join(ROOT, "build", "dwrandomizer.exe"), os.path.join(ROOT, "build", "dwrandomizer"))
             if os.path.exists(p)), None)
-ROM = os.environ.get("DWR_VANILLA", "C:/ROMs/Dragon_warrior.nes")
+ROM = os.environ.get("DWR_VANILLA", "C:/ROMs/vanilla/Dragon Warrior.nes")
 HAVE = EXE is not None and os.path.exists(ROM)
 if not HAVE and os.environ.get("DWR_REQUIRE_CLI"):
     raise RuntimeError("test_guillotine needs the CLI and the vanilla ROM")
