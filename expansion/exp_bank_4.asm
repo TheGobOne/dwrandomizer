@@ -1520,6 +1520,7 @@ sum_print_stat_entry:       ; NAME_PTR -> 10-byte entry (8-char label + 2-byte a
     sta TMP_ADDR+1
     ldx #8
     lda TMP_ADDR
+    ; Low byte only (no room for the high byte): no other stats row may sit at $xx04.
     cmp #<$6804             ; STEP_COUNT needs 5 digits -> 7-char label ("Steps  ")
     bne +
     dex

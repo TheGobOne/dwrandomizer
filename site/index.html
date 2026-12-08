@@ -787,7 +787,7 @@ const TABS = [
    ["nocursorblink","Disable Cursor Blink","The menu cursor arrow stays on instead of blinking.","c"],
    ["nored","Disable Red Flashes","Prevents the screen from flashing when walking on damage tiles.","c"],
    ["noshake","Disable Screen Shake","Keeps the screen still when you take damage.","c"],
-   ["theme","Theme","Changes overworld, town and dungeon palettes and tiles. Dragon Warrior II, III and IV also replace town/castle NPC and Dragonlord sprites. Classic uses Zelda II tiles (and Zelda II music when no music pack is loaded) automatically on the Zelda II Map. Personal option: does not change the checksum.","s",["Classic","Winter","Dragon Warrior II","Dragon Warrior III","Dragon Warrior IV","Zelda II"]],
+   ["theme","Theme","Changes overworld, town and dungeon palettes and tiles. Dragon Warrior II, III and IV also replace town/castle NPC and Dragonlord sprites. Classic uses Zelda II tiles (and Zelda II music when no music pack is loaded) automatically on the Zelda II Map. Personal option: does not change the checksum. Built-in presets, and personal presets saved without a theme, set it to Classic.","s",["Classic","Winter","Dragon Warrior II","Dragon Warrior III","Dragon Warrior IV","Zelda II"]],
    ["thememusic","Theme Music","Plays matching game music for themes that include it (Dragon Warrior II, Dragon Warrior III, Dragon Warrior IV, Zelda II) and disables Custom Music Pack while active. Disable Music still mutes all music. Personal option: does not change the checksum.","c"],
    ["winter","Winter Theme","Sometimes, saving Alefgard cannot wait until summer.","c"],
    ["sprite","Player Sprite","Pick a hero sprite, or leave on Random.","s",["Random","Apollyon","Arkista's Ring Christine","Arle Jovis","Arle Lunae","Arle Martis","Arle Mercurii","Arle Rulue","Arle Septem","Arle Solis","Barry Sanders","Blaster Master Jason","Blinky","Blue Baby","Bo Jackson","Bomberman","Clyde","Crystalis Blue Slime","Crystalis Deo","Crystalis Mesia","Crystalis Poison Slime","Crystalis Simea","Crystalis Stom","DQXI Erik","DQXI Jade","DQXI Luminary","DW2 Prince of Cannock","DW2 Prince of Midenhall","DW2 Princess of Moonbrooke","DW3 Cat","DW3 Female Fighter","DW3 Female Goof-off","DW3 Female Merchant","DW3 Female Pilgrim","DW3 Female Sage","DW3 Female Soldier","DW3 Female Wizard","DW3 Ghost","DW3 Hero","DW3 Male Fighter","DW3 Male Goof-off","DW3 Male Merchant","DW3 Male Pilgrim","DW3 Male Sage","DW3 Male Soldier","DW3 Male Wizard","DW4 Alena","DW4 Brey","DW4 Celia","DW4 Cristo","DW4 Doran","DW4 Healie","DW4 Hero","DW4 Heroine","DW4 Mara","DW4 Nara","DW4 Ragnar","DW4 Taloon","DW4 Tov (The Dog)","DW4 Yeti","DoaE Guan Yu","DoaE Huang Zhong","DoaE Jiang Wei","DoaE Lu Bu","DoaE Ma Chao","DoaE Zhang Fei","DoaE Zhao Yun","DoaE Zhuge Liang","Dragonlord","FF Black Belt","FF Black Mage","FF Black Wizard","FF Fighter","FF Knight","FF Master","FF Ninja","FF Red Mage","FF Red Wizard","FF Thief","FF White Mage","FF White Wizard","FF3 Devout","FF3 Magus","FF4 DK Cecil","FF4 Edge","Ghost Lion Maria","Goomba","Gwaelin","Ice Hockey Heavy (Canada)","Ice Hockey Heavy (Czech)","Ice Hockey Heavy (Poland)","Ice Hockey Heavy (Sweden)","Ice Hockey Heavy (USA)","Ice Hockey Heavy (USSR)","Ice Hockey Medium (Canada)","Ice Hockey Medium (Czech)","Ice Hockey Medium (Poland)","Ice Hockey Medium (Sweden)","Ice Hockey Medium (USA)","Ice Hockey Medium (USSR)","Inky","Isaac","Jerry Rice","Kirby","LA Link","LA Marin","Lala","Link","Lolo","LotW Lyll","LotW Meyna","LotW Pochi","LotW Roas","LotW Xemn","Loto","Luigi","Mario","Mega Man","Metal Slime","Mina the Hollower","Ms. Pac-Man","My Melody","Pac-Man","Pinky","Plumplim","Pochacco","Pokemon Claire","Pokemon Falkner","Pokemon Jasmine","Pokemon Lance","Proto Man","Red Slime","Slime","StarTropics Mike","Sue","The Lost","Tuxedo Sam","Waluigi","Wario","Yoshi"]],
@@ -867,7 +867,8 @@ const State = {
       k=this.kept&&this.kept.length?'The code also turns on '+joinNames(this.kept.map(itemLabel))+'. Those are personal options, so your own settings were kept. They do not change the checksum.':'',
       alt=(this.v.altrun|0)&&needsOff('altrun')?'Alternate Running is on in those flags, but it only works with Run Mechanics on Vanilla, so it is ignored.':''; return (a+' '+b+' '+alt+' '+k).replace(/\s+/g,' ').trim(); },
   set(id,val){ this.v[id]=val; if(id==='quickspell'&&!val&&this.v.quickswap){ this.v.quickswap=0; this.emit('quickswap'); if(this.say) this.say('Swap Quick Spell is off too, since it needs Quick Spell.'); } this.emit(id); },
-  /* Personal settings, on or off, stay as the player had them through presets, links and pasted codes.
+  /* Personal settings, on or off, stay as the player had them through presets, links and pasted codes (except Theme:
+   * built-in presets, and personal presets saved without one, set it to Classic).
    * They don't change the checksum. this.kept lists the ones a code turned on that the player had off. */
   keepPersonal(fn){
     const own={}, sprite=this.v.sprite, theme=this.v.theme, thememusic=this.v.thememusic; PERSONAL.forEach(id=>{ own[id]=this.v[id]|0; });
@@ -2062,7 +2063,7 @@ function heroWin(){
   return el('section',{class:'win herowin'},el('h2',{text:'Sprite'}),pic,el('div',{class:'herosel'},prev,s,next),animRow);
 }
 scr.append(...skipLinks(),
- el('section',{class:'win title'},el('h1',null,'DRAGON WARRIOR RANDOMIZER - ',el('span',{class:'gobone',text:'THEGOBONE'}),' REMIX V1.6.1')),
+ el('section',{class:'win title'},el('h1',null,'DRAGON WARRIOR RANDOMIZER - ',el('span',{class:'gobone',text:'THEGOBONE'}),' REMIX V1.6.2')),
  el('section',{class:'win'},el('h2',{text:'Setup'}),
    el('div',{class:'idrow'},el('div',{class:'idfields'},el('div',{class:'row romrow'},el('label',{text:'ROM'}),rb.label,rb.input,rb.name,rb.status,rb.forget),el('div',{class:'row flagsrow'},el('label',{for:'flags',text:'Flags'}),fb.flags),fb.ap,
    el('div',{class:'row seedrow'},el('label',{for:'seed',text:'Seed'}),fb.seed,fb.rnd,fb.err),
@@ -2082,6 +2083,11 @@ const apCount=()=>{ const s=el('span',{class:'count apmark'}); const p=()=>{ con
   s.replaceChildren(bad?'✗':'✓',el('span',{class:'sr',text:bad?' a flag Archipelago refuses is on':' ok'})); }; State.on(p); p(); return s; };
 /* Patch notes. Put each new update first in CHANGELOG with a new id: the tab glows for anyone who has not opened that id yet. */
 const CHANGELOG=[
+  {id:'2026-12-08-1.6.2',title:'Version 1.6.2',notes:[
+    'Seed Summary: a 1-screen summary after the ending (Run, Combat, Magic, Time Spent, Journey) with new Battles, Wins, Flees, Heals, Hurts and Repels stats and Menus and Idling timers. After the credits and expanded stats it returns to the summary and waits for A.',
+    'Zelda II map: Safe Roads skip random encounters, the Zelda II theme has the 4-tile forest with vertical bridges, and palaces match the ground around them.',
+    'Name entry no longer accepts a blank name, and Menu Wrapping also wraps the name entry cursor. Built-in presets set the theme to Classic, and Gob Standard is updated.',
+    'Fix: the Archipelago Zelda II theme now builds Zelda II, and theme: random picks 1 of the 6 themes.']},
   {id:'2026-12-07-1.6.1',title:'Version 1.6.1',notes:[
     'Fixed Dragon Warrior II, III, and IV Theme Music sound effects so every spell and action plays its authentic NES sound.',
     'Heal, Healmore, Hurt, and Hurtmore now play each game\'s Spell Cast chant instead of mismatched SFX (such as the DW4 elevator on Healmore, DW3 laser, and DW2 Travel Door / floodgate).',

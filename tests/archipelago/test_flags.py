@@ -132,6 +132,8 @@ class UnknownValues(unittest.TestCase):
         self.assertFalse(flags.no_armor_in_charlock(base))
         self.assertFalse(flags.no_sword_in_charlock(base))
         self.assertTrue(flags.no_armor_in_charlock(_with(base, 10, 0x30, 0x10)))
+        # Gob Standard has it on, so check the off case too: a no-op write must not pass.
+        self.assertFalse(flags.no_sword_in_charlock(_with(self.GOB, 27, 0xC0, 0x00)))
         self.assertTrue(flags.no_sword_in_charlock(_with(self.GOB, 27, 0xC0, 0x40)))
 
 

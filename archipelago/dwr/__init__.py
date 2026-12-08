@@ -8,7 +8,8 @@ The player builds the ROM from it with the DWR CLI:
     dwrandomizer --ap-patch <file.apdwr> <vanilla rom> <output dir>
 
 With Free Charlock on in the flags, Erdrick's Sword and Armor and the quest
-items stay out of the Charlock chests.
+items stay out of the Charlock chests. No Armor in Charlock and No Sword in Charlock
+keep Erdrick's Armor and Erdrick's Sword out of them too.
 
 flags.py rejects the DWR flags the logic does not cover: Random Chest Locations
 (a chest can move into Charlock), Stair Shuffle, and the flags that change how
@@ -29,10 +30,18 @@ from .client import DWRClient  # noqa: F401  registers the BizHawk client
 from . import flags as dwr_flags
 from .text import found_text
 from .host_settings import DWRSettings
-from .options import DWROptions
+from .options import DWROptions, Theme
 from .patch import DWRPatch
 from .data import (CHARLOCK_CHESTS, FILLER, GAME, GOAL, ITEM_NAME_TO_ID, ITEMS,
                    LOCATION_NAME_TO_ID, SLOT_FLAGS_OFF, SLOT_PROGRESSION_MARK)
+
+
+def theme_slug_for(value: int) -> str:
+    """The --ap-patch theme name for a Theme option value, read from the option itself so the two never drift."""
+    for key, val in vars(Theme).items():
+        if key.startswith("option_") and val == value:
+            return key[len("option_"):]
+    return "classic"
 
 
 class DWRItem(Item):
@@ -159,13 +168,9 @@ class DWRWorld(World):
         receiving player's name if it is not this player's item.
         """
         player = self.player
-        theme_slugs = (
-            "classic", "winter", "dw2", "dw3", "dw4", "ff1", "ff2",
-            "zelda1", "zelda2", "crystalis", "castlevania", "random",
-        )
         theme_opt = getattr(self.options, "theme", None)
         theme_val = getattr(theme_opt, "value", 0) if theme_opt is not None else 0
-        theme_slug = theme_slugs[theme_val] if isinstance(theme_val, int) and 0 <= theme_val < len(theme_slugs) else "classic"
+        theme_slug = theme_slug_for(theme_val)
         tm_opt = getattr(self.options, "theme_music", None)
         theme_music_on = bool(getattr(tm_opt, "value", 1)) if tm_opt is not None else True
         lines = [

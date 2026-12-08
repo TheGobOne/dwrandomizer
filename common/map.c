@@ -3625,7 +3625,7 @@ static BOOL z2_is_entrance(dw_tile tile)
     return tile == TILE_TOWN || tile == TILE_CAVE || tile == TILE_CASTLE || tile == TILE_BRIDGE;
 }
 
-static BOOL z2_plain_land(dw_tile tile)
+BOOL map_is_plain_land(dw_tile tile)
 {
     return tile == TILE_GRASS || tile == TILE_DESERT || tile == TILE_HILL
         || tile == TILE_TREES || tile == TILE_ROAD;
@@ -3648,7 +3648,7 @@ static BOOL z2_beside(dw_map *map, int x, int y, int pick, int skip_x, int skip_
             continue;
         if (nx == skip_x && ny == skip_y)
             continue;
-        if (pick == Z2_PLAIN && !z2_plain_land(map->tiles[nx][ny]))
+        if (pick == Z2_PLAIN && !map_is_plain_land(map->tiles[nx][ny]))
             continue;
         if (pick == Z2_GROUND && z2_is_entrance(map->tiles[nx][ny]))
             continue;

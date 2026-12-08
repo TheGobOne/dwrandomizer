@@ -90,10 +90,13 @@ class RomVersion(unittest.TestCase):
             self.check(b"NOTDWR00")
 
 
-EXE = os.path.join(test_client.ROOT if hasattr(test_client, "ROOT") else
-                   os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
-                   "build", "dwrandomizer.exe")
-VANILLA = os.environ.get("DWR_VANILLA_ROM", "C:/ROMs/vanilla/Dragon Warrior.nes")
+_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# Same CLI, ROM and DWR_REQUIRE_CLI rules as test_normalize_parity.py and test_guillotine.py.
+EXE = next((p for p in (os.path.join(_ROOT, "build", "dwrandomizer.exe"), os.path.join(_ROOT, "build", "dwrandomizer"))
+            if os.path.isfile(p)), "")
+VANILLA = os.environ.get("DWR_VANILLA", "C:/ROMs/vanilla/Dragon Warrior.nes")
+if not (EXE and os.path.isfile(VANILLA)) and os.environ.get("DWR_REQUIRE_CLI"):
+    raise RuntimeError(f"FoundText needs the built CLI and {VANILLA}")
 
 
 def dw_text(s):
@@ -111,7 +114,7 @@ def dw_text(s):
     return bytes(out)
 
 
-@unittest.skipUnless(os.path.isfile(EXE) and os.path.isfile(VANILLA), "needs build/dwrandomizer.exe and the vanilla ROM")
+@unittest.skipUnless(EXE and os.path.isfile(VANILLA), "needs build/dwrandomizer and the vanilla ROM")
 class FoundText(unittest.TestCase):
     """The CLI puts "Thou hast found the" in front of item names from older patches, and never in front of a sentence."""
     HEADER = "slot Gob-DWR\nflags IVIAAV2EKADECMAAAACYKEBWAAAJACAEAAIBQAAM75QA\nseed 8405305744900762302\nfree_charlock 0\n"

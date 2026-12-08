@@ -23,8 +23,14 @@ if not GCC and os.environ.get("DWR_REQUIRE_CLI"):
 GOB = "IVIAAVSEKADQAMAAKACYKYBWAAAJACAEAAIBQAEM75QW"   # Gob Standard with personal options turned on
 BOX = "IVIAAFSEKADQAMAAKACYKYAQAAABACAEAAIBQAEM74QW"   # Gob Standard as the Flags box shows it
 # (byte, bits) dropped, and (byte, bits) that must stay: Spell Flashing, Screen Shake, Red Flashes.
-DROPPED = [(3, 0xC0), (14, 0x4C), (16, 0x10), (22, 0x01), (26, 0x40)]
-KEPT = [(14, 0x22), (17, 0x80)]
+DROPPED = [(3, 0xC0), (14, 0x4C), (16, 0x10), (26, 0x40)]
+KEPT = [(14, 0x22), (17, 0x80), (22, 0x01)]   # 22 0x01 is the Winter Theme bit, which drop_personal keeps
+
+
+def encode(raw, length):
+    """A flag code of the given length from the decoded bytes (the inverse of flags.decode)."""
+    bits = "".join(format(b, "08b") for b in raw)[:length * 5].ljust(length * 5, "0")
+    return "".join(F.BASE32[int(bits[i:i + 5], 2)] for i in range(0, len(bits), 5))
 
 
 @unittest.skipUnless(GCC, "needs gcc to build tests/c/drop_personal_check.c")
@@ -63,6 +69,19 @@ class DropPersonal(unittest.TestCase):
             self.assertEqual(b, a & ~dropped & 0xFF, f"byte {i}: {a:02x} became {b:02x}")
         for index, bits in KEPT:
             self.assertEqual(after[index] & bits, before[index] & bits)
+
+    def test_every_dropped_and_kept_bit_when_all_are_on(self):
+        raw = F.decode(GOB)
+        for index, bits in DROPPED + KEPT:
+            raw[index] |= bits
+        code = encode(raw, len(GOB))
+        changed, new = self.drop(code)
+        self.assertTrue(changed)
+        after = F.decode(new)
+        for index, bits in DROPPED:
+            self.assertEqual(after[index] & bits, 0, f"byte {index} bits {bits:02x} should be dropped")
+        for index, bits in KEPT:
+            self.assertEqual(after[index] & bits, bits, f"byte {index} bits {bits:02x} should be kept")
 
     def test_flashing_and_shake_go_only_when_asked(self):
         changed, new = self.drop(GOB, flashing=True)

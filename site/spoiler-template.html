@@ -725,12 +725,12 @@ function buildOverworldBase() {
     let b = look[n];
     if (n === 4) { const m = (!wet(x, y-1)?1:0) + (!wet(x-1, y)?2:0) + (!wet(x+1, y)?4:0) + (!wet(x, y+1)?8:0); b = m ? 23 + m : 15; }
     const e = b * 5;
-    if (hasRoads && n === 8 && meta[e + 4] === 1) {
+    if (hasRoads && n === 8 && meta[e + 4] === 1 && (D.meta.townBg & 1)) {
       const attr = bgAttr(x, y);
       put(x, y, attr === 1 ? [meta[e], meta[e+1], meta[e+2], meta[e+3]] : [0xfc, 0xfd, 0xfe, 0xff], attr);
       continue;
     }
-    if (hasRoads && n === 0xa && meta[e + 4] === 0) {
+    if (hasRoads && n === 0xa && meta[e + 4] === 0 && (D.meta.townBg & 2)) {
       put(x, y, [meta[e], meta[e+1], meta[e+2], meta[e+3]], bgAttr(x, y));
       continue;
     }

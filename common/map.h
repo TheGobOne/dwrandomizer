@@ -121,6 +121,9 @@ void map_generate_terrain(dw_rom *rom);
  */
 void map_z2(dw_rom *rom);
 
+/* Grass, desert, hill, forest or road: where Return, the Warp Whistle and the Zelda II shuffle may set the hero down. */
+BOOL map_is_plain_land(dw_tile tile);
+
 /**
  * Puts the Z2 Golem guard in the spike table. Runs after the spike table is written.
  *

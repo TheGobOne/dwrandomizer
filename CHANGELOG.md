@@ -1,3 +1,10 @@
+# 1.6.2 - Seed Summary and Zelda II roads #
+
+* Seed Summary: a 1-screen summary after the ending (Run, Combat, Magic, Time Spent, Journey) with new Battles, Wins, Flees, Heals, Hurts and Repels stats and new Menus and Idling timers. After the credits and expanded stats it returns to the summary and waits for A.
+* Zelda II map: Safe Roads skip random encounters, the Zelda II theme has the 4-tile forest with vertical bridges, and palaces match the ground around them.
+* Name entry no longer accepts a blank name, and Menu Wrapping also wraps the name entry cursor. Built-in presets set the theme to Classic, and Gob Standard is updated.
+* Fix: the Archipelago Zelda II theme now builds Zelda II, and `theme: random` picks 1 of the 6 themes.
+
 # 1.6.1 - Theme sound effect fixes #
 
 * Fixed Dragon Warrior II, III, and IV Theme Music sound effects so every spell and action plays its authentic NES sound.

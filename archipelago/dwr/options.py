@@ -9,7 +9,8 @@ class DWRFlags(FreeText):
     and Disguised Dragonlord. Generation stops with an error if any of them is on; one set to Random is turned off,
     with a warning in the log.
     Free Charlock is read from this string: with it on, Erdrick's Sword, Erdrick's Armor and the
-    quest items are kept out of the Charlock chests."""
+    quest items are kept out of the Charlock chests. No Armor in Charlock and No Sword in Charlock
+    (on in Gob Standard) keep Erdrick's Armor and Erdrick's Sword out of them too."""
     display_name = "DWR Flags"
     default = "IVIAAFSEKADQAMAAKACYKYAQAAABACAEAAIBQAEM74QW"  # Gob Standard
 
@@ -22,7 +23,8 @@ class ProgressionMark(Toggle):
 
 
 class Theme(Choice):
-    """Visual theme for the ROM (palettes, 8x8 map tiles, and DW2/DW3/DW4 NPC sprites)."""
+    """Visual theme for the ROM (palettes, 8x8 map tiles, and DW2/DW3/DW4 NPC sprites).
+    "random" picks 1 of these (Archipelago does that itself; a Choice may not define it)."""
     display_name = "Theme"
     option_classic = 0
     option_winter = 1
@@ -30,7 +32,6 @@ class Theme(Choice):
     option_dw3 = 3
     option_dw4 = 4
     option_zelda2 = 5
-    option_random = 6
     alias_dragon_warrior_ii = 2
     alias_dragon_warrior_iii = 3
     alias_dragon_warrior_iv = 4

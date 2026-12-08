@@ -2009,6 +2009,39 @@ static void show_spells_learned(dw_rom *rom)
  *
  * @param rom The rom struct
  */
+/* The name entry loop ($AE08..$AE16) ends when the name is full, which END also sets ($6504 = 8). A name of only
+ * blanks ($60 or $5F, what FindNameEnd trims) has 0 letters, so start the entry over instead. Replaces the
+ * JSR $AEB2 (is the name full) at $AE0E. In the fixed bank because bank 1 has no room left. It only runs while
+ * bank 1 is mapped, so it may call $AEB8 (draw the cursor). */
+static void no_blank_name(dw_rom *rom)
+{
+    static const uint8_t code[35] = {
+        0xad, 0x04, 0x65, 0xc9, 0x08, 0x90, 0x19,   /* lda $6504 : cmp #8 : bcc done (carry clear) */
+        0xa2, 0x07,                                 /* ldx #7 */
+        0xbd, 0xca, 0x64, 0xc9, 0x60, 0xf0, 0x04,   /* loop: lda $64ca,x : cmp #$60 : beq next */
+        0xc9, 0x5f, 0xd0, 0x0d,                     /* cmp #$5f : bne found */
+        0xca, 0x10, 0xf2,                           /* next: dex : bpl loop */
+        0xa9, 0x00, 0x8d, 0x04, 0x65,               /* all blank: lda #0 : sta $6504 */
+        0x20, 0xb8, 0xae, 0x18, 0x60,               /* jsr $aeb8 (cursor) : clc : rts (not full, so asks again) */
+        0x38, 0x60                                  /* found: sec : rts (full) */
+    };
+    int at;
+
+    static const uint8_t vanilla_jsr[3] = {0x20, 0xb2, 0xae};
+
+    if (memcmp(&rom->content[0x6e0e], vanilla_jsr, 3) || rom->content[0x6eb2] != 0xad) {
+        printf("Blank names not stopped: the name entry code is not vanilla.\n");
+        return;
+    }
+    at = dwr_try_free_space(rom->content, FIXED_FREE_START, sizeof(code));
+    if (at < 0) {
+        printf("No room in the fixed bank to stop blank names.\n");
+        return;
+    }
+    memcpy(&rom->content[at], code, sizeof(code));
+    vpatch(rom, 0x6e0e, 3, 0x20, LO(at), HI(at));
+}
+
 static void other_patches(dw_rom *rom)
 {
     printf("Applying various patches...\n");
@@ -2126,8 +2159,8 @@ static void name_entry_wrap(dw_rom *rom)
     static const uint8_t down_in[13] = {0x20, 0x30, 0xab, 0xad, 0xdc, 0x64, 0xc9, 0x0b, 0xd0, 0x03, 0x20, 0x3f, 0xab};
     static const uint8_t snap_in[4] = {0xa5, 0xd9, 0xc9, 0x04}, left_in[4] = {0xa5, 0xd8, 0xf0, 0x36};
     uint8_t code[42] = {
-        /* 00 check: return to the caller of the cursor routine unless this is the letter window (pla pla rts
-         *           at $A9C7), else erase the cursor ($AB30) */
+        /* 00 check: return to the caller of the cursor routine unless this is the letter window (vanilla
+         *           pla pla lda $d7 rts at $A9C7), else erase the cursor ($AB30) */
         0xad, 0xdc, 0x64, 0xc9, 0x0b, 0xf0, 0x03, 0x4c, 0xc7, 0xa9, 0x4c, 0x30, 0xab,
         /* 0d left/right: column 0 goes to 10, any other column (the last one) to 0 */
         0x20, 0, 0, 0xa5, 0xd8, 0xf0, 0x02, 0xa9, 0x0a, 0x49, 0x0a, 0x4c, 0x2a, 0xaa,
@@ -2175,7 +2208,8 @@ static void name_entry_wrap(dw_rom *rom)
 
 /**
  * Enables top to bottom wrapping of the menu cursor. It changes no gameplay, so it runs after the checksum.
- * It only writes fixed addresses ($69E0, $6A23 and $7EA0-$7F09, which no other code uses), so it takes no free space.
+ * It writes fixed addresses ($69E0, $6A23 and $7EA0-$7F09, which no other code uses); only name_entry_wrap()
+ * takes free space (42 bytes of bank 1).
  *
  * @param rom The rom struct.
  */
@@ -3858,11 +3892,6 @@ void return_escapes(dw_rom *rom)
     );
 }
 
-static BOOL tile_is_plain_land(dw_tile tile)
-{
-    return tile == TILE_GRASS || tile == TILE_DESERT || tile == TILE_HILL || tile == TILE_TREES;
-}
-
 /* Second choice when a place has no plain land beside it: standing on swamp or a bridge beats standing on the entrance. */
 static BOOL tile_is_walkable_edge(dw_tile tile)
 {
@@ -3881,7 +3910,7 @@ void find_zoom_tile(dw_rom *rom, uint8_t town, uint8_t zoom_data[][3], uint8_t i
 
     /* Land next to the entrance, never on another town, cave or castle tile. Plain land first, then
      * swamp or a bridge, then the entrance itself. */
-    BOOL (*ok[2])(dw_tile) = { tile_is_plain_land, tile_is_walkable_edge };
+    BOOL (*ok[2])(dw_tile) = { map_is_plain_land, tile_is_walkable_edge };
     int pass;
     for(pass = 0; pass < 2; pass++) {
         if(y < 119 && ok[pass](rom->map.tiles[x][y+1])) {
@@ -4905,7 +4934,9 @@ static void z2_bank7_and_roads(dw_rom *rom)
         vpatch(rom, 0x2c5a, 8, 0xa5, 0x3e, call_row[0], call_row[1], call_row[2], 0x4c, 0x81, 0xac);
     }
 
-    if (rom->map.has_roads) {
+    if (rom->map.has_roads && memcmp(&rom->content[0xcdc6], "\xa5\xe0\xc9\x06", 4)) {
+        printf("Safe Road left out: the encounter check at $CDC6 is not the vanilla code.\n");
+    } else if (rom->map.has_roads) {
         /* Hook $CDC6 (after Archipelago's $CDBF mailbox hook) to return early on Safe Road ($6816 == 2,
          * overworld $45 == 1, grass metatile $E0 == 0). Skips both vanilla rolls and danger_meter. */
         uint16_t at = find_free_space(rom->content, FIXED_FREE_START, 25);
@@ -6249,6 +6280,7 @@ void apply_stuff_to_rom(dw_rom *rom)
 
     show_spells_learned(rom);
     other_patches(rom);
+    no_blank_name(rom);
     short_charlock(rom);
     do_chest_flags(rom);
     stair_shuffle(rom);
@@ -6446,7 +6478,7 @@ static uint64_t dwr_randomize_once(const char* input_file, uint64_t seed, char *
     fail_stage = 1;
 
     apply_stuff_to_rom(rom);
-    /* Only when the map has a north-south bridge (tile $D). */
+    /* Only when the map has a north-south bridge (tile $D) or roads (tile $E). */
     vertical_bridges(rom);
 
     crc = rom_checksum(rom);

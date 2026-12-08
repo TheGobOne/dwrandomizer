@@ -26,4 +26,4 @@ jobs:
           cmake --build build --target dwrandomizer
 
       - name: Run ROM-free unit tests
-        run: python -m pytest tests/archipelago -v
+        run: python -m pytest tests/archipelago -v -rs   # -rs lists each skip: Guillotine and FoundText need the vanilla ROM

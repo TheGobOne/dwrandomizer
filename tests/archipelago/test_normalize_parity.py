@@ -1,12 +1,15 @@
 """Flag normalization parity: the APWorld's unknown_values() and the C builder's dwr_normalize_flags() must agree on
 which dropdown values no option uses. The CLI prints "Fixed flag code: ..." when dwr_normalize_flags changed a value.
 
-Needs build/dwrandomizer.exe (or build/dwrandomizer) and the vanilla ROM at C:/ROMs/vanilla/Dragon Warrior.nes; skipped
-without them. The site's own check (State.setFlags in site/index.html) is not run here.
+Builds tests/c/normalize_check.c with gcc (no ROM needed, so CI runs it). Without gcc it uses build/dwrandomizer.exe
+(or build/dwrandomizer) and the vanilla ROM at C:/ROMs/vanilla/Dragon Warrior.nes, and skips without them.
+The site's own check (State.setFlags in site/index.html) is not run here.
 """
+import glob
 import importlib.util
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -59,15 +62,40 @@ def with_value(code, index, mask, value):
     return "".join(F.BASE32[int("".join(map(str, bits[i:i + 5])), 2)] for i in range(0, len(bits), 5))
 
 
-# Set DWR_REQUIRE_CLI=1 to fail instead of skip when the CLI or the ROM is missing.
-HAVE = bool(EXE) and os.path.exists(ROM)
+GCC = shutil.which("gcc")
+# Set DWR_REQUIRE_CLI=1 to fail instead of skip when neither gcc nor the CLI and the ROM are there.
+HAVE = bool(GCC) or (bool(EXE) and os.path.exists(ROM))
 if not HAVE and os.environ.get("DWR_REQUIRE_CLI"):
-    raise RuntimeError(f"normalize parity needs the built CLI and {ROM}")
+    raise RuntimeError(f"normalize parity needs gcc, or the built CLI and {ROM}")
 
 
-@unittest.skipUnless(HAVE, f"needs build/dwrandomizer and the vanilla ROM at {ROM}")
+@unittest.skipUnless(HAVE, f"needs gcc, or build/dwrandomizer and the vanilla ROM at {ROM}")
 class NormalizeParity(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = tempfile.mkdtemp()
+        cls.harness = None
+        if GCC:
+            exe = os.path.join(cls.dir, "normalize_check.exe")
+            sources = [f for f in glob.glob(os.path.join(ROOT, "common", "*.c")) if os.path.basename(f) != "dwr.c"]
+            run = subprocess.run([GCC, "-std=gnu99", "-O0", "-I", os.path.join(ROOT, "common"), "-o", exe,
+                                  os.path.join(ROOT, "tests", "c", "normalize_check.c")] + sources + ["-lm"],
+                                 capture_output=True, text=True)
+            if run.returncode:
+                raise RuntimeError(run.stderr[:2000])
+            cls.harness = exe
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.dir, ignore_errors=True)
+
     def cli(self, code):
+        """The repaired code when dwr_normalize_flags changed a value, else None."""
+        if self.harness:
+            run = subprocess.run([self.harness, code], capture_output=True, text=True, timeout=30)
+            self.assertEqual(run.returncode, 0, run.stderr[-300:])
+            odd, fixed = run.stdout.strip().splitlines()[-1].split()
+            return fixed if odd == "1" else None
         with tempfile.TemporaryDirectory() as out:
             run = subprocess.run([EXE, ROM, code, "1", "Loto", out], capture_output=True, text=True, timeout=120)
         self.assertEqual(run.returncode, 0, f"the CLI failed on {code}: {run.stderr.strip()[-300:]}")

@@ -8,6 +8,7 @@ import enum
 import importlib.util
 import logging
 import os
+import re
 import sys
 import types
 import unittest
@@ -682,6 +683,24 @@ class SlotData(unittest.TestCase):
         bits = "".join(format(b, "08b") for b in data)[:len(self.GOB_STANDARD) * 5]
         return "".join(flags.BASE32[int(bits[i:i + 5], 2)] for i in range(0, len(bits), 5)), name
 
+    def charlock_rule(self, code):
+        """The item rule set_rules puts on the Charlock chests for this flag code (None when there is none)."""
+        world = self.world(code)
+        world.player = 1
+        locs = {}
+        world.get_location = lambda name: locs.setdefault(name, types.SimpleNamespace(item_rule=None))
+        world.multiworld = types.SimpleNamespace(completion_condition={})
+        world.set_rules()
+        return locs[next(iter(self.W.CHARLOCK_CHESTS))].item_rule
+
+    def test_gob_standard_keeps_erdricks_sword_and_armor_out_of_charlock(self):
+        rule = self.charlock_rule(self.GOB_STANDARD)
+        item = lambda name, player=1: types.SimpleNamespace(name=name, player=player)
+        self.assertFalse(rule(item("Erdrick's Sword")))
+        self.assertFalse(rule(item("Erdrick's Armor")))
+        self.assertTrue(rule(item("Silver Harp")))           # Free Charlock is off in Gob Standard
+        self.assertTrue(rule(item("Erdrick's Sword", 2)))    # another player's sword may be there
+
     def test_nothing_turned_off_sends_no_slot_data(self):
         self.assertEqual(self.world(self.GOB_STANDARD).fill_slot_data(), {})
 
@@ -725,6 +744,24 @@ class FlagsOffNote(unittest.TestCase):
             client.note_flags_off(ctx)
         notes = [line for line in log.output if "Stair Shuffle" in line]
         self.assertEqual(len(notes), 2)
+
+
+class ThemeSlugs(unittest.TestCase):
+    """Every AP Theme value must reach the ROM as a name the CLI's find_theme() accepts."""
+
+    def test_every_theme_option_is_a_name_the_cli_knows(self):
+        src = open(os.path.join(ROOT, "common", "themes.c"), encoding="utf-8").read()
+        names = re.search(r"dwr_theme_names\[\] = \{(.*?)\};", src, re.S).group(1)
+        known = {n.lower() for n in re.findall(r'"([^"]+)"', names)}
+        known |= {n.lower() for n in re.findall(r'same_ci\(name, "([^"]+)"\)', src)}
+        W = _load_world()
+        values = sorted(v for k, v in vars(W.Theme).items() if k.startswith("option_"))
+        self.assertEqual(values, list(range(len(values))))
+        for v in values:
+            self.assertIn(W.theme_slug_for(v), known)
+        self.assertEqual(W.theme_slug_for(5), "zelda2")
+        # Archipelago refuses a Choice that defines "random" ("cannot be manually assigned").
+        self.assertNotIn("option_random", vars(W.Theme))
 
 
 if __name__ == "__main__":

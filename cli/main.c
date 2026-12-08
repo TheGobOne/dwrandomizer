@@ -384,8 +384,8 @@ int main(int argc, char **argv)
         dwr_ap_patch_seed(&seed);
     if (free_charlock < 0)
         free_charlock = dwr_ap_patch_free_charlock();
-    if (!theme_cli && dwr_ap_patch_theme())
-        dwr_set_theme(dwr_ap_patch_theme());
+    if (!theme_cli && dwr_ap_patch_theme() && !dwr_set_theme(dwr_ap_patch_theme()))
+        fprintf(stderr, "Warning: unknown theme \"%s\" in the AP patch; using Classic.\n", dwr_ap_patch_theme());
     if (!theme_music_cli && dwr_ap_patch_theme_music() >= 0)
         dwr_set_theme_music(dwr_ap_patch_theme_music() != 0);
     if (argc > 5) {

@@ -1745,6 +1745,8 @@ char *dwr_spoiler_json(dw_rom *rom, uint64_t crc)
                   NOIR_MODE(rom) ? "true" : "false",
                   rom->map.vertical_bridges ? "true" : "false",
                   SCALED_SLIMES(rom) ? "true" : "false");
+        /* The byte the ROM's town/palace background probe tests: bit 0 towns, bit 1 palaces. */
+        sb_printf(&sb, ",\"townBg\":%d", rom->map.town_bg_enable_addr ? rom->content[rom->map.town_bg_enable_addr] : 0);
         sb_printf(&sb, ",\"goldMin\":%d,\"goldMax\":%d", gold_min, gold_max);
         sb_printf(&sb, ",\"buildMode\":%d,\"buildBonus\":%d", BUILD_OPTIONS(rom), bonus);
         sb_printf(&sb, ",\"maxKeys\":%d,\"maxHerbs\":%d", max_keys_v, max_herbs_v);
