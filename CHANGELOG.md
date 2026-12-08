@@ -1,3 +1,16 @@
+# 1.6 - Visual themes, theme music, and interactive spoiler log #
+
+* Visual themes: 4 new themes alongside Classic, Winter, and Random — Dragon Warrior II, Dragon Warrior III, Dragon Warrior IV, and Zelda II. DW2, DW3, and DW4 also replace town NPCs and the Dragonlord while keeping custom player sprites and Princess Gwaelin intact. Classic on the Zelda II map automatically uses Zelda II tiles.
+* Theme Music & SFX: built-in soundtracks for DW2, DW3, DW4, and Zelda II (leveled cleanly to -19 dB), plus DW2/DW3/DW4 jingles and sound effects. Loaded custom music packs stay active on Theme: Random and Classic on the Zelda II map.
+* Interactive HTML Spoiler Log: single-file web viewer with overworld and dungeon maps, search, chests, shops, shuffled vendors, bestiary, spell/level tables, build calculator, corrected hints, music list, and Veil mode (hides rolled counts and blocks Ctrl+F). Copy text, seed history, and the CLI race card note when Spoiler Log was on.
+* New flag: Auto Doors (`--auto-doors on`). Walk into a locked door to open it automatically when you hold a key (or with Don't Require Magic Keys on).
+* Text speed & Instant Text: Fast Text is renamed to Instant Text. The message speed menu offers 3 speeds: Normal, Fast, and Faster (2 letters per frame); Slow is removed. Build Options defaults to Faster text when Instant Text is off. Saves from an older version keep their saved speed number, so Fast loads as Normal, Normal as Fast, and Slow as Faster.
+* Expanded stat scroll end screens (area times, item discovery timestamps, and spell learning timestamps, credited to sillydabbit's dabbit edition), improved ending music sync, no stall with Skip Original Credits, and timer/timestamp resets on a new quest.
+* North-south bridges draw rotated 90 degrees, and Tuxedo Sam joins the player sprite list.
+* Site: Personal Presets now save Theme, Theme Music, Player Sprite, and Spoiler Log, with Gob Standard added as a default Personal Preset.
+* Archipelago: added `theme` and `theme_music` options to the YAML, APWorld, and `--ap-patch`; fixed shuffled-map Magic Key reachability; Zelda II Map + Random Map is no longer rejected.
+* Fixes: Disable Red Flashes no longer changes the checksum with Bonk Damage on; Bonk Damage "Current HP / 2" stops at 1 HP; fixed Dragonlord fire-breath sound glitch with custom music.
+
 # 1.5.2 - Music pack and NPC fixes #
 
 * Vanilla map: new Shuffle option (BETA). Lite swaps towns with towns and caves with caves, and Deep mixes every place. Lock Tantegel works with Deep.

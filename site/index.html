@@ -2061,7 +2061,7 @@ function heroWin(){
   return el('section',{class:'win herowin'},el('h2',{text:'Sprite'}),pic,el('div',{class:'herosel'},prev,s,next),animRow);
 }
 scr.append(...skipLinks(),
- el('section',{class:'win title'},el('h1',null,'DRAGON WARRIOR RANDOMIZER - ',el('span',{class:'gobone',text:'THEGOBONE'}),' REMIX V1.5.2')),
+ el('section',{class:'win title'},el('h1',null,'DRAGON WARRIOR RANDOMIZER - ',el('span',{class:'gobone',text:'THEGOBONE'}),' REMIX V1.6')),
  el('section',{class:'win'},el('h2',{text:'Setup'}),
    el('div',{class:'idrow'},el('div',{class:'idfields'},el('div',{class:'row romrow'},el('label',{text:'ROM'}),rb.label,rb.input,rb.name,rb.status,rb.forget),el('div',{class:'row flagsrow'},el('label',{for:'flags',text:'Flags'}),fb.flags),fb.ap,
    el('div',{class:'row seedrow'},el('label',{for:'seed',text:'Seed'}),fb.seed,fb.rnd,fb.err),
@@ -2081,6 +2081,16 @@ const apCount=()=>{ const s=el('span',{class:'count apmark'}); const p=()=>{ con
   s.replaceChildren(bad?'✗':'✓',el('span',{class:'sr',text:bad?' a flag Archipelago refuses is on':' ok'})); }; State.on(p); p(); return s; };
 /* Patch notes. Put each new update first in CHANGELOG with a new id: the tab glows for anyone who has not opened that id yet. */
 const CHANGELOG=[
+  {id:'2026-12-07-1.6',title:'Version 1.6',notes:[
+    'New Visual Themes: Dragon Warrior II, Dragon Warrior III, Dragon Warrior IV, and Zelda II (alongside Classic and Winter). DW2, DW3, and DW4 also replace town NPCs and the Dragonlord while preserving custom hero sprites and Princess Gwaelin. Classic on the Zelda II map uses Zelda II tiles automatically.',
+    'Built-in Theme Music & SFX: full soundtracks for DW2, DW3, DW4, and Zelda II, plus DW2/DW3/DW4 jingles and sound effects. Loaded custom music packs take priority on Theme: Random and Classic on the Zelda II map.',
+    'Interactive HTML Spoiler Log: overworld and dungeon maps, search, chests, shops, shuffled vendors, bestiary, spell/level tables, build calculator, corrected hints, music list, and Veil mode (hides rolled counts and blocks Ctrl+F).',
+    'New flag: Auto Doors. Walk into a locked door to open it automatically with a key (or with Don\'t Require Magic Keys on).',
+    'Text speeds: Fast Text is now Instant Text, and the speed menu offers Normal, Fast, and Faster (2 letters per frame; Slow removed). Build Options defaults to Faster. Saves from an older version keep their speed number, so Fast loads as Normal, Normal as Fast, and Slow as Faster.',
+    'Expanded stat scroll end screens (area times, item timestamps, and spell timestamps, credited to sillydabbit\'s dabbit edition), plus better ending music sync, Tuxedo Sam sprite, and rotated 90-degree north-south bridges.',
+    'Personal Presets now save Theme, Theme Music, Player Sprite, and Spoiler Log (with Gob Standard added as a default Personal Preset).',
+    'Archipelago: added theme and theme_music options to the YAML and APWorld, and fixed Magic Key reachability on shuffled AP maps.',
+    'Fixes: Disable Red Flashes keeps the same checksum with Bonk Damage on; Bonk Damage "Current HP / 2" stops at 1 HP; fixed Dragonlord fire-breath sound glitch with custom music.']},
   {id:'2026-12-02-1.5.2',title:'Version 1.5.2',notes:[
     'Vanilla map: new Shuffle option (BETA). Lite swaps towns with towns and caves with caves, and Deep mixes every place. Lock Tantegel works with Deep.',
     'Vanilla map with No Shuffle keeps every town and cave in its original spot, so older Vanilla codes now build the unshuffled map.',

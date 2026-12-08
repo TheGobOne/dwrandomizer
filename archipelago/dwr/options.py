@@ -29,17 +29,12 @@ class Theme(Choice):
     option_dw2 = 2
     option_dw3 = 3
     option_dw4 = 4
-    option_ff1 = 5
-    option_ff2 = 6
-    option_zelda1 = 7
-    option_zelda2 = 8
-    option_crystalis = 9
-    option_castlevania = 10
-    option_random = 11
+    option_zelda2 = 5
+    option_random = 6
     alias_dragon_warrior_ii = 2
     alias_dragon_warrior_iii = 3
     alias_dragon_warrior_iv = 4
-    alias_zelda_ii = 8
+    alias_zelda_ii = 5
     default = 0
 
 

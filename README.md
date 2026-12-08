@@ -2,11 +2,13 @@
 
 <img src="site/sprites/Loto.png" width="64" alt="Loto sprite"> <img src="site/sprites/Slime.png" width="64" alt="Slime sprite"> <img src="site/sprites/Metal%20Slime.png" width="64" alt="Metal Slime sprite"> <img src="site/sprites/Gwaelin.png" width="64" alt="Gwaelin sprite"> <img src="site/sprites/Dragonlord.png" width="64" alt="Dragonlord sprite">
 
-Version 1.5.2. A randomizer for the NES game *Dragon Warrior*. This remix adds its own options and a web page that builds the ROM.
+Version 1.6. A randomizer for the NES game *Dragon Warrior*. This remix adds its own options and a web page that builds the ROM.
 
 This is a hobby remix of [juef17's fork](https://github.com/juef17/dwrandomizer), which builds on [mcgrew's Dragon Warrior Randomizer](https://dwrandomizer.com/). For balanced tournament play, use mcgrew's official version.
 
 ## What the remix adds
+
+New in 1.6: 4 new Visual Themes (Dragon Warrior II, III, IV, and Zelda II) with built-in Theme Music and SFX, an interactive HTML Spoiler Log, Auto Doors, Faster text speed (with Fast Text renamed to Instant Text), expanded stat scroll end screens (credited to sillydabbit's dabbit edition), rotated north-south bridges, Personal Presets saving Theme/Theme Music/Sprite/Spoiler Log, and Archipelago theme options. Full notes in [docs/release-1.6.md](docs/release-1.6.md).
 
 New in 1.5.2: a Shuffle option (BETA) for the Vanilla map with Lite and Deep modes and Lock Tantegel, NPC Guillotine keeps shops, a Zelda II Open Charlock fix and a music pack sound fix. Full notes in [docs/release-1.5.2.md](docs/release-1.5.2.md).
 
@@ -136,7 +138,7 @@ Each item says whether it was measured (an emulator run or a build sweep) or onl
 - mcgrew (Thomas McGrew) wrote the original [Dragon Warrior Randomizer](https://dwrandomizer.com/), which everything here is built on.
 - juef17 created the [fork](https://github.com/juef17/dwrandomizer) that this remix extends: Disguised Dragonlord, Vendor Shuffle, Warp Whistle, Hints, Normalized XP/Gold and many other flags.
 - Others credited in [docs/FLAGS.md](docs/FLAGS.md): Crump's Brother (Build Options, Forfeit Trigger), AsmadiGames (flute music), Cyberdark86 and Angel_FM (Winter Theme), aaron2u2 and omegastrep (XP/Gold limits), and bran, auriplane and nicetas (credits music).
-- 53 of the hero sprites come from the [dabbit edition](https://github.com/sillydabbit/dwrandomizer) (MIT license). Their authors are Angel FM, sillydabbit, Zatrex17, Dwedit and HoodyTwoShoes, and most were made with Avodroc42's sprite tool. The dabbit edition also found the key access fix and the Instant Text search fix in 1.5.
+- 53 of the hero sprites come from the [dabbit edition](https://github.com/sillydabbit/dwrandomizer) (MIT license). Their authors are Angel FM, sillydabbit, Zatrex17, Dwedit and HoodyTwoShoes, and most were made with Avodroc42's sprite tool. The expanded stat scroll end screens (area times, item timestamps, and spell timestamps) also come from sillydabbit's dabbit edition, which also found the key access fix and the Instant Text search fix in 1.5.
 - Custom music plays through a Dn-FamiTracker driver; see the licenses in [`tools/custom-music/`](tools/custom-music/).
 
 ## License

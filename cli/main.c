@@ -98,7 +98,7 @@ static void print_usage(const char *command, char *default_flags)
     printf("  --jingles on|off   (on: Don't Mute Jingles, jingles still play with Disable Music)\n");
     printf("  --original-credits on|off   (off: Skip Original Credits)\n");
     printf("  --menu-wrap on|off\n");
-    printf("  --theme <name>   (Classic, Winter, DW2, DW3, DW4, FF1, FF2, Zelda1, Zelda2, Crystalis, Castlevania, Random)\n");
+    printf("  --theme <name>   (Classic, Winter, DW2, DW3, DW4, Zelda2, Random)\n");
     printf("  --theme-music on|off   (on: play matching music for explicit DW2/DW3/DW4/Zelda2 themes, overriding --music; default on)\n");
     printf("  --race-card on|off   (on: print version, flags without your personal options, seed and checksum to share)\n");
     printf("\n");
@@ -321,7 +321,7 @@ int main(int argc, char **argv)
                 fprintf(stderr, "--theme must be one of:");
                 for (size_t ti = 0; ti < dwr_theme_count(); ti++)
                     fprintf(stderr, "%s %s", ti ? "," : "", dwr_theme_names[ti]);
-                fprintf(stderr, " (or dw2, dw3, dw4, ff1, ff2, zelda1, zelda2)\n");
+                fprintf(stderr, " (or dw2, dw3, dw4, zelda2)\n");
                 exit(1);
             }
         } else if (!strcmp(argv[1], "--theme-music")) {

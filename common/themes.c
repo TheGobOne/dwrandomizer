@@ -14,20 +14,19 @@ const char *const dwr_theme_names[] = {
     "Dragon Warrior II",
     "Dragon Warrior III",
     "Dragon Warrior IV",
-    "Final Fantasy I",
-    "Final Fantasy II",
-    "The Legend of Zelda",
     "Zelda II",
-    "Crystalis",
-    "Castlevania",
     "Random",
 };
 
 #define THEME_CLASSIC 0
 #define THEME_WINTER  1
 #define THEME_FIRST_CUSTOM 2
-#define THEME_ZELDA2  (THEME_FIRST_CUSTOM + 6)
-#define THEME_RANDOM  (THEME_FIRST_CUSTOM + DWR_CUSTOM_THEME_COUNT)
+#define THEME_PUBLIC_CUSTOM_COUNT 4
+#define THEME_ZELDA2  (THEME_FIRST_CUSTOM + 3)
+#define THEME_RANDOM  (THEME_FIRST_CUSTOM + THEME_PUBLIC_CUSTOM_COUNT)
+
+/* Maps public custom theme slots (0..3) into dwr_custom_themes[] (keeps unfinished themes hidden). */
+static const int custom_theme_map[THEME_PUBLIC_CUSTOM_COUNT] = { 0, 1, 2, 6 };
 
 /* -1 = unset (defer to the Winter Theme flag bit for legacy flag codes). */
 static int selected_theme = -1;
@@ -67,14 +66,8 @@ static int find_theme(const char *name)
         return THEME_FIRST_CUSTOM + 1;
     if (same_ci(name, "dw4") || same_ci(name, "dq4"))
         return THEME_FIRST_CUSTOM + 2;
-    if (same_ci(name, "ff1") || same_ci(name, "ff"))
-        return THEME_FIRST_CUSTOM + 3;
-    if (same_ci(name, "ff2"))
-        return THEME_FIRST_CUSTOM + 4;
-    if (same_ci(name, "zelda") || same_ci(name, "zelda1") || same_ci(name, "loz"))
-        return THEME_FIRST_CUSTOM + 5;
     if (same_ci(name, "zelda2") || same_ci(name, "z2"))
-        return THEME_FIRST_CUSTOM + 6;
+        return THEME_ZELDA2;
     return -2;
 }
 
@@ -119,7 +112,7 @@ void dwr_resolve_theme(dw_rom *rom)
     if (idx <= THEME_CLASSIC && Z2_MAP(rom)) {
         idx = THEME_ZELDA2;
     } else if (idx == THEME_RANDOM) {
-        idx = THEME_WINTER + (int)mt_rand(0, DWR_CUSTOM_THEME_COUNT);
+        idx = THEME_WINTER + (int)mt_rand(0, THEME_PUBLIC_CUSTOM_COUNT);
     } else {
         resolved_theme_explicit = TRUE;
     }
@@ -203,7 +196,7 @@ void dwr_apply_theme(dw_rom *rom)
     }
 
     {
-        const dwr_theme_def *th = &dwr_custom_themes[idx - THEME_FIRST_CUSTOM];
+        const dwr_theme_def *th = &dwr_custom_themes[custom_theme_map[idx - THEME_FIRST_CUSTOM]];
         unsigned int i;
         BOOL masked = MASK_OW_LOCATIONS(rom) != 0;
         BOOL use_4tile_forest = th->forest_4tile && !rom->map.vertical_bridges;
@@ -258,7 +251,7 @@ void dwr_apply_theme_npcs(dw_rom *rom, const uint8_t chr1_before[0x1000])
     if (INVISIBLE_NPCS(rom))
         return;
 
-    th = &dwr_custom_themes[idx - THEME_FIRST_CUSTOM];
+    th = &dwr_custom_themes[custom_theme_map[idx - THEME_FIRST_CUSTOM]];
     if (!th->npc_tiles || !th->npc_tile_count)
         return;
 
