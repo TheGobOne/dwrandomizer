@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 264" width="920" height="264" role="img" aria-label="Dragon Warrior Randomizer - TheGobOne Remix v1.6.1">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#070b1e"/>
+      <stop offset="55%" stop-color="#0e1740"/>
+      <stop offset="100%" stop-color="#080d22"/>
+    </linearGradient>
+    <linearGradient id="goldText" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff4b8"/>
+      <stop offset="45%" stop-color="#ffd23f"/>
+      <stop offset="100%" stop-color="#e59a18"/>
+    </linearGradient>
+    <linearGradient id="pillBg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#15235c"/>
+      <stop offset="50%" stop-color="#1e317a"/>
+      <stop offset="100%" stop-color="#15235c"/>
+    </linearGradient>
+    <linearGradient id="statBar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0a112c"/>
+      <stop offset="100%" stop-color="#050816"/>
+    </linearGradient>
+    <pattern id="scanlines" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="2" fill="#000000" fill-opacity="0.16"/>
+    </pattern>
+  </defs>
+
+  <!-- Outer dark frame so the RPG window pops on both GitHub Light and Dark themes -->
+  <rect x="2" y="2" width="916" height="260" rx="10" fill="#000000"/>
+  <!-- Outer white NES window border -->
+  <rect x="8" y="8" width="904" height="248" rx="6" fill="none" stroke="#ffffff" stroke-width="3"/>
+  <!-- Inner white NES window border -->
+  <rect x="14" y="14" width="892" height="236" rx="3" fill="url(#sky)" stroke="#ffffff" stroke-width="2"/>
+  <!-- Subtle royal blue inner accent line -->
+  <rect x="18" y="18" width="884" height="228" rx="2" fill="none" stroke="#5a6bd0" stroke-width="1" stroke-opacity="0.65"/>
+
+  <!-- Subtle pixel scanline overlay -->
+  <rect x="16" y="16" width="888" height="232" fill="url(#scanlines)"/>
+
+  <!-- Distant pixel mountain & Charlock silhouette along bottom horizon -->
+  <g fill="#162357" opacity="0.72">
+    <polygon points="18,214 74,174 130,214"/>
+    <polygon points="96,214 166,160 236,214"/>
+    <polygon points="684,214 754,160 824,214"/>
+    <polygon points="790,214 846,174 902,214"/>
+    <!-- Pixel castle turrets in center horizon -->
+    <rect x="424" y="186" width="12" height="28"/>
+    <rect x="424" y="180" width="4" height="6"/>
+    <rect x="432" y="180" width="4" height="6"/>
+    <rect x="436" y="194" width="48" height="20"/>
+    <rect x="452" y="176" width="16" height="38"/>
+    <rect x="452" y="170" width="4" height="6"/>
+    <rect x="458" y="170" width="4" height="6"/>
+    <rect x="464" y="170" width="4" height="6"/>
+    <rect x="484" y="186" width="12" height="28"/>
+    <rect x="484" y="180" width="4" height="6"/>
+    <rect x="492" y="180" width="4" height="6"/>
+  </g>
+
+  <!-- Pixel stars -->
+  <g fill="#b9c4ff">
+    <rect x="52" y="42" width="3" height="3" opacity="0.8"/>
+    <rect x="128" y="34" width="2" height="2" opacity="0.6"/>
+    <rect x="184" y="58" width="3" height="3" fill="#ffd23f" opacity="0.9"/>
+    <rect x="244" y="36" width="2" height="2" opacity="0.7"/>
+    <rect x="676" y="36" width="2" height="2" opacity="0.7"/>
+    <rect x="734" y="56" width="3" height="3" fill="#ffd23f" opacity="0.9"/>
+    <rect x="794" y="34" width="2" height="2" opacity="0.6"/>
+    <rect x="864" y="44" width="3" height="3" opacity="0.8"/>
+    <rect x="148" y="168" width="2" height="2" opacity="0.55"/>
+    <rect x="770" y="168" width="2" height="2" opacity="0.55"/>
+  </g>
+
+  <!-- Classic DW top window header tab cutting the top border -->
+  <rect x="304" y="4" width="312" height="20" rx="2" fill="#070b1e"/>
+  <text x="460" y="18" text-anchor="middle" font-family="'Courier New', Consolas, monospace" font-size="13" font-weight="700" letter-spacing="2.2" fill="#ffd23f">★ NES RANDOMIZER · V1.6.1 ★</text>
+
+  <!-- LEFT PIXEL ART: Classic Blue Slime (4px grid, centered around x=92, y=118) -->
+  <g transform="translate(52, 76)" shape-rendering="crispEdges">
+    <!-- Subtle shadow -->
+    <rect x="12" y="62" width="40" height="4" fill="#000000" fill-opacity="0.45"/>
+    <!-- Teardrop body -->
+    <rect x="28" y="0" width="8" height="8" fill="#2b8cff"/>
+    <rect x="24" y="8" width="16" height="4" fill="#2b8cff"/>
+    <rect x="20" y="12" width="24" height="4" fill="#2b8cff"/>
+    <rect x="16" y="16" width="32" height="4" fill="#2b8cff"/>
+    <rect x="12" y="20" width="40" height="4" fill="#2b8cff"/>
+    <rect x="8" y="24" width="48" height="4" fill="#2b8cff"/>
+    <rect x="4" y="28" width="56" height="20" fill="#2b8cff"/>
+    <rect x="8" y="48" width="48" height="4" fill="#2b8cff"/>
+    <rect x="12" y="52" width="40" height="4" fill="#1858b8"/>
+    <rect x="20" y="56" width="24" height="4" fill="#1858b8"/>
+    <!-- Highlight -->
+    <rect x="28" y="8" width="4" height="4" fill="#7ad4ff"/>
+    <rect x="24" y="12" width="4" height="4" fill="#7ad4ff"/>
+    <rect x="20" y="16" width="4" height="4" fill="#7ad4ff"/>
+    <rect x="24" y="16" width="4" height="4" fill="#ffffff"/>
+    <rect x="16" y="20" width="4" height="4" fill="#7ad4ff"/>
+    <!-- Eyes -->
+    <rect x="16" y="28" width="8" height="12" fill="#ffffff"/>
+    <rect x="40" y="28" width="8" height="12" fill="#ffffff"/>
+    <rect x="16" y="32" width="4" height="4" fill="#090d1f"/>
+    <rect x="40" y="32" width="4" height="4" fill="#090d1f"/>
+    <!-- Smile -->
+    <rect x="16" y="42" width="4" height="4" fill="#ff4f6d"/>
+    <rect x="44" y="42" width="4" height="4" fill="#ff4f6d"/>
+    <rect x="20" y="46" width="24" height="4" fill="#ff4f6d"/>
+    <!-- Sparkles -->
+    <rect x="4" y="12" width="4" height="4" fill="#ffd23f"/>
+    <rect x="56" y="8" width="4" height="4" fill="#b9c4ff"/>
+  </g>
+
+  <!-- RIGHT PIXEL ART: Erdrick's Sword (4px grid, mirrored balance on right) -->
+  <g transform="translate(804, 74)" shape-rendering="crispEdges">
+    <!-- Shadow -->
+    <rect x="10" y="64" width="44" height="4" fill="#000000" fill-opacity="0.45"/>
+    <!-- Blade (diagonal from top-right to bottom-left) -->
+    <rect x="52" y="4" width="8" height="8" fill="#ffffff"/>
+    <rect x="48" y="8" width="8" height="8" fill="#d9f0ff"/>
+    <rect x="44" y="12" width="8" height="8" fill="#ffffff"/>
+    <rect x="40" y="16" width="8" height="8" fill="#9cd3ff"/>
+    <rect x="36" y="20" width="8" height="8" fill="#ffffff"/>
+    <rect x="32" y="24" width="8" height="8" fill="#9cd3ff"/>
+    <rect x="28" y="28" width="8" height="8" fill="#ffffff"/>
+    <rect x="24" y="32" width="8" height="8" fill="#9cd3ff"/>
+    <rect x="20" y="36" width="8" height="8" fill="#d9f0ff"/>
+    <!-- Blade core gleam -->
+    <rect x="52" y="8" width="4" height="4" fill="#63b5ff"/>
+    <rect x="44" y="16" width="4" height="4" fill="#63b5ff"/>
+    <rect x="36" y="24" width="4" height="4" fill="#63b5ff"/>
+    <rect x="28" y="32" width="4" height="4" fill="#63b5ff"/>
+    <!-- Golden crossguard -->
+    <rect x="12" y="28" width="8" height="8" fill="#ffd23f"/>
+    <rect x="16" y="32" width="8" height="8" fill="#ffd23f"/>
+    <rect x="20" y="36" width="8" height="8" fill="#e59a18"/>
+    <rect x="24" y="40" width="8" height="8" fill="#ffd23f"/>
+    <rect x="28" y="44" width="8" height="8" fill="#e59a18"/>
+    <!-- Hilt -->
+    <rect x="12" y="44" width="8" height="8" fill="#5a6bd0"/>
+    <rect x="8" y="48" width="8" height="8" fill="#3a4aa8"/>
+    <!-- Ruby pommel -->
+    <rect x="4" y="52" width="8" height="8" fill="#ffd23f"/>
+    <rect x="4" y="56" width="4" height="4" fill="#ff4f6d"/>
+    <!-- Sparkles -->
+    <rect x="20" y="10" width="4" height="4" fill="#ffd23f"/>
+    <rect x="54" y="34" width="4" height="4" fill="#b9c4ff"/>
+  </g>
+
+  <!-- MAIN TITLE (with hard NES pixel drop-shadow) -->
+  <text x="463" y="105" text-anchor="middle" font-family="'Courier New', Consolas, 'Liberation Mono', monospace" font-size="37" font-weight="900" letter-spacing="2.4" fill="#000000">DRAGON WARRIOR RANDOMIZER</text>
+  <text x="460" y="102" text-anchor="middle" font-family="'Courier New', Consolas, 'Liberation Mono', monospace" font-size="37" font-weight="900" letter-spacing="2.4" fill="url(#goldText)">DRAGON WARRIOR RANDOMIZER</text>
+
+  <!-- SUBTITLE PILL -->
+  <rect x="294" y="122" width="332" height="32" rx="4" fill="url(#pillBg)" stroke="#5a6bd0" stroke-width="1.5"/>
+  <text x="460" y="143" text-anchor="middle" font-family="'Courier New', Consolas, monospace" font-size="16" font-weight="700" letter-spacing="3" fill="#ffffff">▶  THEGOBONE REMIX  ◀</text>
+
+  <!-- TAGLINE -->
+  <text x="460" y="180" text-anchor="middle" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#b9c4ff">Visual themes, authentic NES music packs, 13 biomes, interactive spoiler logs &amp; Archipelago multiworld</text>
+
+  <!-- BOTTOM RPG STATUS BAR -->
+  <rect x="24" y="204" width="872" height="32" rx="3" fill="url(#statBar)" stroke="#5a6bd0" stroke-width="1"/>
+  <text x="460" y="224" text-anchor="middle" font-family="'Courier New', Consolas, monospace" font-size="12.5" font-weight="700" letter-spacing="1.2" fill="#e6ecff">
+    <tspan fill="#ffd23f">6</tspan> THEMES   <tspan fill="#5a6bd0">◆</tspan>   <tspan fill="#ffd23f">13</tspan> BIOMES   <tspan fill="#5a6bd0">◆</tspan>   <tspan fill="#ffd23f">139</tspan> SPRITES   <tspan fill="#5a6bd0">◆</tspan>   <tspan fill="#ffd23f">25</tspan> REMIX FEATURES   <tspan fill="#5a6bd0">◆</tspan>   <tspan fill="#7ad4ff">100% BROWSER WASM</tspan>
+  </text>
+</svg>
