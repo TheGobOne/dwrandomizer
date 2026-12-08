@@ -19,7 +19,7 @@ void dwr_ap_found_frame(dw_rom *rom);
  * found-message data: a low and a high pointer table (one byte per location each), then
  * the names end to end, ending at $BFFF. Custom music stops its bank 3 songs below the
  * AP code. AP_BANK3_NAMES is only the worst case for the names. */
-#define AP_BANK3_NAMES (0xc000 - AP_TEXT_LOCS * (AP_TEXT_LEN + 1 + 2))  /* longest names */
+#define AP_BANK3_NAMES (0xbffa - AP_TEXT_LOCS * (AP_TEXT_LEN + 1 + 2))  /* longest names, below $BFFA reset vectors */
 
 /* Where the AP code starts in this build (the names follow it): short names leave more room
  * for songs. $C000 when AP mode is off. Valid after ap_changes. */
@@ -28,6 +28,9 @@ uint16_t dwr_ap_bank3_start(void);
 /* Turns Archipelago mode on for the next build. slot_name may be NULL. */
 void dwr_set_ap(BOOL enabled, const char *slot_name);
 BOOL dwr_ap_enabled(void);
+const char *dwr_ap_slot_name(void);
+/* Returns the loaded AP check text for location 0..30 (chests) or 31..33 (searches), or "". */
+const char *dwr_ap_loc_text(int idx);
 /* Game-start code that an Archipelago build runs from bank 3 (see archipelago.c). */
 void dwr_ap_start_init_reset(void);
 BOOL dwr_ap_start_init(const uint8_t *code, int n);

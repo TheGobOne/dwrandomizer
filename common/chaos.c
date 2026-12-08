@@ -166,7 +166,7 @@ static void chaos_enemy_drops(dw_rom *rom)
         } else {
             x = i+1;
         }
-        if (enemies[i].rank != 1.0) {
+        if (!RANDOM_ENEMY_STATS(rom) || enemies[i].rank != 1.0) {
             /* noodle enemy, this has been set elsewhere */
             next_rank(CONSISTENT_STATS(rom), &x, 1, 40);
             enemies[i].xp = (uint16_t)polyfit(x, &mon_xp_fac);

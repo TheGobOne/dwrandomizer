@@ -13,6 +13,7 @@
 #include "dwr_types.h"
 #include "map.h"
 #include "sprites.h"
+#include "themes.h"
 
 
 /* Whether two words match, ignoring case. */
@@ -64,8 +65,11 @@ static void print_usage(const char *command, char *default_flags)
     printf("  --music <pack.json5>\n");
     printf("  --music-exact <pack.json5>   (testing: songs go in as tagged, no site picks)\n");
     printf("  --encounters default|low|medium|high\n");
+    printf("  --generated-map off|on|random   (off: use Vanilla or Zelda II map)\n");
     printf("  --biome continent|caldera|wasteland|riverlands|lake|earth|westeros|highlands|provinces|isles|serpent|labyrinth|fjords|\"continents (remix)\"|random\n");
     printf("  --free-charlock on|off\n");
+    printf("  --no-sword off|on|random   (No Sword in Charlock)\n");
+    printf("  --big-radiant on|off   (Bigger Radiant)\n");
     printf("  --z2-map off|on|lite|deep   (Zelda 2 map; blocked with Generated Map)\n");
     printf("  --shuffle off|lite|deep   (shuffle the places on the vanilla map or the Zelda 2 map; blocked with Generated Map)\n");
     printf("  --lock-tantegel on|off   (needs --shuffle deep, or Lite on the Zelda 2 map)\n");
@@ -94,6 +98,8 @@ static void print_usage(const char *command, char *default_flags)
     printf("  --jingles on|off   (on: Don't Mute Jingles, jingles still play with Disable Music)\n");
     printf("  --original-credits on|off   (off: Skip Original Credits)\n");
     printf("  --menu-wrap on|off\n");
+    printf("  --theme <name>   (Classic, Winter, DW2, DW3, DW4, FF1, FF2, Zelda1, Zelda2, Crystalis, Castlevania, Random)\n");
+    printf("  --theme-music on|off   (on: play matching music for themes that include it; default on)\n");
     printf("  --race-card on|off   (on: print version, flags without your personal options, seed and checksum to share)\n");
     printf("\n");
     printf("Sprite should be one of: ");
@@ -172,6 +178,7 @@ int main(int argc, char **argv)
     static const char *const bank_levels[4] = {"normal", "easy", "strict", "verystrict"};
     /* -1 and 0 for the cap: not given, so the flags decide. */
     int responsive = -1, bank_cap = 0, bank_level = -1, encounters = -1, quick_spell = -1, quick_swap = -1, no_blink = -1, fast_hills = -1, key_herb = -1, free_charlock = -1, auto_return = -1, auto_stairs = -1, auto_doors = -1, biome = -1, z2_map = -1, lock_tantegel = -1, shuffle = -1;
+    int gen_map = -1, no_sword = -1, big_radiant = -1;
     int run_bank = -1, safe_start = -1, fast_flute = -1, discard_flute = -1, no_shake = -1;
     int no_spell_flash = -1, no_red_flash = -1, no_music = -1, dont_mute_jingles = -1, skip_credits = -1, menu_wrap = -1, race_card = 0;
     static const char *const encounter_rates[4] = {"default", "low", "medium", "high"};
@@ -204,7 +211,7 @@ int main(int argc, char **argv)
             if (biome == BIOME_COUNT && (same_word(argv[2], "continent") || same_word(argv[2], "continents")
                     || same_word(argv[2], "remix")))
                 biome = BIOME_CONTINENT;
-            if (biome == BIOME_COUNT && strcmp(argv[2], "random")) {
+            if (biome == BIOME_COUNT && !same_word(argv[2], "random")) {
                 fprintf(stderr, "--biome must be");
                 for (biome = 0; biome < BIOME_COUNT; biome++) {
                     fputc(' ', stderr);
@@ -262,6 +269,12 @@ int main(int argc, char **argv)
             lock_tantegel = on_off(argv[1], argv[2]);
         } else if (!strcmp(argv[1], "--free-charlock")) {
             free_charlock = on_off(argv[1], argv[2]);
+        } else if (!strcmp(argv[1], "--generated-map")) {
+            gen_map = off_on_random(argv[1], argv[2]);
+        } else if (!strcmp(argv[1], "--no-sword")) {
+            no_sword = off_on_random(argv[1], argv[2]);
+        } else if (!strcmp(argv[1], "--big-radiant")) {
+            big_radiant = on_off(argv[1], argv[2]);
         } else if (!strcmp(argv[1], "--quick-spell")) {
             quick_spell = on_off(argv[1], argv[2]);
         } else if (!strcmp(argv[1], "--quick-spell-swap")) {
@@ -299,6 +312,16 @@ int main(int argc, char **argv)
             skip_credits = !on_off(argv[1], argv[2]);
         } else if (!strcmp(argv[1], "--menu-wrap")) {
             menu_wrap = on_off(argv[1], argv[2]);
+        } else if (!strcmp(argv[1], "--theme")) {
+            if (!dwr_set_theme(argv[2])) {
+                fprintf(stderr, "--theme must be one of:");
+                for (size_t ti = 0; ti < dwr_theme_count(); ti++)
+                    fprintf(stderr, "%s %s", ti ? "," : "", dwr_theme_names[ti]);
+                fprintf(stderr, " (or dw2, dw3, dw4, ff1, ff2, zelda1, zelda2)\n");
+                exit(1);
+            }
+        } else if (!strcmp(argv[1], "--theme-music")) {
+            dwr_set_theme_music(on_off(argv[1], argv[2]));
         } else if (!strcmp(argv[1], "--race-card")) {
             race_card = on_off(argv[1], argv[2]);
         } else if (!strcmp(argv[1], "--bank-level")) {
@@ -343,9 +366,10 @@ int main(int argc, char **argv)
         seed = (uint64_t)n;
     } else {
         srand((unsigned)time(NULL) ^ (unsigned)clock());
-        /* RAND_MAX is only 32767 on Windows, so take 16 bits at a time. */
-        seed = ((uint64_t)(rand() & 0xffff) << 48) | ((uint64_t)(rand() & 0xffff) << 32) |
-                ((uint64_t)(rand() & 0xffff) << 16) | (uint64_t)(rand() & 0xffff);
+        /* RAND_MAX is 32767 (15 bits) on Windows, so assemble 64 bits from 15-bit chunks. */
+        seed = ((uint64_t)(rand() & 0x7fff) << 49) | ((uint64_t)(rand() & 0x7fff) << 34) |
+                ((uint64_t)(rand() & 0x7fff) << 19) | ((uint64_t)(rand() & 0x7fff) << 4) |
+                ((uint64_t)(rand() & 0xf));
     }
     /* An AP patch file brings its own flags, seed and Free Charlock setting,
      * unless the command line gives them. */
@@ -385,10 +409,19 @@ int main(int argc, char **argv)
     /* A cap or level with Run Bank off is cleared below even when no option is given, so a code gives the
      * same flags and file name with or without other options. */
     if (odd_flags || forced || bank_cap || bank_level >= 0 || encounters >= 0 || quick_spell >= 0 || quick_swap >= 0 || no_blink >= 0 || fast_hills >= 0 || key_herb >= 0 || free_charlock >= 0 || auto_return >= 0 || responsive >= 0 || auto_stairs >= 0 || auto_doors >= 0 || biome >= 0 || z2_map >= 0 || lock_tantegel >= 0 || shuffle >= 0 ||
+            gen_map >= 0 || no_sword >= 0 || big_radiant >= 0 ||
             run_bank >= 0 || safe_start >= 0 || fast_flute >= 0 || discard_flute >= 0 || no_shake >= 0 ||
             no_spell_flash >= 0 || no_red_flash >= 0 || no_music >= 0 || dont_mute_jingles >= 0 || skip_credits >= 0 || menu_wrap >= 0 ||
-            (!(raw[11] & 0x0c) && (raw[12] || (raw[14] & 0x01)))) {
+            (!(raw[11] & 0x0c) && (raw[12] || (raw[14] & 0x01))) ||
+            (!(raw[11] & 0x01) && (raw[26] & 0x80)) ||
+            (raw[27] & ~FLAGS_27_USED)) {
         int length;
+        if (gen_map >= 0)
+            raw[0] = (uint8_t)((raw[0] & 0xfc) | gen_map);
+        if (no_sword >= 0)
+            raw[27] = (uint8_t)((raw[27] & 0x3f) | (no_sword << 6));
+        if (big_radiant >= 0)
+            raw[27] = (uint8_t)((raw[27] & 0xdf) | (big_radiant ? 0x20 : 0));
         if (bank_cap)
             raw[12] = (uint8_t)((raw[12] & 0x80) | (bank_cap == 9 ? 0 : bank_cap));   /* 9 is the default, written as 0 like the site */
         if (bank_level >= 0) {
@@ -468,16 +501,18 @@ int main(int argc, char **argv)
                 fprintf(stderr, "Some map options conflict and are ignored: --z2-map, --shuffle and --lock-tantegel cannot go with Generated Map, and --lock-tantegel needs Deep, or Lite on the Zelda II map.\n");
         }
         if (biome >= 0) {
-            raw[2] &= (uint8_t)~0x33;
-            raw[25] = 0;
-            if (biome == BIOME_COUNT)
-                raw[25] = BIOME_RANDOM;
-            else if (biome >= 4)
-                raw[25] = (uint8_t)biome;
-            else
-                raw[2] |= (uint8_t)(((biome & 2) << 3) | (biome & 1));
-            if (!(raw[0] & 0x03))
+            if (!(raw[0] & 0x03)) {
                 fprintf(stderr, "--biome needs Generated Map on in the flags; without it the map is the original one.\n");
+            } else {
+                raw[2] &= (uint8_t)~0x33;
+                raw[25] = 0;
+                if (biome == BIOME_COUNT)
+                    raw[25] = BIOME_RANDOM;
+                else if (biome >= 4)
+                    raw[25] = (uint8_t)biome;
+                else
+                    raw[2] |= (uint8_t)(((biome & 2) << 3) | (biome & 1));
+            }
         }
         /* Byte 25 (the biome number) and byte 26 only go in the code when set, so old codes stay 40
          * characters. The top 2 bits of byte 26 fit in the 42nd character; the others need 44. */

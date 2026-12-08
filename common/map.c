@@ -3848,10 +3848,10 @@ static BOOL z2_key_reachable(dw_map *map, uint8_t lm)
     if (w->map == OVERWORLD && map->walkable[w->x][w->y] == lm)
         return TRUE;
     for (i = 0; i < sizeof(sources) / sizeof(sources[0]); i++) {
-        int x, y;
+        const dw_warp *sw = &map->warps_from[sources[i].warp];
 
-        /* A key cave inside Tantegel or Garinham counts where that town is. */
-        if (overworld_spot(map, &map->warps_from[sources[i].warp], &x, &y) && map->walkable[x][y] == lm &&
+        /* Only overworld caves count as keyless sources: caves inside Tantegel or Garinham sit behind a locked door. */
+        if (sw->map == OVERWORLD && map->walkable[sw->x][sw->y] == lm &&
                 (map->key_access & sources[i].access))
             return TRUE;
     }

@@ -30,6 +30,24 @@ endif()
 # Compile the command line version
 include_directories(common)
 
+find_program(SPOILER_PYTHON NAMES python3 python)
+if (SPOILER_PYTHON)
+    add_custom_command(
+        OUTPUT "${CMAKE_SOURCE_DIR}/common/spoiler_template.h"
+        COMMAND "${SPOILER_PYTHON}" "${CMAKE_SOURCE_DIR}/tools/build_spoiler_template.py"
+        DEPENDS "${CMAKE_SOURCE_DIR}/site/spoiler-template.html" "${CMAKE_SOURCE_DIR}/tools/build_spoiler_template.py"
+        COMMENT "Regenerating common/spoiler_template.h from site/spoiler-template.html"
+    )
+    set_source_files_properties(common/spoiler.c PROPERTIES OBJECT_DEPENDS "${CMAKE_SOURCE_DIR}/common/spoiler_template.h")
+    add_custom_command(
+        OUTPUT "${CMAKE_SOURCE_DIR}/common/themes_data.h"
+        COMMAND "${SPOILER_PYTHON}" "${CMAKE_SOURCE_DIR}/tools/build_themes.py"
+        DEPENDS "${CMAKE_SOURCE_DIR}/tools/build_themes.py"
+        COMMENT "Regenerating common/themes_data.h from tools/build_themes.py"
+    )
+    set_source_files_properties(common/themes.c PROPERTIES OBJECT_DEPENDS "${CMAKE_SOURCE_DIR}/common/themes_data.h")
+endif()
+
 set(SOURCE_FILES
         common/crc64.c
         common/sprites.c
@@ -48,7 +66,9 @@ set(SOURCE_FILES
         common/polyfit.c
         common/base32.c
         common/credit_music.c
-        common/custom_music.c)
+        common/custom_music.c
+        common/themes.c
+        common/spoiler.c)
 
 if (ALPHA)
     add_definitions(-DDWR_ALPHA)
@@ -68,7 +88,7 @@ if (EMSCRIPTEN)
     target_link_libraries(dwrandomizer m)
     target_link_options(dwrandomizer PRIVATE
         "SHELL:
-        -s EXPORTED_FUNCTIONS='_dwr_randomize,_sprite_name,_version,_free_start,_custom_music_load,_custom_music_clear,_dwr_set_spoiler'
+        -s EXPORTED_FUNCTIONS='_dwr_randomize,_sprite_name,_version,_free_start,_custom_music_load,_custom_music_clear,_dwr_set_spoiler,_dwr_set_theme,_dwr_set_theme_music'
         -s EXPORTED_RUNTIME_METHODS='ccall,cwrap,FS'
         -s FORCE_FILESYSTEM=1
         -s ALLOW_MEMORY_GROWTH=1

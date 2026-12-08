@@ -31,4 +31,16 @@ void custom_music_set_credits_fallback(int track);
 /** Pick songs the way the site does with every slot on Random, for the command line. */
 void custom_music_choose_like_site(void);
 
+/** Load built-in theme music for a theme, replacing any loaded custom pack for this build. */
+BOOL custom_music_load_theme(const char *theme_name);
+
+/** Clear built-in theme music while keeping any user-loaded custom pack intact. */
+void custom_music_clear_theme(void);
+
+/** TRUE when built-in theme music is currently loaded (rather than a user pack). */
+BOOL custom_music_is_theme(void);
+
+/** TRUE when the last applied music used 32 KB giant credits across Banks 8+9. */
+BOOL custom_music_has_giant_credits(void);
+
 #endif

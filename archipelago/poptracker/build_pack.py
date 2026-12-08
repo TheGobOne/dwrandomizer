@@ -237,7 +237,10 @@ local function on_hints(key, value)
   end
 end
 
+local CUR_INDEX = -1
+
 local function on_clear(slot_data)
+  CUR_INDEX = -1
   reset()
   if Archipelago.TeamNumber and Archipelago.PlayerNumber then
     hint_key = "_read_hints_" .. Archipelago.TeamNumber .. "_" .. Archipelago.PlayerNumber
@@ -247,6 +250,8 @@ local function on_clear(slot_data)
 end
 
 local function on_item(index, item_id, item_name, player_number)
+  if index <= CUR_INDEX then return end
+  CUR_INDEX = index
   local value = ITEM_MAPPING[item_id]
   if not value then return end
   local obj = Tracker:FindObjectForCode(value[1])

@@ -6,6 +6,7 @@
 #include "patch.h"
 #include "expansion.h"
 #include "mt64.h"
+#include "spoiler.h"
 
 /**
  * Makes the hero invisible
@@ -136,6 +137,7 @@ void damage_bonks(dw_rom *rom)
     if(DAMAGE_BONKS(rom) == 5)
     {
         damage = mt_rand(0, 0x50);
+        spoiler_record_bonk_damage(damage);
         if(!damage)
         {
             /* No damage code, so count the bonks the way setup_expansion would have. */

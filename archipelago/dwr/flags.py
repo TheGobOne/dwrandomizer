@@ -21,6 +21,10 @@ UNSUPPORTED = [
     ("Zelda II Map", 26, 0x10, 0x10, "the logic assumes the DWR overworld, not the cut bridge or the moved places"),
 ]
 FREE_CHARLOCK = (11, 0x02)
+NO_ARMOR_IN_CHARLOCK = (10, 0x30)
+NO_SWORD_IN_CHARLOCK = (27, 0xC0)
+FLAG_LENGTHS = (40, 42, 44)
+BIOME_COUNT = 13
 
 
 def clean(flags: str) -> str:
@@ -30,10 +34,13 @@ def clean(flags: str) -> str:
 
 def decode(flags: str) -> List[int]:
     """Return the flag bytes for a base32 flag string (extra trailing bits are dropped)."""
+    text = clean(flags)
+    if len(text) not in FLAG_LENGTHS:
+        raise ValueError(f"the DWR flag string must be 40, 42 or 44 letters (got {len(text)})")
     bits = 0
     count = 0
     out = []
-    for c in clean(flags):
+    for c in text:
         value = BASE32.find(c)
         if value < 0:
             raise ValueError(f"'{c}' is not a DWR flag character")
@@ -44,8 +51,6 @@ def decode(flags: str) -> List[int]:
             out.append((bits >> count) & 0xFF)
     if count:   # a 44-letter code ends with 4 bits of byte 27, padded with zeros
         out.append((bits << (8 - count)) & 0xFF)
-    if len(out) < 25:
-        raise ValueError("the DWR flag string is too short (copy the whole string from the DWR site)")
     return out
 
 
@@ -97,7 +102,10 @@ def unknown_values(flags: str) -> List[str]:
         ("Leveling Speed", (byte(13) & 0x30) == 0x30, "Normal"),
         ("Crit Chance", (byte(17) & 0x70) >> 4 == 7, "Vanilla"),
         ("No Sword in Charlock", (byte(27) & 0xC0) == 0xC0, "on"),
-        ("Biome", not byte(25) and biome not in (0x00, 0x01, 0x10, 0x11, 0x22), "Continents (Remix)"),
+        ("Biome", (byte(25) >= BIOME_COUNT and byte(25) != 0xFF) or (not byte(25) and biome not in (0x00, 0x01, 0x10, 0x11, 0x22)), "Continents (Remix)"),
+        ("Map Shuffle", (byte(26) & 0x0C) == 0x0C or (bool(byte(0) & 0x03) and bool(byte(26) & 0x0C)), "Off"),
+        ("Lock Tantegel", bool(byte(26) & 0x02) and (bool(byte(0) & 0x03) or not (byte(26) & 0x0C) or (not (byte(26) & 0x10) and (byte(26) & 0x0C) == 0x04)), "Off"),
+        ("Zelda II Map", bool(byte(26) & 0x10) and bool(byte(0) & 0x03), "Off"),
     ]
     return [f"{name} (used as {normal})" for name, odd, normal in checks if odd]
 
@@ -105,3 +113,15 @@ def unknown_values(flags: str) -> List[str]:
 def free_charlock(flags: str) -> bool:
     index, mask = FREE_CHARLOCK
     return bool(decode(flags)[index] & mask)
+
+
+def no_armor_in_charlock(flags: str) -> bool:
+    index, mask = NO_ARMOR_IN_CHARLOCK
+    data = decode(flags)
+    return index < len(data) and bool(data[index] & mask)
+
+
+def no_sword_in_charlock(flags: str) -> bool:
+    index, mask = NO_SWORD_IN_CHARLOCK
+    data = decode(flags)
+    return index < len(data) and bool(data[index] & mask)

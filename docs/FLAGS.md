@@ -41,7 +41,7 @@ Needs Quick Spell. Puts SPELL in the top right slot of the battle window and the
 
 #### Biome ####
 
-Needs Map Style: Random. Chooses the shape of the generated overworld. The choice is part of the flags, so it is part of the checksum.
+Needs Map Style: Generated. Chooses the shape of the generated overworld. The choice is part of the flags, so it is part of the checksum.
 
 - Continents (Remix): new land grown from the coasts and mountain ranges of the vanilla map, in a new arrangement. It replaced the old Continent generator. `--biome continent` still picks it.
 - Caldera: a mountain ring with two passes. Charlock sits in the middle of the basin and Tantegel is always outside the ring.
@@ -58,7 +58,7 @@ Needs Map Style: Random. Chooses the shape of the generated overworld. The choic
 - Fjords: a round continent cut by branching sea inlets.
 - Random: picks one of the 13.
 
-Random, Lake, Earth, Westeros and later biomes are stored in a 26th flag byte, so their flag codes are at least 42 characters, or 44 with Fast Hills on. Codes for the first four biomes stay 40 characters. A 40 letter code with Biome set to Random still picks from the first four when run from the command line. The website reads it as the new Random and writes a 42 letter code that picks from all seven, so the map can differ.
+Random, Lake, Earth, Westeros and later biomes are stored in a 26th flag byte, so their flag codes are at least 42 characters, or 44 with Fast Hills on. Codes for the first four biomes stay 40 characters. A 40 letter code with Biome set to Random still picks from the first four when run from the command line. The website reads it as the new Random and writes a 42 letter code that picks from all 13, so the map can differ.
 
 
 #### Safe Start ####
@@ -107,7 +107,7 @@ Radiant lights the full radius 7 circle for 160 steps before it starts to shrink
 
 Beta: the site marks the 3 Zelda II flags BETA, and the maps they make may change before the next release. A BETA seed may build differently in a later version. The site warns when a link's version differs from the page's version.
 
-The overworld is the Zelda II overworld map. Tantegel stands at the north palace, and the Dragon Warrior towns and caves stand on Zelda II towns and caves. It cannot go with Generated Map: with Generated Map on, it is turned off, and on the site it is greyed out. It uses the 27th flag byte, so a code with it on is 44 characters. Command line: `--z2-map on`.
+The overworld is the Zelda II overworld map. Tantegel stands at the north palace, and the Dragon Warrior towns and caves stand on Zelda II towns and caves. It cannot go with Generated Map: on the site choose `Map Style: Zelda II (BETA)`. It uses the 27th flag byte, so a code with it on is 44 characters. Command line: `--z2-map on`.
 
 Shuffle (on the Zelda II map) moves the places. Lite swaps towns with towns, caves with caves and Tantegel among the palaces. Deep puts any place in any spot, including the stairs inside Tantegel and Garinham. With either one, the bridge between the 2 continents is cut when the swamp cave joins them and the game can still be finished. Spots with no place turn into mountain. A shuffle has no Golem, so Flute Is For: Golem does nothing, and no town is placed near Tantegel on purpose. Command line: `--z2-map lite` or `--z2-map deep`.
 
@@ -134,6 +134,11 @@ Entering Charlock from the overworld puts you in the Dragonlord's room, beside h
 #### Show Key & Herb Counter ####
 
 Adds a row to the bottom of the stats window that reads `H n  K n`: herbs and keys. Command line: `--key-herb on`.
+
+
+#### Themes (Visual tab) ####
+
+Changes overworld, town and dungeon palettes and 8x8 map tiles without changing the ROM checksum. On the Zelda II Map, `Classic` automatically uses `Zelda II` tiles. Theme Music (on by default) plays matching built-in game music for `Dragon Warrior II`, `Dragon Warrior III`, `Dragon Warrior IV` and `Zelda II` (disabling any loaded Custom Music Pack and using expansion ROM space; Disable Music still mutes all music). CLI choices: `Classic`, `Winter`, `Dragon Warrior II`, `Dragon Warrior III`, `Dragon Warrior IV`, `Final Fantasy I`, `Final Fantasy II`, `The Legend of Zelda`, `Zelda II`, `Crystalis`, `Castlevania` and `Random` (the website offers the 6 main themes). Personal option: remembered in your browser like Hero Sprite. Old flag codes with the Winter Theme bit still apply Winter automatically. Command line: `--theme <name>` (accepts full names or `dw2`, `dw3`, `dw4`, `ff1`, `ff2`, `zelda1`, `zelda2`, `crystalis`, `castlevania`, `winter`, `classic`, `random`) and `--theme-music on|off`.
 
 
 #### Disable Screen Shake ####
@@ -469,7 +474,7 @@ When on your status screen, hold Start and Select to warp to the end of the game
 Which stats the hero grows best in. Set on the Hero & Magic tab. By Crump's Brother. When it is not `Original`, the title menu line for message speed reads `CHANGE BUILD (EXP 0)` and opens the build window.
 
 * `Original`: the name impacts your stat build. Your name picks the stats that grow best. Each one loses 10%, then gets 3 added. Example: 10 becomes 9, then 12, which looks like a bonus early on. The 3 is the best result of the original game's 0 to 3 roll, which DWR locks in.
-* `Free Selection`: stat builds are freely chosen on a menu at the start and are not tied to name length. Text speed is set to `Fast` automatically.
+* `Free Selection`: stat builds are freely chosen on a menu at the start and are not tied to name length. Text speed is set to `Faster` automatically.
 * `Free Selection Plus`: two new stat builds are added to Free Selection (HP-Agility and Strength-MP).
 * `Free Selection Unified`: all stat builds are merged into one that has the best of all of them and no Str/MP penalties.
 * `Random`: one of the options above, chosen at random.
@@ -480,7 +485,7 @@ Which stats the hero grows best in. Set on the Hero & Magic tab. By Crump's Brot
 Text boxes will now display the player's name instantly, rather than character by character. Notes:
 * Feature is ignored if the `Instant Text` flag is on (it shouldn't matter then anyway) or a `Build Option` is selected (because Crump's Brother's code does something similar then).
 * The message speed menu offers `Normal`, `Fast` and `Faster` (`Slow` is gone). `Faster` waits 1 frame every 2 letters, twice as fast as `Fast`. The chosen speed is kept after the name prints. A new quest starts on `Fast`. A save from an older version keeps its stored number, so `Fast` loads as `Normal`, `Normal` as `Fast` and `Slow` as `Faster`.
-* With `Instant Text` on, the speed menu changes nothing. With a `Build Option` other than `Original`, the title menu shows `CHANGE BUILD` in its place and text runs at `Fast`.
+* With `Instant Text` on, the speed menu changes nothing. With a `Build Option` other than `Original`, the title menu shows `CHANGE BUILD` in its place and text runs at `Faster`.
 * While the name prints instantly regardless of its length, having a long name might require more lines for some texts to be displayed, and that does take a little more time. To some extent, that is even true with mcgrew's official DWR when the `Instant Text` flag is on. But there really isn't anything to be done about that.
 
 
@@ -492,7 +497,10 @@ Usage: `dwrandomizer [options] <rom_file> [flags [seed [sprite]]] <output_dir>`.
 |---|---|
 | `--music` | Path to a JSON5 pack |
 | `--music-exact` | Path to a JSON5 pack. For testing: each song goes in as tagged, with none of the site's picks |
-| `--biome` | `continent` (Continents (Remix); `remix` or `"continents (remix)"` also work), `caldera`, `wasteland`, `riverlands`, `lake`, `earth`, `westeros`, `highlands`, `provinces`, `isles`, `serpent`, `labyrinth`, `fjords`, `random`. Needs Map Style: Random |
+| `--generated-map` | `off`, `on` or `random`: `off` switches to Vanilla or Zelda II map |
+| `--biome` | `continent` (Continents (Remix); `remix` or `"continents (remix)"` also work), `caldera`, `wasteland`, `riverlands`, `lake`, `earth`, `westeros`, `highlands`, `provinces`, `isles`, `serpent`, `labyrinth`, `fjords`, `random`. Needs Map Style: Generated |
+| `--no-sword` | `off`, `on` or `random`: No Sword in Charlock |
+| `--big-radiant` | `on` or `off`: Bigger Radiant |
 | `--free-charlock` | `on` or `off` |
 | `--auto-return` | `on` or `off` |
 | `--responsive-controls` | `on` or `off` |
@@ -508,6 +516,7 @@ Usage: `dwrandomizer [options] <rom_file> [flags [seed [sprite]]] <output_dir>`.
 | `--lock-tantegel` | `on` or `off`: Tantegel stays put with Deep, or with Lite on the Zelda II map |
 | `--key-herb` | `on` or `off`: the keys and herbs row in the stats window |
 | `--auto-stairs` | `on` or `off`: stepping onto stairs takes them |
+| `--auto-doors` | `on` or `off`: walking into a locked door opens it with a key |
 | `--ap-slot` | `<name>`: builds an Archipelago ROM for that slot name |
 | `--ap-patch` | `<dwr.txt>`: builds an Archipelago ROM from the `dwr.txt` inside a `.apdwr` file (the `.apdwr` is a zip; unzip it first). Its flags and seed are used when you leave them out |
 | `--run-bank` | `off`, `on` or `random`: Run Bank |
@@ -521,8 +530,10 @@ Usage: `dwrandomizer [options] <rom_file> [flags [seed [sprite]]] <output_dir>`.
 | `--jingles` | `on` or `off`. `on` turns on Don't Mute Jingles (jingles keep playing with Disable Music on) |
 | `--original-credits` | `on` or `off`. `off` turns on Skip Original Credits |
 | `--menu-wrap` | `on` or `off`: Menu Wrapping |
+| `--theme` | `Classic`, `Winter`, `Dragon Warrior II` (`dw2`), `Dragon Warrior III` (`dw3`), `Dragon Warrior IV` (`dw4`), `Final Fantasy I` (`ff1`), `Final Fantasy II` (`ff2`), `The Legend of Zelda` (`zelda1`), `Zelda II` (`zelda2`), `Crystalis`, `Castlevania`, `Random`: visual theme (no checksum change) |
+| `--theme-music` | `on` or `off` (default `on`): play built-in matching music for themes that include it (`dw2`, `dw3`, `dw4`, `zelda2`) |
 | `--race-card` | `on` or `off`. `on` prints a card after the build to paste into a race: version, the flags without your personal options, the seed and the checksum. It has the same flags, seed and checksum as the site's Copy text, without the link |
-| `--spoiler` | `on` or `off`: `on` writes a `.spoiler.txt` next to the ROM (the sections that apply, in order: Settings, Places, Chests, Search spots, Vendors (x, y in town), Notes, Hints). It changes the checksum, so a spoiler seed never matches one without |
+| `--spoiler` | `on` or `off`: `on` writes a self-contained `.spoiler.html` next to the ROM (Overview, Maps, Chests, Shops, Bestiary, Hero Growth, Routes, Hints, Flags, and plain-text export). It changes the checksum, so a spoiler seed never matches one without |
 
 Most of these also exist as options on the website, including the spoiler log.
 
@@ -533,6 +544,6 @@ Most of these also exist as options on the website, including the spoiler log.
 - `NPC Guillotine` can also trigger the above problem, but if that happens, the block is not replaced with a water tile.
 - With the `Disguised Dragonlord` flag, there will likely be some graphical glitches in both Dragonlord fights, depending on his location. They are purely cosmetic and do not affect the ability to run away or to complete the game.
 - The village music plays after spending the night at the `Charlock Inn`, but it fixes itself as the music changes to something else (e.g. enemy encounter, death necklace use, …).
-- The site remembers your personal options (Disable Music, Disable Spell Flashing, Disable Cursor Blink, Disable Red Flashes, Disable Screen Shake, Custom Spell Names, Skip Original Credits, Winter Theme, Don't Mute Jingles, Menu Wrapping) and the hero sprite between visits. Gameplay flags and the seed are not saved between visits: reopen the page from a link (it holds the flags, seed and version), a saved preset or the seed history to get them back.
+- The site remembers your personal options (Disable Music, Disable Spell Flashing, Disable Cursor Blink, Disable Red Flashes, Disable Screen Shake, Custom Spell Names, Skip Original Credits, Theme, Theme Music, Don't Mute Jingles, Menu Wrapping) and the hero sprite between visits. Gameplay flags and the seed are not saved between visits: reopen the page from a link (it holds the flags, seed and version), a saved preset or the seed history to get them back.
 - Copying a save does not copy its `Warp Whistle` list. Continuing a game at 0 XP is treated as a new game and clears the list and the `Run Bank`.
-- If too many flags that require ROM space are active at the same time, it might not be possible to generate a seed. Flags that add a lot of code are Free Charlock, Run Bank, Warp Whistle, Hurtmore Doors and Build Options (not measured since the bank 6 fallbacks), so turn one of those off if you run into that problem.
+- If too many flags that require ROM space are active at the same time, it might not be possible to generate a seed. Flags that add a lot of code are Free Charlock, Run Bank, Warp Whistle, Hurtmore Doors and Build Options (not measured since the bank 7 fallbacks), so turn one of those off if you run into that problem.

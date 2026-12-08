@@ -499,7 +499,7 @@ body.compact .opt .tog{min-height:1.5rem}
 .skipopts:focus{position:fixed;top:.4rem;left:.4rem;width:auto;margin:0;z-index:60;background:var(--blue);border:3px solid var(--focus)}
 /* The Flags error sits in the Archipelago line, in the warning color. */
 .seedrow{position:relative}
-#flagerr{position:absolute;top:0;bottom:0;display:flex;align-items:center;box-sizing:border-box;padding:0 .5rem;border:2px solid #ffd23f;background:var(--panel,#10104a);color:#ffd23f;z-index:2;overflow:hidden}
+#flagerr{position:absolute;top:0;bottom:0;display:flex;align-items:center;box-sizing:border-box;padding:0 .5rem;border:2px solid #ffd23f;background:var(--blue,#10104a);color:#ffd23f;z-index:2;overflow:hidden}
 #apmsg[hidden]{display:none}
 /* Under 1000px wide the page scrolls once. The left column stays in view while it does. */
 @media (min-width:721px){
@@ -599,7 +599,6 @@ const TABS = [
   "sections":[
    {"title":"Land","note":"","ids":["maptype","mapsize","biome","z2shuffle","locktantegel","safestart","swamp","masked","townentr","bonk"]},
    {"title":"Dungeons","note":"","ids":["stairs","autostairs","autodoors","rotate","permtorch"]},
-   {"title":"Season","note":"Winter is a personal option. It is left out of the checksum.","ids":["winter"]},
    {"title":"Travel","note":"","ids":["permrepel","repeldun","encounters","returntown"]}
   ],
   "items":[
@@ -623,8 +622,7 @@ const TABS = [
    ["permrepel","Permanent Repel","Repel will always be active.","t"],
    ["repeldun","Repel in Dungeons","Repel also works in dungeons.","t"],
    ["returntown","Return to Town","Wings and Return send you to the last place you saved or used an inn at. You land beside it, on grass, desert, hills or trees if one of the 4 tiles around it is such a tile (south first). Otherwise you land on a swamp or bridge tile, and a swamp hurts on your next step.","t"],
-   ["encounters","Encounter Rate","Default keeps the original random rolls. Low, Medium and High use a danger meter: steps add points by terrain until a hidden target starts a fight.","s",["Default","Low","Medium","High"]],
-   ["winter","Winter Theme","Sometimes, saving Alefgard cannot wait until summer.","c"]
+   ["encounters","Encounter Rate","Default keeps the original random rolls. Low, Medium and High use a danger meter: steps add points by terrain until a hidden target starts a fight.","s",["Default","Low","Medium","High"]]
   ]
  },
  {
@@ -659,7 +657,7 @@ const TABS = [
    {"title":"Fairy Flute","note":"","ids":["warp","discardflute","flutefor","flutefast"]}
   ],
   "items":[
-   ["build","Build Options","Original: your name picks the stats that grow best. Each one loses 10%, then gets 3 added. Example: 10 becomes 9, then 12.\nFree Selection: you choose the build, and name length does not matter.\nFree Selection Plus: Free Selection with 2 more builds.\nFree Selection Unified: one build with the best of all of them and no Str/MP penalties.\nAny choice but Original puts CHANGE BUILD on the title menu in place of message speed, and text runs at Fast.","s",["Original","Free Selection","Free Selection Plus","Free Selection Unified","Random"]],
+   ["build","Build Options","Original: your name picks the stats that grow best. Each one loses 10%, then gets 3 added. Example: 10 becomes 9, then 12.\nFree Selection: you choose the build, and name length does not matter.\nFree Selection Plus: Free Selection with 2 more builds.\nFree Selection Unified: one build with the best of all of them and no Str/MP penalties.\nAny choice but Original puts CHANGE BUILD on the title menu in place of message speed, and text runs at Faster.","s",["Original","Free Selection","Free Selection Plus","Free Selection Unified","Random"]],
    ["growth","Random Growth","Stat growth at each level will be randomized.","t"],
    ["xp","Random XP Requirements","Experience requirements for each level will be randomized.","t"],
    ["levelspeed","Leveling Speed","How fast the hero levels.","s",["Normal","Fast","Very Fast"]],
@@ -780,12 +778,15 @@ const TABS = [
   "label":"Visual",
   "long":"Visual",
   "blurb":"How the game looks, and how much it flashes and shakes.",
-  "sections":[{"title":"Comfort","note":"Turn these on if flashing, blinking or shaking bothers you.","ids":["noflash","nocursorblink","nored","noshake"]},{"title":"Look","note":"","ids":["customspell","modernspells","noir","invhero"]}],
+  "sections":[{"title":"Comfort","note":"Turn these on if flashing, blinking or shaking bothers you.","ids":["noflash","nocursorblink","nored","noshake"]},{"title":"Look","note":"","ids":["theme","thememusic","customspell","modernspells","noir","invhero"]}],
   "items":[
    ["noflash","Disable Spell Flashing","Prevents the screen from flashing when you cast spells.","c"],
    ["nocursorblink","Disable Cursor Blink","The menu cursor arrow stays on instead of blinking.","c"],
    ["nored","Disable Red Flashes","Prevents the screen from flashing when walking on damage tiles.","c"],
    ["noshake","Disable Screen Shake","Keeps the screen still when you take damage.","c"],
+   ["theme","Theme","Changes overworld, town and dungeon palettes and tiles. Classic uses Zelda II tiles automatically on the Zelda II Map. Personal option: does not change the checksum.","s",["Classic","Winter","Dragon Warrior II","Dragon Warrior III","Dragon Warrior IV","Zelda II"]],
+   ["thememusic","Theme Music","Plays matching game music for themes that include it (Dragon Warrior II, Dragon Warrior III, Dragon Warrior IV, Zelda II) and disables Custom Music Pack while active. Disable Music still mutes all music. Personal option: does not change the checksum.","c"],
+   ["winter","Winter Theme","Sometimes, saving Alefgard cannot wait until summer.","c"],
    ["sprite","Player Sprite","Pick a hero sprite, or leave on Random.","s",["Random","Apollyon","Arkista's Ring Christine","Arle Jovis","Arle Lunae","Arle Martis","Arle Mercurii","Arle Rulue","Arle Septem","Arle Solis","Barry Sanders","Blaster Master Jason","Blinky","Blue Baby","Bo Jackson","Bomberman","Clyde","Crystalis Blue Slime","Crystalis Deo","Crystalis Mesia","Crystalis Poison Slime","Crystalis Simea","Crystalis Stom","DQXI Erik","DQXI Jade","DQXI Luminary","DW2 Prince of Cannock","DW2 Prince of Midenhall","DW2 Princess of Moonbrooke","DW3 Cat","DW3 Female Fighter","DW3 Female Goof-off","DW3 Female Merchant","DW3 Female Pilgrim","DW3 Female Sage","DW3 Female Soldier","DW3 Female Wizard","DW3 Ghost","DW3 Hero","DW3 Male Fighter","DW3 Male Goof-off","DW3 Male Merchant","DW3 Male Pilgrim","DW3 Male Sage","DW3 Male Soldier","DW3 Male Wizard","DW4 Alena","DW4 Brey","DW4 Celia","DW4 Cristo","DW4 Doran","DW4 Healie","DW4 Hero","DW4 Heroine","DW4 Mara","DW4 Nara","DW4 Ragnar","DW4 Taloon","DW4 Tov (The Dog)","DW4 Yeti","DoaE Guan Yu","DoaE Huang Zhong","DoaE Jiang Wei","DoaE Lu Bu","DoaE Ma Chao","DoaE Zhang Fei","DoaE Zhao Yun","DoaE Zhuge Liang","Dragonlord","FF Black Belt","FF Black Mage","FF Black Wizard","FF Fighter","FF Knight","FF Master","FF Ninja","FF Red Mage","FF Red Wizard","FF Thief","FF White Mage","FF White Wizard","FF3 Devout","FF3 Magus","FF4 DK Cecil","FF4 Edge","Ghost Lion Maria","Goomba","Gwaelin","Ice Hockey Heavy (Canada)","Ice Hockey Heavy (Czech)","Ice Hockey Heavy (Poland)","Ice Hockey Heavy (Sweden)","Ice Hockey Heavy (USA)","Ice Hockey Heavy (USSR)","Ice Hockey Medium (Canada)","Ice Hockey Medium (Czech)","Ice Hockey Medium (Poland)","Ice Hockey Medium (Sweden)","Ice Hockey Medium (USA)","Ice Hockey Medium (USSR)","Inky","Isaac","Jerry Rice","Kirby","LA Link","LA Marin","Lala","Link","Lolo","LotW Lyll","LotW Meyna","LotW Pochi","LotW Roas","LotW Xemn","Loto","Luigi","Mario","Mega Man","Metal Slime","Mina the Hollower","Ms. Pac-Man","My Melody","Pac-Man","Pinky","Plumplim","Pochacco","Pokemon Claire","Pokemon Falkner","Pokemon Jasmine","Pokemon Lance","Proto Man","Red Slime","Slime","StarTropics Mike","Sue","The Lost","Tuxedo Sam","Waluigi","Wario","Yoshi"]],
    ["customspell","Custom Spell Names","Allow spell names to be changed based on the chosen sprite.","c"],
    ["modernspells","Modern Spell Names","Use spell names from more recent DQ releases.","c"],
@@ -856,7 +857,7 @@ function dwrVersion(){ try{ if(!wasmReady) return ''; const m=/v(\d[\w.\-]*)/.ex
 const State = {
   v:{}, bankLevel:0, bankCap:9, pack:null, rom:null, seed:'', listeners:[], scope:null,
   init(){ TABS.forEach(t=>t.items.forEach(it=>{ this.v[it[0]] = 0; }));
-    this.applyPreset(PRESETS[0], true); this.newSeed(); },
+    this.applyPreset(PRESETS[0], true); this.v.thememusic = 1; this.newSeed(); },
   all(){ return TABS.flatMap(t=>t.items); },
   find(id){ return this.all().find(i=>i[0]===id); },
   flagNote(){ const a=this.oddFlags?'Some values in those flags were not recognized, so those options went back to their normal setting.':'', b=this.oddBits?'Those flags have settings this version of DWR does not use, so they were left out.':'',
@@ -866,11 +867,11 @@ const State = {
   /* Personal settings, on or off, stay as the player had them through presets, links and pasted codes.
    * They don't change the checksum. this.kept lists the ones a code turned on that the player had off. */
   keepPersonal(fn){
-    const own={}, sprite=this.v.sprite; PERSONAL.forEach(id=>{ own[id]=this.v[id]|0; });
+    const own={}, sprite=this.v.sprite, theme=this.v.theme, thememusic=this.v.thememusic; PERSONAL.forEach(id=>{ own[id]=this.v[id]|0; });
     /* fn returns false when nothing was changed (a bad code), and then nothing is redrawn. */
     this.kept=[]; const done=fn()!==false; this.lastOk=done;
     PERSONAL.forEach(id=>{ if(done&&(this.v[id]|0)===1&&!own[id]) this.kept.push(id); this.v[id]=own[id]; });
-    this.v.sprite=sprite; if(done) this.emit('*'); return this.kept;
+    this.v.sprite=sprite; this.v.theme=theme; this.v.thememusic=thememusic; if(done) this.emit('*'); return this.kept;
   },
   applyPreset(p, quiet){
     this.all().forEach(it=>{ this.v[it[0]]=0; });
@@ -894,10 +895,11 @@ const State = {
     bytes[3]|=(rate>>1)&1; bytes[6]|=rate&1;
     /* The level and cap only count with Run Bank on, so the same ROM always gets the same code. */
     if(this.v.bank|0){ bytes[12]=(this.bankCap===9?0:this.bankCap&0x7f)|((this.bankLevel&2)<<6); bytes[14]|=this.bankLevel&1; }
-    /* Biome numbers past Riverlands go in byte 25. Biome only counts with Random Map on or random. */
+    /* Biome and Generated Size only count with Generated Map on or random. */
     const biome=this.v.biome|0, BIOMES=this.find('biome')[4];
-    if(!(this.v.map|0)) bytes[2]&=~0x33;
+    if(!(this.v.map|0)){ bytes[2]&=~0x33; bytes[13]&=~0xc0; }
     else if(biome>=4){ bytes[2]&=~0x33; bytes[25]=BIOMES[biome]==='Random'?0xff:biome; }
+    if(bytes[26]&0x10) bytes[10]&=~0x03; /* Big Swamp is off on the Zelda II map */
     /* Byte 26: Swap Quick Spell (only with Quick Spell on), Disable Cursor Blink, Fast Hills. */
     if((this.v.quickswap|0)&&(this.v.quickspell|0)) bytes[26]|=0x80;
     /* The shuffle rules from dwr_normalize_flags, so the site and the CLI give the same code: no shuffle or lock on a
@@ -918,7 +920,7 @@ const State = {
       bits=(bits<<5)|i; n+=5; if(n>=8){ bytes.push((bits>>(n-8))&255); n-=8; bits&=(1<<n)-1; } }
     /* The bits left over after the last whole byte belong to the next byte. */
     if(n) bytes.push((bits<<(8-n))&255);
-    while(bytes.length<27) bytes.push(0);
+    while(bytes.length<28) bytes.push(0);
     /* 40, 42 or 44 letters. Other lengths would round to those, so check the length itself. */
     if(!FLAG_LENGTHS.includes(text.length)) return false;
     this.all().forEach(it=>{ const m=FLAG_MAP[it[0]]; if(!m) return;
@@ -933,10 +935,11 @@ const State = {
     this.v.quickswap=(bytes[26]&0x80)&&(this.v.quickspell|0)?1:0;
     if((bytes[26]&0x80)&&!this.v.quickswap) this.oddBits=true;
     if((bytes[26]&0x0c)===0x0c) this.oddBits=true;
-    /* Lock Tantegel needs a shuffle (Lite or Deep), and the Zelda II map cannot go with Random Map (on or Random). */
-    if((bytes[26]&0x02)&&!(bytes[26]&0x0c)){ this.v.locktantegel=0; this.oddBits=true; }
-    if((bytes[26]&0x10)&&(bytes[0]&0x03)) this.oddBits=true;
-    if((bytes[26]&0x0e)&&(bytes[0]&0x03)) this.oddBits=true;
+    /* Lock Tantegel needs a shuffle (Lite or Deep), and the Zelda II map cannot go with Generated Map (on or Random).
+     * Match dwr_normalize_flags: when Generated Map is set, keep Generated Map and clear z2map/z2shuffle/locktantegel. */
+    if((bytes[26]&0x02)&&!this.v.z2shuffle){ this.v.locktantegel=0; this.oddBits=true; }
+    if((bytes[26]&0x10)&&(bytes[0]&0x03)){ this.v.z2map=0; this.oddBits=true; }
+    if((bytes[26]&0x0e)&&(bytes[0]&0x03)){ this.v.z2shuffle=0; this.v.locktantegel=0; this.oddBits=true; }
     if((bytes[26]&0x02)&&!(bytes[26]&0x10)&&(bytes[26]&0x0c)===0x04){ this.v.locktantegel=0; this.oddBits=true; }
     if((bytes[26]&~FLAGS_26_USED&255)||(bytes[27]&~FLAGS_27_USED&255)) this.oddBits=true;
     if((bytes[27]&0xc0)===0xc0) this.oddBits=true; /* No Sword in Charlock: both bits is read as on, as dwr.c does */
@@ -967,12 +970,13 @@ const STATE_WORDS = ['off','on','random'];
    (Vanilla), Gold Chest Contents (500-755 G, which the game leaves alone) and Summer Sale Chance (50%). */
 const SELECT_NORMAL={crit:1,goldchest:2,sumsalechance:2};
 function isChanged(it){ const x=State.v[it[0]]|0; if(it[3]==='pack') return !!State.pack;
+  if(it[0]==='thememusic') return !x;
   if(it[3]!==S) return !!x;
   if(it[0]==='sumsalechance'&&State.v.sale!==2) return false;
   return x!==(SELECT_NORMAL[it[0]]||0); }
 /* One rule for the Changed filter, the tab counts and the status list: changed, and not turned off by another flag. */
 /* Random Map and Zelda II Map are set through the Map dropdown (maptype), so only it is shown and counted. */
-const VIA_MAPTYPE=['map','z2map'];
+const VIA_MAPTYPE=['map','z2map','winter'];
 function isActive(it){ return !VIA_MAPTYPE.includes(it[0])&&isChanged(it)&&!needsOff(it[0]); }
 /* Tri-state toggle: button with role=checkbox, aria-checked true/false/mixed. */
 function triBtn(it){
@@ -1019,7 +1023,7 @@ const anySongSlot=(group,name)=>loopSlot(group,name);
 function parseJSON5(t){ let i=0;
   const ws=()=>{ for(;;){ const c=t[i]; if(c===' '||c==='\t'||c==='\n'||c==='\r'||c==='\uFEFF') i++;
     else if(c==='/'&&t[i+1]==='/'){ i=t.indexOf('\n',i); if(i<0) i=t.length; }
-    else if(c==='/'&&t[i+1]==='*'){ i=t.indexOf('*/',i)+2; if(i<2) throw 0; } else return; } };
+    else if(c==='/'&&t[i+1]==='*'){ i=t.indexOf('*/',i+2)+2; if(i<2) throw 0; } else return; } };
   const str=()=>{ const q=t[i++]; let s=''; for(;;){ if(i>=t.length) throw 0; const c=t[i++]; if(c===q) return s;
     if(c==='\\'){ const e=t[i++]; s+=({n:'\n',t:'\t',r:'\r'})[e]||(e==='u'?String.fromCharCode(parseInt(t.substr((i+=4)-4,4),16)):e); } else s+=c; } };
   const val=()=>{ ws(); const c=t[i];
@@ -1045,12 +1049,12 @@ function songsFromPack(text){
 /* Room per music bank, from gen_driver.py's output (FT_SONGS), and the randomizer's song limit. */
 /* These room figures are a guess for picking songs, so the build is the truth: songs it could not place are read from its log and
    shown in the result window and the space line, and the picks are only a plan. */
-const BANK_ROOM=8657, MAX_MUSIC_SONGS=24;
-/* Bank 5 ends below the reset vectors; bank 4 holds songs below and above the credits code
-   (pick_room in custom_music.c). */
-/* Bank 6 and bank 4's top piece stop below the reset stub at $BFD8 (40 bytes less), and bank 3 below the
-   vectors at $BFFA (6 less). */
-const BANK5_ROOM=8651, BANK4_LOW=465, BANK4_HIGH=3168, ROOMS=[BANK_ROOM-40,BANK_ROOM-6,BANK5_ROOM,BANK4_LOW,BANK4_HIGH];
+const BANK_ROOM=8414, MAX_MUSIC_SONGS=24;
+/* Banks 6, 8..14, 5, 3, then bank 4 below and above the credits code (pick_room in custom_music.c).
+   Even banks stop below the 32 KB reset stub at $BFD8 (40 bytes less), odd banks below vectors at $BFFA (6 less).
+   A StatScroll song larger than bank 6 spans banks 8+9 in 32 KB mode (up to GIANT_CREDITS_ROOM). */
+const BANK5_ROOM=8408, BANK4_LOW=222, BANK4_HIGH=992, GIANT_CREDITS_ROOM=24792;
+const ROOMS=[BANK_ROOM-40,BANK_ROOM-40,BANK_ROOM-6,BANK_ROOM-40,BANK_ROOM-6,BANK_ROOM-40,BANK_ROOM-6,BANK_ROOM-40,BANK5_ROOM,BANK_ROOM-6,BANK4_LOW,BANK4_HIGH];
 /* The order custom_music_apply places songs in, which decides what fits. */
 const PLACE_ORDER=['StatScroll','Overworld','Encounter','Charlock','Cave','Town','Tantegel','Dragonlord','Title','OriginalCredits','CharlockFinalFloor','Hauksness'];
 /* Who gets first claim on the space when slots are on Random. */
@@ -1069,8 +1073,11 @@ function moduleStops(data){
   }catch(e){ return true; }
   const w=o=>d[o]|d[o+1]<<8;
   if(d.length<15) return true;
-  const head=w(w(0)), frames=w(head), count=d[head+2], rows=d[head+3], seen=new Set();
-  for(let f=0;f<count;f++){ const fp=w(frames+2*f); for(let c=0;c<5;c++) seen.add(w(fp+2*c)); }
+  const p0=w(0); if(p0+2>d.length) return true;
+  const head=w(p0); if(head+4>d.length) return true;
+  const frames=w(head), count=d[head+2], rows=d[head+3], seen=new Set();
+  if(!count||!rows||frames+2*count>d.length) return true;
+  for(let f=0;f<count;f++){ const fp=w(frames+2*f); if(fp+10>d.length) return true; for(let c=0;c<5;c++) seen.add(w(fp+2*c)); }
   for(const start of seen){ if(!start) continue;
     let i=start, row=0, dur=-1;
     while(row<rows){ if(i>=d.length) return true;
@@ -1096,7 +1103,13 @@ function chosenPack(seed){
   const fits=(tag,size)=>{ const a=[...placed,{tag,size}], b=ROOMS.map(()=>0),
       rank=e=>PLACE_ORDER.indexOf(e.tag);
     a.sort((x,y)=>((rank(x)===0?0:1)-(rank(y)===0?0:1))||(y.size-x.size));
-    return a.length<=MAX_MUSIC_SONGS&&a.every(e=>{ const k=ROOMS.findIndex((r,j)=>(rank(e)!==0||j===0)&&b[j]+e.size<=r);  /* the stat scroll song only goes in bank 6 */ if(k<0) return false; b[k]+=e.size; return true; }); };
+    return a.length<=MAX_MUSIC_SONGS&&a.every(e=>{
+      if(rank(e)===0){
+        if(b[0]+e.size<=ROOMS[0]){ b[0]+=e.size; return true; }
+        if(e.size<=GIANT_CREDITS_ROOM&&b[1]===0&&b[2]===0){ b[1]=ROOMS[1]; b[2]=ROOMS[2]; return true; }
+        return false;
+      }
+      const k=ROOMS.findIndex((r,j)=>b[j]+e.size<=r); if(k<0) return false; b[k]+=e.size; return true; }); };
   /* Songs that fit; while many slots remain, leave room for them by preferring songs near a fair share. */
   /* A song that stops would leave these places silent, so Random only gives them songs that loop. */
   const stops=State.pack.stops||(State.pack.stops={});
@@ -1108,39 +1121,25 @@ function chosenPack(seed){
   /* With Skip Original Credits the ending never plays, and the stat scroll takes only StatScroll songs (custom_music.c). */
   const skip=(State.v.skipcredits|0)===1;
   const slots=Object.entries(MUSIC_SLOTS).flatMap(([group,list])=>list.filter(([name])=>!(skip&&name==='Original Credits')).map(([name,tags1])=>{ const tags0=skip&&name==='Stat Scroll'?['StatScroll']:tags1;
-    const floor=tags0[0].startsWith('Floor'), same=floor&&sameFloors(), first=same?list.find(x=>x[0]==='Dungeon'):null;
-    return {name,group,loop:loopSlot(group,name),tag:tags0[0],tags:first?first[1]:tags0,floor,same,v:assign[slotKey(group,first?first[0]:name)],song:null,key:slotKey(group,first?first[0]:name)}; }));
+    const key=slotKey(group,name);
+    return {name,group,loop:loopSlot(group,name),tag:tags0[0],tags:tags0,v:assign[key],song:null,key}; }));
   /* Tracks picked by hand keep their room; Random slots then fill it, most often heard first. */
-  slots.forEach(x=>{ if(x.v==null||x.v===''||x.v==='random'||!songs[+x.v]) return; x.song=+x.v; });
-  /* Each floor is its own copy in the ROM, except the song shared as the one Dungeon song once every floor is set. */
-  const floors=slots.filter(x=>x.floor), mostUsed=()=>{ const n={}; floors.forEach(x=>{ n[x.song]=(n[x.song]||0)+1; }); return +Object.keys(n).sort((a,b)=>n[b]-n[a])[0]; };
-  const handMain=floors.every(x=>x.song!==null)?mostUsed():-1, hasDefault=floors.some(x=>x.song===null&&x.v!=='random');
-  let mainPlaced=false;
-  slots.forEach(x=>{ if(x.song===null) return;
-    if(x.floor&&x.song===handMain){ if(!mainPlaced){ mainPlaced=true; placed.push({tag:'Dungeon',size:sz(x.song)}); } }
-    else placed.push({tag:x.tag,size:sz(x.song)}); });
+  slots.forEach(x=>{ if(x.v==null||x.v===''||x.v==='random'||!songs[+x.v]) return; x.song=+x.v; placed.push({tag:x.tag,size:sz(x.song)}); });
   const rand=slots.filter(x=>x.v==='random').sort((x,y)=>FILL_ORDER.indexOf(x.tag)-FILL_ORDER.indexOf(y.tag));
-  let dungeon=null, shared, left=rand.filter(x=>!x.same||x.tag==='Floor1').length;
-  rand.forEach(x=>{ if(x.same&&shared!==undefined){ x.song=shared; return; }
-    const own=all.filter(i=>hasTag(songs[i],x.floor?[x.tags[0]]:x.tags)); x.hadOwn=own.length>0;
-    if(own.length) x.song=choose(own,x.same?'Dungeon':x.tag,left,x.loop);
-    /* No tagged song that loops and fits: a location falls back to any song, a floor to a dungeon song. */
-    if(x.song==null&&!x.floor&&x.loop) x.song=choose(all,x.tag,left,x.loop); /* Random on a slot with no tagged songs: any song that loops. */
-    if(x.song==null&&x.floor){ if(dungeon===null){ const d=all.filter(i=>hasTag(songs[i],DUNGEON_TAGS)), c=d.length?choose(d,hasDefault?x.tag:'Dungeon',left,x.loop):null; dungeon=c===null?-1:c; if(c!==null) x.song=c; }
-      else if(dungeon>=0){ /* A floor left on Default means no shared Dungeon song, so this floor is another copy. */
-        if(!hasDefault) x.song=dungeon; else if(fits(x.tag,sz(dungeon))){ placed.push({tag:x.tag,size:sz(dungeon)}); x.song=dungeon; } } }
-    if(x.same) shared=x.song;
+  let left=rand.length;
+  rand.forEach(x=>{
+    const own=all.filter(i=>hasTag(songs[i],x.tags)); x.hadOwn=own.length>0;
+    if(own.length) x.song=choose(own,x.tag,left,x.loop);
+    /* No tagged song that loops and fits: a looping location falls back to any song that loops. */
+    if(x.song==null&&x.loop) x.song=choose(all,x.tag,left,x.loop);
     left--; });
-  /* With every floor set, the most used song becomes the one Dungeon song, saving a copy per floor. */
-  const out={single:[],groups:[]}, list=[]; let main=-1, count=0;
-  if(floors.every(x=>x.song!==null)) main=mostUsed();
+  const out={single:[],groups:[]}, list=[]; let count=0;
   const add=(song,tag,key)=>{ const {it,g}=items[song], copy={...it,uses:[tag],enabled:tag!=='OriginalCredits'}; count++; list.push({tag,title:it.title,key});
 /* The credits take any Ending song, but enabled songs first, so this leaves it for the original credits. */
     if(g) out.groups.push({...g,items:[copy]}); else out.single.push(copy); };
-  if(main>=0) add(main,'Dungeon',floors[0].key);
-  slots.forEach(x=>{ if(x.song!==null&&!(x.floor&&x.song===main)) add(x.song,x.tag,x.key); });
+  slots.forEach(x=>{ if(x.song!==null) add(x.song,x.tag,x.key); });
   /* Random slots with tagged songs where none fit: the site says so instead of quietly keeping the game's music. */
-  const missed=rand.filter(x=>x.song==null&&x.hadOwn&&!x.floor).map(x=>({name:x.name,key:x.key}));
+  const missed=rand.filter(x=>x.song==null&&x.hadOwn).map(x=>({name:x.name,key:x.key}));
   return {text:JSON.stringify(out),count,list,missed};
 }
 /* The ROM and music pack are kept in this browser's own storage, and never leave it. */
@@ -1167,15 +1166,16 @@ function setPack(p){ State.pack=p; State.assign={}; State.packId=(State.packId||
   State.emit('pack'); }
 function savePicks(){ try{ if(State.pack) localStorage.setItem(PICKS_KEY,JSON.stringify({name:State.pack.name,assign:State.assign||{}})); }catch(e){} }
 const slotKey=(group,name)=>group+'/'+name;
-/* One track covers every dungeon floor, to save music space. */
-const sameFloors=()=>true;
 const hasTag=(song,tags)=>song.uses.some(u=>tags.some(t=>t.toLowerCase()===String(u).toLowerCase()));
+const THEME_MUSIC_THEMES=new Set(['Dragon Warrior II','Dragon Warrior III','Dragon Warrior IV','Zelda II']);
+function themeMusicName(){ let t=State.find('theme')[4][State.v.theme|0]||'Classic'; if(t==='Classic'&&(State.v.z2map|0)) t='Zelda II'; return (State.v.thememusic|0)&&THEME_MUSIC_THEMES.has(t)?t:''; }
 function assignedCount(){ return Object.entries(State.assign||{}).filter(([k,v])=>v!=='').length; }
 function trackBox(){
   const box=el('div',{class:'trackbox'});
   const only=el('input',{type:'checkbox',id:'taggedonly'}); only.checked=State.taggedOnly!==false;
   only.addEventListener('change',()=>{ State.taggedOnly=only.checked; paint(); });
   const cols=el('div',{class:'trackcols'});
+  const packOff=()=>!!(State.v.nomusic|0)||!!themeMusicName();
   function fill(sel,group,slot){ const songs=State.pack?State.pack.songs:[], key=slotKey(group,slot[0]), cur=(State.assign||{})[key]??'';
     const tagged=[],other=[]; songs.forEach((s,i)=>(hasTag(s,slot[1])?tagged:other).push(i));
     const opt=i=>el('option',{value:i,text:songs[i].name});
@@ -1184,7 +1184,7 @@ function trackBox(){
     if(State.taggedOnly!==false){ tagged.forEach(i=>sel.append(opt(i)));
       if(cur!==''&&cur!=='random'&&other.includes(+cur)) sel.append(el('option',{value:cur,text:songs[+cur].name+' (not tagged)'})); }
     else { if(tagged.length) sel.append(el('optgroup',{label:'Tagged'},tagged.map(opt))); if(other.length) sel.append(el('optgroup',{label:'Other tracks'},other.map(opt))); }
-    sel.value=cur; sel.disabled=!songs.length||!!(State.v.nomusic|0);
+    sel.value=cur; sel.disabled=!songs.length||packOff();
     return tagged.length; }
   function paint(){ cols.innerHTML='';
     Object.entries(MUSIC_SLOTS).forEach(([group,slots])=>{ const col=el('div',{class:'trackcol'},el('span',{class:'sublab'},group,el('small',{class:'tagn',text:'tagged songs'})));
@@ -1201,13 +1201,13 @@ function trackBox(){
     savePicks(); paint(); State.emit('assign'); }
   const allRandom=el('button',{type:'button',class:'mini',text:'All Random',title:'Every slot with tagged songs picks one at random. With Only show tagged tracks unticked, locations and battles with none tagged pick any song.',onclick:()=>setAll(true)});
   const allDefault=el('button',{type:'button',class:'mini',text:'All Default',title:'Every slot goes back to the default game music',onclick:()=>setAll(false)});
-  /* With Disable Music on the pack is left out of the ROM, so the choices do nothing. They are kept for when it goes off. */
-  const paintAll=()=>{ allRandom.disabled=allDefault.disabled=!State.pack||!!(State.v.nomusic|0); box.classList.toggle('off',!!(State.v.nomusic|0)); };
-  State.on(i=>{ if(i==='pack'||i==='nomusic'||i==='*') paintAll(); });
-  State.on(i=>{ if(i==='skipcredits'||i==='assign'||i==='*') paint(); });
+  /* With Disable Music or Theme Music on, the custom pack is left out of the ROM, so choices are paused. */
+  const paintAll=()=>{ allRandom.disabled=allDefault.disabled=!State.pack||packOff(); box.classList.toggle('off',packOff()); };
+  State.on(i=>{ if(i==='pack'||i==='nomusic'||i==='theme'||i==='thememusic'||i==='z2map'||i==='maptype'||i==='*') paintAll(); });
+  State.on(i=>{ if(i==='pack'||i==='nomusic'||i==='theme'||i==='thememusic'||i==='z2map'||i==='maptype'||i==='skipcredits'||i==='assign'||i==='*') paint(); });
   box.append(el('div',{class:'onlyrow'},el('label',{class:'onlytag',for:'taggedonly'},only,' Only show tagged tracks')),el('div',{class:'packall'},allRandom,allDefault),cols,
     el('p',{class:'packstat',text:'A slot with no tagged tracks only offers Default. Untick Only show tagged tracks to use any track there.'}));
-  State.on(i=>{ if(i==='pack'||i==='nomusic'||i==='speed'||i==='flutefast'||i==='*') paint(); }); paint(); paintAll(); return box;
+  paint(); paintAll(); return box;
 }
 function packControls(){
   const uid='p'+(++UID);
@@ -1219,23 +1219,24 @@ function packControls(){
   const OLD_TAGS={castle:'Tantegel',battle:'Encounter',lastbattle:'Dragonlord',ending:'OriginalCredits',credits:'StatScroll',floor1:'Charlock',floor2:'Charlock',floor3:'Charlock',floor4:'Charlock',floor5:'Charlock',floor6:'Charlock',floor7:'Charlock',oldmancave:'(removed)',silverharp:'(removed)',fairyflute:'(removed)',rainbowbridge:'(removed)',death:'(removed)',dying:'(removed)',playerdeath:'(removed)',inn:'(removed)',gwaelin:'(removed)',cursed:'(removed)',victory:'(removed)',levelup:'(removed)'};
   function unknownTags(p){ const seen=new Set(); p.songs.forEach(s=>s.uses.forEach(u=>seen.add(String(u).toLowerCase())));
     return [...seen].filter(u=>!KNOWN_TAGS.has(u)).sort(); }
-  function paint(){ const p=State.pack;
-    if(!p){ status.classList.remove('warn'); status.textContent='No pack loaded. Game music plays as normal.'; return; }
+  function paint(){ const p=State.pack, tm=themeMusicName();
+    if(!p){ status.classList.toggle('warn',!!tm&&!State.v.nomusic); status.textContent=tm&&!State.v.nomusic?('Theme Music is on for '+tm+'. Custom music packs are disabled while Theme Music is on.'):'No pack loaded. Game music plays as normal.'; return; }
     const all=unknownTags(p), gone=all.filter(u=>OLD_TAGS[u]==='(removed)'), bad=all.filter(u=>OLD_TAGS[u]!=='(removed)'), old=bad.filter(u=>OLD_TAGS[u]);
-    status.classList.toggle('warn',!!(State.v.nomusic||bad.length||gone.length));
-    status.textContent=(State.v.nomusic?'Disable Music is on, so the pack is left out of the ROM. ':'')+'Loaded '+p.songs.length+' tracks from "'+p.name+'".'+(bad.length?' Tags this version does not use, so they match nothing: '+bad.join(', ')+'.'+(old.length?' Rename: '+old.map(u=>u+' to '+OLD_TAGS[u]).join(', ')+'.':''):'')
+    status.classList.toggle('warn',!!(State.v.nomusic||tm||bad.length||gone.length));
+    const head=State.v.nomusic?'Disable Music is on, so the pack is left out of the ROM. ':tm?('Theme Music is on for '+tm+', so the custom music pack is disabled. '):'';
+    status.textContent=head+'Loaded '+p.songs.length+' tracks from "'+p.name+'".'+(bad.length?' Tags this version does not use, so they match nothing: '+bad.join(', ')+'.'+(old.length?' Rename: '+old.map(u=>u+' to '+OLD_TAGS[u]).join(', ')+'.':''):'')
       +(gone.length?' Removed tags, now ignored: '+gone.join(', ')+'.':''); }
   inp.addEventListener('change',async()=>{ const f=inp.files[0]; if(!f) return;
-    try{ const songs=songsFromPack(await f.text()); if(!songs.length) throw 0; const pk={name:f.name,songs,text:await f.text()}; setPack(pk); rememberPack(pk); }
+    try{ const text=await f.text(), songs=songsFromPack(text); if(!songs.length) throw 0; const pk={name:f.name,songs,text}; setPack(pk); rememberPack(pk); }
     catch(e){ inp.value=''; status.classList.add('warn'); status.textContent='"'+f.name+'" could not be read as a music pack.'+(State.pack?' Your pack "'+State.pack.name+'" is still loaded.':''); } });
-  const clr=el('button',{type:'button',class:'mini',text:'Clear',onclick:()=>{ inp.value=''; setPack(null); rememberPack(null); }});
+  const clr=el('button',{type:'button',class:'mini',text:'Clear',onclick:()=>{ inp.value=''; setPack(null); rememberPack(null); try{ if(wasmReady&&FS.analyzePath('/pack.json5').exists) FS.unlink('/pack.json5'); }catch(e){} }});
   wrap.append(el('label',{for:uid,class:'sublab',text:'Pack file (.json5)'}),el('span',{class:'caprow'},inp,clr),status,el('p',{class:'toolnote'},'Make a pack with the ',el('a',{href:'https://github.com/TheGobOne/NES-Custom-Music-Tool',target:'_blank',rel:'noopener',text:'NES Custom Music Tool'}),'.'),trackBox());
-  State.on(i=>{ if(i==='pack'||i==='nomusic'||i==='*') paint(); }); paint(); return wrap;
+  State.on(i=>{ if(i==='pack'||i==='nomusic'||i==='theme'||i==='thememusic'||i==='z2map'||i==='maptype'||i==='*') paint(); }); paint(); return wrap;
 }
 /* Dropdown choices the ROM cannot make yet: shown, but not selectable. */
 const SOON={};
 /* Choices new on this branch get a (new) tag in their dropdown. The value stays the index, so lookups by name are unchanged. */
-const NEW_OPT={biome:[7,8,9,10,11,12]};
+const NEW_OPT={};
 function selectCtl(it){
   const uid='s'+(++UID);
   const s=el('select',{id:uid},it[4].map((o,i)=>el('option',{value:i,text:o+((NEW_OPT[it[0]]||[]).includes(i)?' (new)':'')+((SOON[it[0]]||[]).includes(i)?' (coming soon)':''),disabled:(SOON[it[0]]||[]).includes(i)})));
@@ -1280,19 +1281,21 @@ function legendFor(items){ const tri=items.some(it=>it[3]===T), remix=items.some
 const BETA_IDS=['z2map','z2shuffle','locktantegel'];
 /* The Copy text's BETA line: the BETA flags that are on, or nothing. */
 const betaLine=()=>{ const on=BETA_IDS.filter(id=>(State.v[id]|0)&&!needsOff(id)).map(id=>State.find(id)[1]); return on.length?'BETA: '+on.join(', ')+' (maps and shuffles may change in a later version)\n':''; };
-const REMIX_IDS=['nosword','bigradiant','autostairs','autodoors','flutefast','discardflute','responsive','autoreturn','bank','biome','encounters','freecharlock','keyherb','noshake','pack','quickspell','quickswap','safestart','nocursorblink','fasthills','z2map','z2shuffle','locktantegel'];
+const REMIX_IDS=['theme','thememusic','nosword','bigradiant','autostairs','autodoors','flutefast','discardflute','responsive','autoreturn','bank','biome','encounters','freecharlock','keyherb','noshake','pack','quickspell','quickswap','safestart','nocursorblink','fasthills','z2map','z2shuffle','locktantegel'];
 REMIX_IDS.forEach(id=>{ if(!State.find(id)) console.warn('REMIX_IDS names an option that does not exist: '+id); });
 /* An option with no place in the flag bytes would be dropped from every code without a word. Encounters and Swap Quick Spell are written by hand in flags(); Map (maptype) is Random Map plus Zelda II Map. */
-State.all().forEach(it=>{ if(it[3]!=='pack'&&!FLAG_MAP[it[0]]&&!['sprite','encounters','quickswap','maptype'].includes(it[0])) console.warn('FLAG_MAP has no entry for '+it[0]); });
+State.all().forEach(it=>{ if(it[3]!=='pack'&&!FLAG_MAP[it[0]]&&!['sprite','theme','thememusic','encounters','quickswap','maptype'].includes(it[0])) console.warn('FLAG_MAP has no entry for '+it[0]); });
 /* Help for the chosen Biome only. Looked up by name, so a new biome needs one line here and in the list. */
 const BIOME_HELP={'Caldera':'1 to 3 mountain rings anywhere on the land (up to 2 on Small, 1 on Very Small). Charlock is in 1 of them.','Wasteland':'Mostly desert and swamp.','Riverlands':'Land cut up by rivers and bridges.','Lake':'A lake ring, Charlock on an island, 2 to 4 long bridges.','Earth':'The world map. Bridges to Australia, Japan and the poles; rafts from piers to the Americas. Always normal size.','Westeros':'Charlock beyond a Wall with one pass. Always normal size.','Highlands':'Mountain ranges on high ground. Forest, desert and swamp fill the lower land, wetter ground getting more swamp.','Provinces':'Land split into regions of one terrain each, with mountain ridges between some of them.','Isles':'Islands joined by bridges.','Serpent':'Long winding roads of land that fork across the sea.','Labyrinth':'Twisting corridors of land walled by mountains and lakes.','Fjords':'A round continent cut by branching sea inlets.','Continents (Remix)':'Land regrown from the coasts and ranges of the vanilla map, in a new arrangement.','Random':'Any of the biomes above, picked when the ROM is made.'};
 /* Map dropdown: 0 Generated (map 1), 1 Vanilla, 2 Zelda II (z2map), 3 Random (map 2). It writes map and z2map,
    and follows them when a code or preset sets them. */
-const MAPTYPE_OF=()=>(State.v.z2map|0)?2:(State.v.map|0)===1?0:(State.v.map|0)===2?3:1;
+const MAPTYPE_OF=()=>(State.v.map|0)===1?0:(State.v.map|0)===2?3:(State.v.z2map|0)?2:1;
 State.on(i=>{ const v=State.v;
   if(i==='maptype'){ const t=v.maptype|0; v.map=t===0?1:t===3?2:0; v.z2map=t===2?1:0; State.emit('map'); State.emit('z2map'); }
   else if((i==='map'||i==='z2map'||i==='*')&&(v.maptype|0)!==MAPTYPE_OF()){ v.maptype=MAPTYPE_OF(); State.emit('maptype'); } });
 State.v.maptype=MAPTYPE_OF();
+/* Theme dropdown drives the legacy Winter Theme bit so old flag codes and full codes stay in sync. */
+State.on(i=>{ if(i==='theme'){ const w=(State.v.theme|0)===1?1:0; if((State.v.winter|0)!==w){ State.v.winter=w; State.emit('winter'); } } });
 /* A blocker turned on clears what it blocks, and turning it off again brings those choices back. Loading a code
    ('*') clears them for good: the code is what the user asked for. */
 const HELD={};
@@ -1330,10 +1333,10 @@ function control(it, opts){
     State.on(i=>{ if(i==='biome'||i==='*') upd(); }); upd(); root.append(bh); }
   /* Caldera and Wasteland are mostly desert, where a step adds the most danger. Advice only: nothing is changed. */
   if(id==='biome'||id==='encounters'){ const h=el('p',{class:'desc hint',id:uid+'t'});
-    const upd=()=>{ const n=State.find('biome')[4][State.v.biome|0], rate=State.v.encounters|0, slow=rate===0||rate===3;
-      h.textContent=slow&&(n==='Caldera'||n==='Wasteland')?'Tip: '+n+' is mostly desert, where fights come fastest. Encounter Rate Low or Medium gives longer walks.':slow&&n==='Random'?'Tip: if Random picks Caldera or Wasteland, most of the land is desert, where fights come fastest. Encounter Rate Low or Medium gives longer walks.':'';
+    const upd=()=>{ const hasMap=!!(State.v.map|0), n=State.find('biome')[4][State.v.biome|0], rate=State.v.encounters|0, slow=rate===0||rate===3;
+      h.textContent=hasMap&&slow&&(n==='Caldera'||n==='Wasteland')?'Tip: '+n+' is mostly desert, where fights come fastest. Encounter Rate Low or Medium gives longer walks.':hasMap&&slow&&n==='Random'?'Tip: if Random picks Caldera or Wasteland, most of the land is desert, where fights come fastest. Encounter Rate Low or Medium gives longer walks.':'';
       h.hidden=!h.textContent; };
-    State.on(i=>{ if(i==='biome'||i==='encounters'||i==='*') upd(); }); upd(); root.append(h); }
+    State.on(i=>{ if(i==='biome'||i==='encounters'||i==='map'||i==='maptype'||i==='*') upd(); }); upd(); root.append(h); }
   /* On the Vanilla map, Size, Biome and Zelda II do nothing, so their rows are collapsed. */
   if(['mapsize','biome','z2map'].includes(id)){ const vis=()=>{ root.classList.toggle('z2hide',(State.v.maptype|0)===1); }; State.on(i=>{ if(i==='maptype'||i==='*') vis(); }); vis(); }
   /* Advice only, for flag pairs that are allowed but work badly together. Nothing is changed. */
@@ -1341,8 +1344,9 @@ function control(it, opts){
     State.on(upd); upd(); root.append(h); }
   if(REMIX_IDS.includes(id)) root.setAttribute('data-remix','');
   if(BETA_IDS.includes(id)){ const nm=root.querySelector('.name'); if(nm) nm.append(el('span',{class:'btag',text:'BETA',title:'BETA: still being tested, and the maps it makes may change before the next release.'})); }
-  if(PERSONAL.includes(id)){ root.setAttribute('data-personal',''); const nm=root.querySelector('.name'); if(nm) nm.append(el('span',{class:'ptag',text:'PERSONAL'})); }
-  root.title = REMIX_IDS.includes(id) ? 'REMIX: added in this version, so these flags only work here.'+(PERSONAL.includes(id)?' PERSONAL: yours only, not in the shared code.':'') : PERSONAL.includes(id) ? 'PERSONAL: yours only, not in the shared code.' : opts.tip ? desc : '';
+  const isPers=PERSONAL.includes(id)||id==='theme'||id==='thememusic';
+  if(isPers){ root.setAttribute('data-personal',''); const nm=root.querySelector('.name'); if(nm) nm.append(el('span',{class:'ptag',text:'PERSONAL'})); }
+  root.title = REMIX_IDS.includes(id) ? 'REMIX: added in this version, so these flags only work here.'+(isPers?' PERSONAL: yours only, not in the shared code.':'') : isPers ? 'PERSONAL: yours only, not in the shared code.' : opts.tip ? desc : '';
   const baseTitle=root.title;
   if(DEPENDS[id]){ const d=DEPENDS[id]; const tag=el('span',{class:'needtag'}); root.querySelector('.name').append(' ',tag);
     /* Only an option another flag forces off is disabled. One that merely needs a parent stays clickable, so a stray bit in a code can be cleared. */
@@ -1382,7 +1386,7 @@ function flashMaster(){
 function tabById(id){ return TABS.find(t=>t.id===id); }
 /* Names the options had before they were renamed. Searched, never shown. */
 const ALIASES={necklace:'Enable Death Necklace',discardflute:['DK Flute','Discardable Flute'],torches:'Enable Torches in Battle',sumsalechance:'Summer Sale Tristate Chance',wrap:'Enable Menu Wrapping',customspell:'Allow Custom Spell Names',
-  flutefast:'Normal Flute Speed',bonk:'Bonk Dmg',lvlrefill:'Levelup Refill',unguarded:'Unguarded OW search spot'};
+  flutefast:'Normal Flute Speed',bonk:'Bonk Dmg',lvlrefill:'Levelup Refill',unguarded:'Unguarded OW search spot',fasttext:'Fast Text',maptype:['Random Map','Generated Map'],mapsize:'Random Map Size',theme:['Winter Theme','Season','Palette']};
 function matches(it,q){ if(VIA_MAPTYPE.includes(it[0])) return false; q=q.toLowerCase(); return !q||it[1].toLowerCase().includes(q)||it[2].toLowerCase().includes(q)||[].concat(ALIASES[it[0]]||[]).some(a=>a.toLowerCase().includes(q))||(Array.isArray(it[4])&&it[4].some(o=>String(o).toLowerCase().includes(q))); }
 
 /* Shared chrome pieces */
@@ -1421,8 +1425,9 @@ function flagsBlock(){
   const apMsg=el('span',{id:'apmsg',role:'status'});
   /* While the error shows, the box is described by the error alone, and marked invalid. */
   /* The error box covers the Seed box and Random Seed button. */
-  const showErr=t=>{ fe.textContent=t; shareNote.hidden=!!t;
-    if(t&&sd.offsetParent){ fe.style.left=sd.offsetLeft+'px'; fe.style.width=(rnd.offsetLeft+rnd.offsetWidth-sd.offsetLeft)+'px'; } fi.setAttribute('aria-describedby',t?'flagerr':'apmsg apnote'); if(t) fi.setAttribute('aria-invalid','true'); else fi.removeAttribute('aria-invalid'); };
+  const placeErr=()=>{ if(fe.textContent&&sd.offsetParent){ fe.style.left=sd.offsetLeft+'px'; fe.style.width=Math.max(0,rnd.offsetLeft+rnd.offsetWidth-sd.offsetLeft)+'px'; } };
+  const showErr=t=>{ fe.textContent=t; shareNote.hidden=!!t; placeErr(); fi.setAttribute('aria-describedby',t?'flagerr':'apmsg apnote'); if(t) fi.setAttribute('aria-invalid','true'); else fi.removeAttribute('aria-invalid'); };
+  window.addEventListener('resize',placeErr);
   fi.addEventListener('change',()=>{ let ok; State.oddFlags=false; State.oddBits=false;
     const raw=fi.value, clean=cleanFlags(raw);
     State.keepPersonal(()=>{ ok=State.setFlags(clean); return ok; });
@@ -1439,7 +1444,7 @@ function flagsBlock(){
   /* A checksum only belongs to the flags and seed it was made from. */
   State.showChecksum=v=>{ sum.value=v; };
   /* Any change from somewhere else puts a valid code back in the box, so an old error goes too. */
-  State.on(i=>{ fi.value=State.flags(true); sd.value=State.seed; showErr(''); if(i!=='pack'&&i!=='rom'){ State.showChecksum(''); State.clearDone&&State.clearDone(); } });
+  State.on(i=>{ fi.value=State.flags(true); sd.value=State.seed; showErr(''); if(i!=='pack'&&i!=='rom') State.showChecksum(''); });
   /* The DWR APWorld turns these down (archipelago/dwr/flags.py UNSUPPORTED): say so before the flags are copied.
      A flag set to On is refused. One set to Random is turned off for you with a log warning. */
   /* An empty label lines the text up under the flags box. Only a change of text is announced. */
@@ -1510,13 +1515,14 @@ function romBlock(){
   const inp=el('input',{type:'file',id:uid,accept:'.nes',class:'romfile'});
   const st=el('span',{class:'romstat',role:'status',text:'No ROM loaded.'});
   const none=st.textContent;
-  const forget=el('button',{type:'button',class:'mini romforget',text:'Forget',onclick:()=>{ State.rom=null; inp.value=''; FileStore.del('rom'); paint(); State.emit('rom'); }});
+  const forget=el('button',{type:'button',class:'mini romforget',text:'Forget',onclick:()=>{ State.rom=null; inp.value=''; Object.keys(HERO_FRAMES).forEach(k=>delete HERO_FRAMES[k]); try{ if(wasmReady&&FS.analyzePath('/input.nes').exists) FS.unlink('/input.nes'); }catch(e){} FileStore.del('rom'); paint(); State.emit('rom'); }});
   const nm=el('span',{class:'romname'});
   function paint(note){ const r=State.rom; forget.hidden=!r; inp.hidden=!!r; nm.hidden=!r; nm.textContent=r?r.name:''; st.classList.toggle('romneed',!r);
     st.textContent=r?'('+(note||'saved in browser')+')':none; }
   inp.addEventListener('change',async()=>{ const f=inp.files[0]; if(!f) return;
     const bytes=new Uint8Array(await f.arrayBuffer()), bad=romProblem(bytes);
     if(bad){ inp.value=''; st.textContent=bad; return; }
+    Object.keys(HERO_FRAMES).forEach(k=>delete HERO_FRAMES[k]);
     State.rom={name:f.name,bytes};
     paint((await FileStore.put('rom',State.rom))?'saved in browser':'this browser would not remember it'); State.emit('rom'); });
   FileStore.get('rom').then(r=>{ if(r&&!State.rom&&!romProblem(r.bytes)){ State.rom=r; paint('saved in browser'); State.emit('rom'); } });
@@ -1529,7 +1535,7 @@ const SPACE_FLAGS=['freecharlock','bank','warp','hurtdoors','build','encounters'
 /* Whether the same build without the personal options fits. They are free to drop: they stay out of the shared code. */
 let personalFixCache=null;
 function personalAloneFixes(){
-  if(!PERSONAL.some(id=>State.v[id]|0)) return false;
+  if(!PERSONAL.some(id=>State.v[id]|0)&&!themeMusicName()) return false;
   const key=buildKey(false);
   if(personalFixCache&&personalFixCache.key===key&&personalFixCache.rom===State.rom) return personalFixCache.ok;
   let ok=false; try{ ok=!!buildOnce(false,true).data; }catch(e){ ok=false; }
@@ -1543,16 +1549,18 @@ function personalFixesWaitLoop(){
   let ok=false; try{ const b=buildOnce(false,true); ok=!!b.data&&!(b.log||[]).some(t=>t.includes('No room for the music wait loop')); }catch(e){ ok=false; }
   waitFixCache={key,rom:State.rom,ok}; return ok; }
 function spaceMessage(){ if(personalAloneFixes()) return 'Not enough ROM space with your personal options on. Turn some of them off (the ones marked PERSONAL) and it will fit.'; const on=SPACE_FLAGS.filter(id=>State.v[id]).map(id=>State.find(id)[1]);
-  if(State.pack) on.splice(1,0,'Custom Music Pack');
+  if(State.pack&&!themeMusicName()) on.splice(1,0,'Custom Music Pack');
   return 'Not enough ROM space for these flags. '+(on.length?'Try turning off one of: '+on.slice(0,5).join(', ')+'.':'Try turning some flags off.'); }
 /* One full build in the browser. The button downloads it, and the space check only measures it. */
 function buildOnce(spoiler,gameplayOnly){
   /* The build writes a file named for the full flags. The download is named for the game flags (see the end of this function). */
   const seed=BigInt(State.seed||'0').toString(), flags=State.flags(!!gameplayOnly), out_name='DWR.'+seed+'.'+flags+'.nes';
   const sprite=State.find('sprite')[4][State.v.sprite|0]||'Random';
+  const theme=gameplayOnly?'Classic':(State.find('theme')[4][State.v.theme|0]||'Classic');
   FS.writeFile('/input.nes',State.rom.bytes);
   Module.ccall('custom_music_clear',null,[],[]);
-  const picks=State.pack?chosenPack(seed):{count:0};
+  const effectiveThemeMusic=!!themeMusicName();
+  const picks=(State.pack&&!effectiveThemeMusic)?chosenPack(seed):{count:0};
   if(picks.count){
     FS.writeFile('/pack.json5',picks.text);
     if(!Module.ccall('custom_music_load','number',['string'],['/pack.json5'])) throw new Error('That music pack could not be read.');
@@ -1560,19 +1568,21 @@ function buildOnce(spoiler,gameplayOnly){
   const log=window.dwrLog=[];
   /* A spoiler log changes the checksum, so only the Randomize button asks for one. */
   Module.ccall('dwr_set_spoiler',null,['number'],[spoiler?1:0]);
+  Module.ccall('dwr_set_theme','number',['string'],[theme]);
+  Module.ccall('dwr_set_theme_music',null,['number'],[gameplayOnly?0:(State.v.thememusic?1:0)]);
   let sum=Module.ccall('dwr_randomize','bigint',['string','bigint','string','string','string'],['/input.nes',BigInt(seed),flags,sprite,'/']);
   if(sum<0n) sum+=18446744073709551616n;
   let data=null;
-  let spoilerText=null;
+  let spoilerHtml=null;
   if(sum!==0n){ data=FS.readFile('/'+out_name); FS.unlink('/'+out_name);
-    const sp='/'+out_name+'.spoiler.txt';
-    if(FS.analyzePath(sp).exists){ spoilerText=FS.readFile(sp,{encoding:'utf8'}); FS.unlink(sp); } }
+    const sp='/'+out_name+'.spoiler.html';
+    if(FS.analyzePath(sp).exists){ spoilerHtml=FS.readFile(sp,{encoding:'utf8'}); FS.unlink(sp); } }
   /* Racers on the same flags and seed get the same file name. */
-  return {seed,flags,out_name:'DWR.'+seed+'.'+State.flags(true)+'.nes',picks,log,sum,data,spoilerText};
+  return {seed,flags,out_name:'DWR.'+seed+'.'+State.flags(true)+'.nes',picks,log,sum,data,spoilerHtml};
 }
 /* The space line builds the ROM for the current flags and seed. Randomize reuses that build when nothing has changed. */
 let buildCache=null, sizeCache=null;
-function buildKey(spoiler){ const p=State.pack; return JSON.stringify([State.seed,State.flags(),State.v.sprite|0,spoiler?1:0,p?[State.packId,p.name,State.assign||{}]:0]); }
+function buildKey(spoiler){ const p=State.pack; return JSON.stringify([State.seed,State.flags(),State.v.sprite|0,State.v.theme|0,State.v.thememusic?1:0,spoiler?1:0,p?[State.packId,p.name,State.assign||{}]:0]); }
 function buildCached(spoiler){ const key=buildKey(spoiler);
   if(buildCache&&buildCache.rom===State.rom&&buildCache.key===key) return buildCache.res;
   const res=buildOnce(spoiler); buildCache={rom:State.rom,key,res}; return res; }
@@ -1584,150 +1594,10 @@ function failMessage(log){
   if(has('Out of room')) return spaceMessage();
   return 'Something went wrong while randomizing. Your browser console may say more.'; }
 /* After a download: what was built, and anything the music pack could not place. */
-/* Only the OK button closes it, so a stray click or Esc cannot lose the map download. */
+/* Only the OK button closes it, so a stray click or Esc cannot lose the spoiler button. */
 const resultDlg=el('dialog',{class:'win resultwin','aria-labelledby':'resulttitle',closedby:'none'});
 resultDlg.addEventListener('cancel',e=>e.preventDefault());
 document.body.append(resultDlg);
-/* The overworld picture, drawn from the built ROM's own tiles, colors and shore rules, so it looks like the game. */
-const NES_RGB='666666 002a88 1412a7 3b00a4 5c007e 6e0040 6c0600 561d00 333500 0b4800 005200 004f08 00404d 000000 000000 000000 adadad 155fd9 4240ff 7527fe a01acc b71e7b b53120 994e00 6b6d00 388700 0d9300 008f32 007c8d 000000 000000 000000 fffeff 64b0ff 9290ff c676ff f36aff fe6ecc fe8170 ea9e22 bcbe00 88d800 5ce430 45e082 48cdde 4f4f4f 000000 000000 fffeff c0dfff d3d2ff e8c8ff fbc2ff fec4ea feccc5 f7d8a5 e4e594 cfef96 bdf4ab b3f3cc b5ebf2 b8b8b8 000000 000000'.split(' ').map(h=>parseInt(h,16));
-/* The 2 tiles of the vertical bridge's rails, as the randomizer writes them into the picture data. */
-const VBRIDGE_TILES=[[0,0x60,0,0x60,0,0x60,0,0x60,0x0f,0x6f,0x0f,0x6f,0x0f,0x6f,0x0f,0x6f],[0,6,0,6,0,6,0,6,0xf0,0xf6,0xf0,0xf6,0xf0,0xf6,0xf0,0xf6]];
-function dwrMapPixels(rom){
-  const H=16, prg=rom[4]*16384, fixed=H+prg-0x4000, chr=H+prg+0x1000;
-  const groups=[0,1,2,3].map(a=>[0x0f,rom[H+0x1a46+3*a],rom[H+0x1a47+3*a],rom[H+0x1a48+3*a]]);
-  const table=fixed+((rom[fixed+0x35b3]|rom[fixed+0x35b4]<<8)-0xc000);
-  const look=rom.subarray(H+0x19e3,H+0x19e3+16);
-  const nib=new Uint8Array(120*120);
-  for(let y=0;y<120;y++){
-    let a=H+((rom[H+0x2653+2*y]|rom[H+0x2654+2*y]<<8)-0x8000), x=0;
-    while(x<120){ const b=rom[a++]; for(let n=(b&15)+1;n>0&&x<120;n--) nib[y*120+x++]=b>>4; }
-  }
-  const W=1920, px=new Uint8ClampedArray(W*W*4);
-  const put=(bx,by,tiles,attr,custom)=>{
-    for(let k=0;k<4;k++){
-      const t=tiles[k], tx=bx*16+(k&1)*8, ty=by*16+(k>>1)*8;
-      for(let y=0;y<8;y++) for(let x=0;x<8;x++){
-        const lo=custom?custom[t][y]:rom[chr+t*16+y], hi=custom?custom[t][8+y]:rom[chr+t*16+8+y];
-        const rgb=NES_RGB[groups[attr&3][((lo>>(7-x))&1)|(((hi>>(7-x))&1)<<1)]&63], o=((ty+y)*W+tx+x)*4;
-        px[o]=rgb>>16; px[o+1]=(rgb>>8)&255; px[o+2]=rgb&255; px[o+3]=255;
-      }
-    }
-  };
-  /* The game counts water, bridges and the edge of the world as water when it shapes a shore. */
-  const wet=(x,y)=>{ if(x<0||y<0||x>119||y>119) return true; const n=nib[y*120+x]; return n===4||n===0xb||n===0xd; };
-  for(let y=0;y<120;y++) for(let x=0;x<120;x++){
-    const n=nib[y*120+x];
-    if(n===0xd){ put(x,y,[0,1,0,1],0,VBRIDGE_TILES); continue; }
-    let b=look[n];
-    if(n===4){ const m=(!wet(x,y-1)?1:0)+(!wet(x-1,y)?2:0)+(!wet(x+1,y)?4:0)+(!wet(x,y+1)?8:0); b=m?23+m:15; }
-    const e=table+b*5; put(x,y,[rom[e],rom[e+1],rom[e+2],rom[e+3]],rom[e+4]);
-  }
-  return new ImageData(px,W,W);
-}
-/* Warp numbers of the places on the overworld, and what to call them. */
-const MAP_PLACES=[[0,'Garinham'],[1,'Staff of Rain shrine'],[2,'Kol'],[3,'Brecconary'],[4,'Tantegel Castle'],[5,'Swamp Cave north'],[6,'Charlock Castle'],[7,'Swamp Cave south'],[8,'Mountain Cave'],[9,'Rimuldar'],[10,'Hauksness'],[11,'Cantlin'],[12,'Rainbow Drop shrine'],[13,"Erdrick's Cave"],[17,'Tantegel basement'],[19,"Garin's Grave"]];
-/* The battle pictures of the 38 monsters, read from the ROM: sprite list, palette and tiles. */
-function dwrMonsterImages(rom) {
-  const BANK0 = 16, BANK1 = 16 + 0x4000;
-  const w16 = o => rom[o] | rom[o + 1] << 8;
-  const sprTbl = BANK1 + w16(BANK1 + 0x16) - 0x8000;  // bank 1 header word $8016 -> $99E4, 38 words
-  const palTbl = BANK0 + w16(BANK0 + 0x1a2a) - 0x8000; // bank 0 word $9A2A -> $9AAF, 12 bytes per monster
-  const chr = 16 + rom[4] * 0x4000 + 0x3000;          // battle sprites use the 2nd half of CHR bank 1
-  const out = [];
-  for (let e = 0; e < 38; e++) {
-    const p = w16(sprTbl + 2 * e), mirror = p & 0x8000;  // bit 15: draw the whole picture mirrored
-    const spr = [];
-    for (let f = BANK1 + (p & 0x7fff); rom[f] && spr.length < 64; f += 3) {
-      // tile, VHyyyyyy, xxxxxxpp (same as the game's loader at $E478)
-      const b1 = rom[f + 1], b2 = rom[f + 2];
-      let x = (b2 >> 2) - 0x1c, hf = b1 & 0x40;
-      if (mirror) { x = -x; hf ^= 0x40; }
-      spr.push({ t: rom[f], x, y: b1 & 0x3f, hf, vf: b1 & 0x80, pal: b2 & 3 });
-    }
-    // Paint into a 128x128 field (x offsets span -28..35, y 0..63), then crop to the opaque pixels.
-    const S = 128, idx = new Int16Array(S * S).fill(-1);
-    for (let i = spr.length - 1; i >= 0; i--) {  // lower OAM index wins, so paint it last
-      const s = spr[i], o = chr + s.t * 16;
-      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-        const rr = s.vf ? 7 - r : r, cc = s.hf ? 7 - c : c;
-        const v = (rom[o + rr] >> (7 - cc) & 1) | (rom[o + 8 + rr] >> (7 - cc) & 1) << 1;
-        if (v) idx[(s.y + r + 32) * S + s.x + c + 48] = rom[palTbl + 12 * e + 3 * s.pal + v - 1] & 0x3f;
-      }
-    }
-    let x0 = S, y0 = S, x1 = -1, y1 = -1;
-    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (idx[y * S + x] >= 0) {
-      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
-    }
-    const w = Math.max(0, x1 - x0 + 1), h = Math.max(0, y1 - y0 + 1), px = new Uint8ClampedArray(w * h * 4);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const c = idx[(y + y0) * S + x + x0];
-      if (c < 0) continue;
-      const rgb = NES_RGB[c], k = (y * w + x) * 4;
-      px[k] = rgb >> 16; px[k + 1] = rgb >> 8 & 255; px[k + 2] = rgb & 255; px[k + 3] = 255;
-    }
-    out.push({ w, h, px });
-  }
-  return out;
-}
-/* The places (from the ROM's warp table, map 1 is the overworld) and the monsters of each of the 8 by 8 zones. */
-function dwrMapInfo(rom){
-  const fixed=16+rom[4]*16384-0x4000, places=[], zones=[];
-  for(const [k,name] of MAP_PLACES){ const w=fixed+0x33c8+3*k; if(rom[w]===1) places.push({name,x:rom[w+1],y:rom[w+2]}); }
-  for(let i=0;i<64;i++){ const b=rom[fixed+0x3522+(i>>1)], z=(i&1)?b&15:b>>4;
-    zones.push({z,mons:[...new Set([...rom.subarray(fixed+0x354f+5*z,fixed+0x354f+5*z+5)])]}); }
-  return {places,zones};
-}
-function drawMapLabels(g,{places,zones},imgs){
-  const snap=document.createElement('canvas'); snap.width=snap.height=1920; snap.getContext('2d').drawImage(g.canvas,0,0);
-  const FONT='"DWR Mockup", monospace';
-  const T=16, Z=15*T, W=120*T, taken=[];
-  const hit=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
-  const lap=(a,b)=>hit(a,b)?(Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*(Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)):0;
-  const clamp=r=>({...r,x:Math.max(2,Math.min(W-r.w-2,r.x)),y:Math.max(2,Math.min(W-r.h-2,r.y))});
-  const cost=r=>taken.reduce((n,t)=>n+lap(r,t),0);
-  /* Zone boxes */
-  for(const [c,lw] of [['rgba(0,0,0,.6)',3],['#fff',1]]){ g.strokeStyle=c; g.lineWidth=lw;
-    for(let i=0;i<64;i++) g.strokeRect((i%8)*Z+1,Math.floor(i/8)*Z+1,Z-2,Z-2); }
-  /* Places: a dot and a name, placed first so the zone text can keep clear of them */
-  g.font='24px '+FONT; g.textBaseline='top'; g.lineJoin='round';
-  const labels=[];
-  for(const p of places){ const cx=p.x*T+T/2, cy=p.y*T+T/2; taken.push({x:cx-18,y:cy-18,w:36,h:36}); }
-  for(const p of places){
-    const cx=p.x*T+T/2, cy=p.y*T+T/2, w=g.measureText(p.name).width+8, h=32;
-    const cands=[{x:cx+20,y:cy-h/2},{x:cx-20-w,y:cy-h/2},{x:cx-w/2,y:cy-20-h},{x:cx-w/2,y:cy+20}].map(c=>clamp({...c,w,h}));
-    const r=cands.reduce((best,c)=>cost(c)<cost(best)?c:best,cands[0]);
-    taken.push(r); labels.push({p,r,cx,cy});
-  }
-  /* Zone monsters: a strip the width of the box, at the top or the bottom, whichever covers fewer places. Zone number centered above the pictures. */
-  g.font='16px '+FONT; g.textAlign='center';
-  const pic=imgs.map(im=>{ const c=document.createElement('canvas'); c.width=im.w||1; c.height=im.h||1; if(im.w) c.getContext('2d').putImageData(new ImageData(im.px,im.w,im.h),0,0); return c; });
-  zones.forEach((zn,i)=>{
-    const bx=(i%8)*Z, by=Math.floor(i/8)*Z, w=Z-8, list=zn.mons.filter(m=>pic[m]), gap=8;
-    const sum=list.reduce((n,m)=>n+imgs[m].w,0), sc=Math.min(3,(w-gap*(list.length+1))/sum), rowH=Math.max(0,...list.map(m=>imgs[m].h*sc));
-    const h=Math.round(24+rowH+8), cands=[by+4,by+Z-4-h].map(y=>({x:bx+4,y,w,h}));
-    const r=cands.reduce((best,c)=>cost(c)<cost(best)?c:best,cands[0]);
-    g.lineWidth=4; g.strokeStyle='#000'; g.strokeText('Zone '+zn.z,r.x+w/2,r.y+4); g.fillStyle='#fff'; g.fillText('Zone '+zn.z,r.x+w/2,r.y+4);
-    g.imageSmoothingEnabled=false; let x=r.x+(w-(sum*sc+gap*(list.length-1)))/2;
-    /* A white glow, drawn twice so it is strong enough to lift the sprite off busy ground */
-    g.shadowColor='#000'; g.shadowBlur=12;
-    for(const m of list){ const iw=imgs[m].w*sc, ih=imgs[m].h*sc; g.drawImage(pic[m],x,r.y+h-6-ih,iw,ih); g.drawImage(pic[m],x,r.y+h-6-ih,iw,ih); x+=iw+gap; }
-    g.shadowBlur=0; g.shadowColor='transparent';
-    taken.push(r);
-  });
-  g.textAlign='left';
-  g.font='24px '+FONT;
-  for(const {p,r,cx,cy} of labels){
-    /* The game's own tile for the place, at map size so it keeps its shape, framed in white */
-    g.drawImage(snap,p.x*T,p.y*T,T,T,p.x*T,p.y*T,T,T);
-    g.strokeStyle='#fff'; g.lineWidth=2; g.strokeRect(p.x*T-1,p.y*T-1,T+2,T+2);
-    g.lineWidth=5; g.strokeStyle='#000'; g.strokeText(p.name,r.x+4,r.y+3); g.fillStyle='#ffd800'; g.fillText(p.name,r.x+4,r.y+3);
-  }
-}
-async function downloadMap(rom,name){
-  try{ await document.fonts.load('24px "DWR Mockup"'); }catch(e){}
-  const c=document.createElement('canvas'); c.width=c.height=1920; const g=c.getContext('2d'); g.putImageData(dwrMapPixels(rom),0,0); drawMapLabels(g,dwrMapInfo(rom),dwrMonsterImages(rom));
-  c.toBlob(b=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name.replace(/\.nes$/i,'')+'.map.png'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); },'image/png');
-}
 /* Opens the Sound tab and boxes the slots whose song did not fit. The box clears when you change that slot. */
 function goToSound(keys){
   State.badSlots=new Set(keys);
@@ -1737,28 +1607,38 @@ function goToSound(keys){
   const first=document.querySelector('select.trackbad');
   if(first) first.scrollIntoView({block:'center'});
 }
-function showResult(name,lines,rom){
+let lastSpoilerUrl=null;
+function showResult(name,lines,spoilerHtml){
   const bad=lines.flatMap(l=>l.keys||[]);
+  if(lastSpoilerUrl){ URL.revokeObjectURL(lastSpoilerUrl); lastSpoilerUrl=null; }
   const close=el('button',{type:'button',class:'btn',text:'OK',onclick:()=>resultDlg.close()});
-  /* The map is a spoiler, so it is offered only when the build made a spoiler log. */
-  const map=rom?el('button',{type:'button',class:'btn',text:'Download map',onclick:()=>downloadMap(rom,name)}):null;
+  const popWarn=el('p',{class:'result warn',role:'status'}); popWarn.hidden=true;
+  /* The spoiler viewer and manual download are offered whenever the build made a spoiler log. */
+  const dlSpoiler=()=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([spoilerHtml],{type:'text/html'}));
+    a.download=name+'.spoiler.html'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); };
+  const openSp=spoilerHtml?el('button',{type:'button',class:'btn',text:'Open spoiler log',onclick:()=>{
+    if(!lastSpoilerUrl) lastSpoilerUrl=URL.createObjectURL(new Blob([spoilerHtml],{type:'text/html'}));
+    const w=window.open(lastSpoilerUrl,'_blank','noopener');
+    if(!w){ popWarn.textContent='Popup blocked by browser. Allow popups or use Download spoiler log.'; popWarn.hidden=false; }
+    else { popWarn.hidden=true; } }}):null;
+  const dlSp=spoilerHtml?el('button',{type:'button',class:'btn',text:'Download spoiler log',onclick:dlSpoiler}):null;
   const go=bad.length?el('button',{type:'button',class:'btn',text:'Go to Sound',onclick:()=>{ resultDlg.close(); goToSound(bad); }}):null;
   resultDlg.replaceChildren(el('h2',{id:'resulttitle',text:'ROM downloaded'}),el('p',{class:'resultname',text:name}),
-    ...lines.flatMap(l=>[el('p',{text:l.text}),...(l.items?[el('ul',{class:'resultlist'},l.items.map(t=>el('li',{text:t})))]:[])]),el('div',{class:'resultbtns'},close,...(map?[map]:[]),...(go?[go]:[])));
+    ...lines.flatMap(l=>[el('p',{text:l.text}),...(l.items?[el('ul',{class:'resultlist'},l.items.map(t=>el('li',{text:t})))]:[])]),popWarn,
+    el('div',{class:'resultbtns'},close,...(openSp?[openSp,dlSp]:[]),...(go?[go]:[])));
   if(!resultDlg.open) resultDlg.showModal();
   close.focus();
 }
 function goBlock(out){
   const o=out||el('p',{class:'result',role:'status'});
-  /* Yellow for anything that is not progress or success, so a problem does not read as plain text. */
-  new MutationObserver(()=>{ const t=o.textContent; o.classList.toggle('warn',!!t&&!/^(Randomizing|ROM( and spoiler log)? downloaded)/.test(t)); }).observe(o,{childList:true,characterData:true,subtree:true});
+  /* The status line only carries warnings and errors; successful builds show the result dialog. */
+  new MutationObserver(()=>{ o.classList.toggle('warn',!!o.textContent); }).observe(o,{childList:true,characterData:true,subtree:true});
   State.say=t=>{ o.textContent=t; };
   /* Once the ROM is loaded, the request for it is done. */
   State.on(i=>{ if((i==='rom'||i==='*')&&State.rom&&o.textContent==='Choose your ROM first.') o.textContent=''; });
   State.addNote=t=>{ o.textContent=(o.textContent?o.textContent+' ':'')+t; };
   if(State.loadNote){ o.textContent=State.loadNote; State.loadNote=''; }
   if(wasmError) o.textContent=wasmError; else if(wasmReady&&State.checkLinkVersion) State.checkLinkVersion();
-  State.clearDone=()=>{ if(/^ROM (downloaded|and spoiler)/.test(o.textContent)) o.textContent=''; };
   const b=el('button',{type:'button',class:'btn go',text:'Randomize',onclick:async()=>{
     if(!State.rom){ const f=document.querySelector('.romfile'), st=document.querySelector('.romstat'); if(st){ st.textContent='Choose your ROM first.'; st.classList.add('romalert'); if(f) f.addEventListener('change',()=>st.classList.remove('romalert'),{once:true}); } if(f) f.focus(); return; }
     if(!wasmReady){ o.textContent=wasmError||'Still loading the randomizer. Try again in a moment.'; return; }
@@ -1772,55 +1652,56 @@ function goBlock(out){
       const data=r.data;
       const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}));
       a.download=out_name; window.lastRom={name:out_name,size:data.length}; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
-      if(r.spoilerText){ const s=document.createElement('a'); s.href=URL.createObjectURL(new Blob([r.spoilerText],{type:'text/plain'}));
-        s.download=out_name+'.spoiler.txt'; setTimeout(()=>{ s.click(); setTimeout(()=>URL.revokeObjectURL(s.href),5000); },300); }
+      if(r.spoilerHtml){ const s=document.createElement('a'); s.href=URL.createObjectURL(new Blob([r.spoilerHtml],{type:'text/html'}));
+        s.download=out_name+'.spoiler.html'; setTimeout(()=>{ s.click(); setTimeout(()=>URL.revokeObjectURL(s.href),5000); },300); }
       const hex=sum.toString(16).padStart(16,'0').toUpperCase(); State.showChecksum(hex); const last=log.slice(log.map(t=>t.includes('Out of room')).lastIndexOf(true)+1);
       const lines=[{text:'Checksum '+hex+'. The start menu shows the first 6 digits as CRC: '+hex.slice(0,6)+'.'+(last.some(t=>t.includes('No room for the checksum on the title menu'))?' This Archipelago build had no room for it, so its start menu leaves it out.':'')}];
       if(log.some(t=>t.includes('Repacked the game code'))) lines.push({text:'The game code was repacked to make room, so this checksum can differ from racers on the same flags and seed with other personal options.'});
-      { const drop=log.find(t=>t.startsWith('Out of room, so these personal options are left out'));
-        if(drop) lines.push({text:'Out of room, so these personal options are left out of this ROM: '+drop.slice(drop.indexOf(': ')+2).replace(/\.\s*$/,'')+'.'}); }
-      if(log.some(t=>t.includes('No room for the music wait loop'))) lines.push({text:'This ROM is short on space, so the custom music may slow down a little when the game is busy. '+(personalFixesWaitLoop()?'Turn off a personal option to fix it.':(()=>{ const on=SPACE_FLAGS.filter(id=>State.v[id]).map(id=>State.find(id)[1]); if(State.pack) on.splice(1,0,'Custom Music Pack'); return on.length?'Try turning off one of: '+on.slice(0,5).join(', ')+'.':'Turn off a flag or a music pick to fix it.'; })())});
+      { const drops=log.filter(t=>t.startsWith('Out of room, so these personal options are left out')).map(t=>t.slice(t.indexOf(': ')+2).replace(/\.\s*$/,'')).filter(Boolean);
+        if(drops.length) lines.push({text:'Out of room, so these personal options are left out of this ROM: '+drops.join(', ')+'.'}); }
+      if(last.some(t=>t.includes('No room for the music wait loop'))) lines.push({text:'This ROM is short on space, so the custom music may slow down a little when the game is busy. '+(personalFixesWaitLoop()?'Turn off a personal option to fix it.':(()=>{ const on=SPACE_FLAGS.filter(id=>State.v[id]).map(id=>State.find(id)[1]); if(State.pack&&!themeMusicName()) on.splice(1,0,'Custom Music Pack'); else if(themeMusicName()) on.splice(1,0,'Theme Music'); return on.length?'Try turning off one of: '+on.slice(0,5).join(', ')+'.':'Turn off a flag or a music pick to fix it.'; })())});
       if(last.some(t=>t.includes('No room for the Hauksness whistle stop'))) lines.push({text:'The Hauksness Warp Whistle stop did not fit in this ROM, so the whistle has the 6 towns only.'});
       if(picks.count&&((State.v.nomusic|0)||log.some(t=>t.includes('Disable Music is on')))){
         /* Nothing failed to fit: the pack was never put in the ROM. */
         lines.push({text:'Disable Music is on, so the music pack was left out of the ROM.'});
       } else if(picks.count){
-        /* Placed songs are the log lines ending in (N bytes, bank B); the title starts after the padded slot name. */
+        /* Placed songs are the log lines ending in (N bytes, bank B) or (N bytes, banks 8+9); the title starts after the padded slot name. */
         const left={}; let bytes=0, placed=0;
-        last.forEach(t=>{ const m=/\((\d+) bytes, bank \d\)\s*$/.exec(t); if(!m) return; const title=t.slice(15,m.index).trim(); left[title]=(left[title]||0)+1; bytes+=+m[1]; placed++; });
+        last.forEach(t=>{ const m=/\((\d+) bytes, banks? (?:\d+|8\+9)\)\s*$/.exec(t); if(!m) return; const title=t.slice(15,m.index).trim(); left[title]=(left[title]||0)+1; bytes+=+m[1]; placed++; });
         if(log.some(t=>t.includes('keeping the original music'))){
           lines.push({text:'The music pack did not fit in this ROM, so the default game music plays, and the stat scroll plays the built-in credits song.'});
         } else {
           /* The log shows 'Group: Title', so match on the end. */
           const missed=picks.list.filter(p=>{ const k=Object.keys(left).find(t=>left[t]>0&&(t===p.title||t.endsWith(': '+p.title))); if(k){ left[k]--; return false; } return true; });
-          /* Banks 6 and 3, plus banks 5 and 4 when the log says they held songs. */
-          const bk=n=>{ const m=last.map(t=>new RegExp('Music bank '+n+': (\\d+) bytes').exec(t)).find(Boolean); return m?+m[1]:0; },
-            room=ROOMS[0]+ROOMS[1]+bk(5)+bk(4);
+          const mb=last.map(t=>/Music banks: (\d+) bytes/.exec(t)).find(Boolean),
+            room=mb?+mb[1]:ROOMS.reduce((a,b)=>a+b,0);
           lines.push({text:'Music: '+(picks.count-missed.length)+' of '+picks.count+' songs placed ('+(bytes/1024).toFixed(1)+' KB of '+(room/1024).toFixed(1)+' KB). Slots without a song play the default game music.'+(last.some(t=>t.includes('the stat scroll is silent'))?' The stat scroll has no song, so it is silent.':'')});
           if(missed.length) lines.push({text:'These songs did not fit, so their slots play the default game music:',items:missed.map(p=>p.tag+': '+p.title),keys:missed.map(p=>p.key)});
         }
+      } else if(themeMusicName()&&log.some(t=>t.includes('keeping the original music'))){
+        lines.push({text:'Theme Music did not fit in this ROM, so the default game music plays, and the stat scroll plays the built-in credits song.'});
       }
       o.textContent=''; if(State.logSeed) State.logSeed();
-      showResult(out_name,lines,r.spoilerText?data:null);
+      showResult(out_name,lines,r.spoilerHtml);
     }catch(e){ o.textContent=e.message||'Something went wrong while randomizing.'; }
     b.disabled=false; }});
   /* Not kept between visits, so a racer never gets a spoiler checksum by accident. A personal preset saved with it on turns it back on. */
   const sp=el('button',{type:'button',class:'tog',role:'checkbox',id:'spoilerlog','aria-labelledby':'spoilerlogn','aria-describedby':'spoilerlogd'});
   const spaint=()=>{ const on=!!State.spoiler; sp.dataset.state=on?'1':'0'; sp.setAttribute('aria-checked',on?'true':'false');
     sp.replaceChildren(el('span',{class:'mark','aria-hidden':'true',text:on?'[x]':'[ ]'})); spoiler.classList.toggle('spoileron',on); };
-  sp.addEventListener('click',()=>{ State.spoiler=!State.spoiler; spaint(); State.showChecksum(''); State.clearDone&&State.clearDone(); });
+  sp.addEventListener('click',()=>{ State.spoiler=!State.spoiler; spaint(); State.showChecksum(''); State.emit('spoiler'); });
   /* A personal preset saves the Spoiler Log choice and puts it back. */
-  State.setSpoiler=on=>{ if(!!State.spoiler===on) return; State.spoiler=on; spaint(); State.showChecksum(''); State.clearDone&&State.clearDone(); };
+  State.setSpoiler=on=>{ if(!!State.spoiler===on) return; State.spoiler=on; spaint(); State.showChecksum(''); State.emit('spoiler'); };
   sp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); sp.click(); } });
   const spoiler=el('div',{class:'opt k-toggle spoilertag','data-id':'spoilerlog'},sp,
     el('label',{class:'name',id:'spoilerlogn',for:'spoilerlog',text:'Spoiler Log',onclick:e=>{e.preventDefault();sp.click();sp.focus();}}),
-    el('p',{class:'desc',id:'spoilerlogd',text:'Downloads a spoiler log with the ROM. Changes the checksum.'}));
+    el('p',{class:'desc',id:'spoilerlogd',text:'Downloads an interactive HTML spoiler log with the ROM. Changes the checksum.'}));
   spaint();
   return {button:b,result:o,spoiler};
 }
 /* Saved presets stay in this browser. */
 const PRESET_KEY='dwrSavedPresets';
-function savedPresets(){ try{ const v=JSON.parse(localStorage.getItem(PRESET_KEY)); return Array.isArray(v)?v:[]; }catch(e){ return []; } }
+function savedPresets(){ try{ const v=JSON.parse(localStorage.getItem(PRESET_KEY)); return Array.isArray(v)?v.filter(p=>p&&typeof p.name==='string'&&typeof p.flags==='string'):[]; }catch(e){ return []; } }
 function storePresets(list){ try{ localStorage.setItem(PRESET_KEY,JSON.stringify(list)); return true; }catch(e){ return false; } }
 function presetArea(){
   const grid=el('div',{class:'presetgrid'}), mine=el('div',{class:'presetgrid'}), saved=el('div',{class:'presetsaved'},el('span',{text:'Saved'}),mine);
@@ -1846,7 +1727,7 @@ function presetArea(){
     grid.replaceChildren(...presetButtons('mini',applyPreset));
     saved.hidden=!savedPresets().length;
     mine.replaceChildren(...savedPresets().map(p=>el('span',{class:'savedpreset'},
-      el('button',{type:'button',class:'mini preset',title:p.flags,text:p.name,onclick:e=>{ applyPreset(p.name,()=>State.setFlags(p.flags),e.currentTarget);
+      el('button',{type:'button',class:'mini preset',title:p.flags+(p.spoiler?' (Spoiler Log on)':''),text:p.name,onclick:e=>{ applyPreset(p.name,()=>State.setFlags(p.flags),e.currentTarget);
         /* Presets saved before the Spoiler Log was kept have no field: leave the checkbox as it is. */
         if(State.lastOk!==false&&typeof p.spoiler==='boolean'&&State.setSpoiler) State.setSpoiler(p.spoiler); }}),
       el('button',{type:'button',class:'mini presetdel','aria-label':'Delete preset '+p.name,text:'X',onclick:e=>{
@@ -1907,13 +1788,16 @@ function summaryList(){
   /* Counts only is on until the player turns it off. */
   let compact=true; try{ compact=localStorage.getItem(KEY)!=='0'; }catch(e){}
   function line(it){ const x=State.v[it[0]]|0;
+    if(it[0]==='thememusic') return el('li',null,it[1]+': Off');
     if(it[3]===S) return el('li',null,it[1]+': '+it[4][x]);
     return el('li',null,it[1],(x===2?' (random)':''),it[4]==='bank'?' ['+BANK_LEVELS[State.bankLevel].name+', cap '+State.bankCap+']':''); }
-  function lines(t){ const rows=t.items.filter(it=>it[3]!=='pack'&&isActive(it)).map(line);
-    if(State.pack&&t.items.some(it=>it[0]==='pack')) rows.push(el('li',null,'Music pack: '+State.pack.name+(assignedCount()?' ('+assignedCount()+' chosen)':'')+(State.v.nomusic?' (left out: Disable Music is on)':'')));
+  function lines(t){ const rows=t.items.filter(it=>it[3]!=='pack'&&it[0]!=='sprite'&&isActive(it)).map(line);
+    if(State.pack&&t.items.some(it=>it[0]==='pack')) rows.push(el('li',null,'Music pack: '+State.pack.name+(assignedCount()?' ('+assignedCount()+' chosen)':'')+(State.v.nomusic?' (left out: Disable Music is on)':themeMusicName()?' (disabled: Theme Music is on)':'')));
+    if(State.spoiler&&t.id==='speed') rows.push(el('li',{style:'color:#ffd23f',text:'Spoiler Log (changes checksum)'}));
     return rows; }
   function paint(){ ul.innerHTML='';
     ul.classList.toggle('sumfull',!compact);
+    if(State.spoiler) ul.append(el('li',{style:'color:#ffd23f;font-weight:700',text:'Spoiler Log: On (changes checksum)'}));
     TABS.forEach(t=>{ const n=tabCount(t); if(!n) return;
       if(compact){
         const d=el('details',null,el('summary',null,el('span',{text:t.label}),el('span',{class:'count',text:String(n)})),el('ul',{class:'sumlist'},lines(t)));
@@ -1935,6 +1819,11 @@ const COMFORT=PERSONAL, COMFORT_KEY='dwrComfort';
 try{ const v=JSON.parse(localStorage.getItem(COMFORT_KEY)); COMFORT.forEach(id=>{ if(v&&id in v) State.v[id]=v[id]?1:0; }); }catch(e){}
 /* The chosen hero sprite survives a reload too, saved by name so list changes can't swap it. */
 try{ const i=State.find('sprite')[4].indexOf(localStorage.getItem('dwrSprite')); if(i>0) State.v.sprite=i; }catch(e){}
+try{ const saved=localStorage.getItem('dwrTheme');
+  if(saved!==null){ const i=State.find('theme')[4].indexOf(saved); if(i>=0) State.v.theme=i; }
+  else if(State.v.winter|0){ State.v.theme=1; }
+  State.v.winter=(State.v.theme|0)===1?1:0; }catch(e){}
+try{ const tm=localStorage.getItem('dwrThemeMusic'); State.v.thememusic=(tm===null)?1:(tm==='1'?1:0); }catch(e){}
 /* The address carries the flags and seed, so copying it shares the setup. */
 try{ const q=new URLSearchParams(location.hash.slice(1)), f=q.get('f'), sd=q.get('s'), ver=q.get('v');
   /* A link sets the gameplay flags. The reader's own personal options are kept, and the page says so when the link asked for others. */
@@ -1956,6 +1845,8 @@ State.checkLinkVersion=()=>{ const cur=dwrVersion(); if(!cur||!State.addNote) re
 State.on(()=>{ try{ const v=dwrVersion(); if(!v) return; history.replaceState(null,'','#f='+State.flags(true)+'&s='+State.seed+'&v='+v); }catch(e){} });
 State.on(()=>{ try{ localStorage.setItem(COMFORT_KEY,JSON.stringify(Object.fromEntries(COMFORT.map(id=>[id,State.v[id]?1:0])))); }catch(e){} });
 State.on(()=>{ try{ localStorage.setItem('dwrSprite',State.find('sprite')[4][State.v.sprite|0]||'Random'); }catch(e){} });
+State.on(()=>{ try{ localStorage.setItem('dwrTheme',State.find('theme')[4][State.v.theme|0]||'Classic'); }catch(e){} });
+State.on(()=>{ try{ localStorage.setItem('dwrThemeMusic',State.v.thememusic?'1':'0'); }catch(e){} });
 FileStore.get('pack').then(p=>{ if(p&&!State.pack){ try{ const songs=songsFromPack(p.text); if(songs.length) setPack({name:p.name,songs,text:p.text}); }catch(e){} } });
 
 /* Accessible tabs: roving tabindex, arrows/Home/End, aria-selected. orient: 'h' or 'v' */
@@ -1967,24 +1858,32 @@ function makeTabs(list, panel, tabs, render, orient, label){
   function scoped(fn){ if(scope) scope.forEach(off=>off()); scope=State.scope=[]; try{ fn(); } finally{ State.scope=null; } }
   const prev = orient==='v'?'ArrowUp':'ArrowLeft', next = orient==='v'?'ArrowDown':'ArrowRight';
   function select(id, focus){
-    cur=id; tabs.forEach(t=>{ const b=btns[t.id]; const on=t.id===id; b.setAttribute('aria-selected',on); b.tabIndex=on?0:-1; b.classList.toggle('active',on); });
+    cur=id;
+    const roleTabs=tabs.filter(t=>btns[t.id].getAttribute('role')==='tab');
+    const anyRoleTabOn=roleTabs.some(t=>t.id===id);
+    tabs.forEach(t=>{ const b=btns[t.id]; const on=t.id===id; const isTab=b.getAttribute('role')==='tab';
+      if(isTab){ b.setAttribute('aria-selected',on); b.tabIndex=(on||(!anyRoleTabOn&&t.id===roleTabs[0].id))?0:-1; }
+      else { b.setAttribute('aria-pressed',on?'true':'false'); b.tabIndex=0; }
+      b.classList.toggle('active',on); });
     panel.setAttribute('role','tabpanel'); panel.setAttribute('aria-labelledby','tab-'+id); panel.innerHTML='';
     scoped(()=>render(tabs.find(t=>t.id===id), panel)); if(focus) btns[id].focus();
   }
-  tabs.forEach((t,i)=>{
+  tabs.forEach(t=>{
     const b=el('button',{type:'button',class:'tab',role:'tab',id:'tab-'+t.id,'data-id':t.id});
     b.append(...(t.contents?t.contents(t):[document.createTextNode(t.label)]));
     b.addEventListener('click',()=>select(t.id));
-    b.addEventListener('keydown',e=>{ let n=null; const k=e.key;
-      if(k===next) n=(i+1)%tabs.length; else if(k===prev) n=(i-1+tabs.length)%tabs.length; else if(k==='Home') n=0; else if(k==='End') n=tabs.length-1;
+    b.addEventListener('keydown',e=>{ if(b.getAttribute('role')!=='tab') return;
+      const roleTabs=tabs.filter(x=>btns[x.id].getAttribute('role')==='tab'), idx=roleTabs.indexOf(t);
+      let n=null; const k=e.key;
+      if(k===next) n=(idx+1)%roleTabs.length; else if(k===prev) n=(idx-1+roleTabs.length)%roleTabs.length; else if(k==='Home') n=0; else if(k==='End') n=roleTabs.length-1;
       if(k==='Tab'&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey){ const f=panel.querySelector('.opts button,.opts input,.opts select')||document.querySelector('.panel .opts button,.panel .opts input,.panel .opts select'); if(f){ e.preventDefault(); f.focus(); } return; }
-      if(n!=null){ e.preventDefault(); select(tabs[n].id,true); } });
+      if(n!=null){ e.preventDefault(); select(roleTabs[n].id,true); } });
     btns[t.id]=b; if(t.sep) list.append(el('div',{class:'menusep',role:'separator'})); if(t.head) list.append(el('div',{class:'menuhead',role:'presentation',text:t.head})); list.append(b);
   });
   return {select, btns, scoped, current:()=>cur};
 }
-/* Count of active (non-default) items in a tab */
-function tabCount(t){ return t.items.filter(isActive).length; }
+/* Count of active (non-default) items in a tab (excluding hidden sprite selector) */
+function tabCount(t){ return t.items.filter(it=>it[0]!=='sprite'&&isActive(it)).length; }
 function liveBadge(t){ const s=el('span',{class:'count'}); const p=()=>{ s.replaceChildren(String(tabCount(t)),el('span',{class:'sr',text:' on'})); }; State.on(p); p(); return s; }
 /* Links that skip ahead, first in the tab order. They show only while focused. */
 function skipLinks(){
@@ -2062,7 +1961,13 @@ function buildHeroFrames(name){
   const flags='IVIAAVCEKACAAAAAAAAAAEAUAAQBAAAAABYCAAAA', file='/DWR.1.'+flags+'.nes';
   FS.writeFile('/input.nes',State.rom.bytes);
   Module.ccall('custom_music_clear',null,[],[]);
-  const sum=Module.ccall('dwr_randomize','bigint',['string','bigint','string','string','string'],['/input.nes',1n,flags,name,'/']);
+  Module.ccall('dwr_set_spoiler',null,['number'],[0]);
+  Module.ccall('dwr_set_theme','number',['string'],['Classic']);
+  Module.ccall('dwr_set_theme_music',null,['number'],[0]);
+  const prevLog=window.dwrLog; window.dwrLog=[];
+  let sum;
+  try{ sum=Module.ccall('dwr_randomize','bigint',['string','bigint','string','string','string'],['/input.nes',1n,flags,name,'/']); }
+  finally{ window.dwrLog=prevLog; }
   if(sum===0n) return null;
   const rom=FS.readFile(file); FS.unlink(file);
   const content=16, chr=rom.length-0x4000+0x2000;
@@ -2198,8 +2103,8 @@ const tabsApi=makeTabs(tabList,panel,tabs,(t,p)=>{
 tabsApi.select(TABS[0].id);
 /* Escape leaves the Changelog for the settings tab you were on. */
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&tabsApi.current()==='changelog'){ tabsApi.select(lastTab); tabsApi.btns[lastTab].focus(); } });
-/* The Changelog button sits in the title header. It glows until the newest entry has been opened. */
-{ const cb=tabsApi.btns.changelog; cb.classList.add('clogbtn'); if(clogSeen()!==CHANGELOG[0].id) cb.classList.add('glow'); setTimeout(()=>document.querySelector('.title').append(cb),0); }
+/* The Changelog button sits in the title header as a normal focusable button. It glows until the newest entry has been opened. */
+{ const cb=tabsApi.btns.changelog; cb.removeAttribute('role'); cb.removeAttribute('aria-selected'); cb.setAttribute('aria-pressed','false'); cb.tabIndex=0; cb.classList.add('clogbtn'); if(clogSeen()!==CHANGELOG[0].id) cb.classList.add('glow'); setTimeout(()=>document.querySelector('.title').append(cb),0); }
 cmd.append(tabList);
 /* Search: shows every matching setting from all categories in the main panel. */
 function searchWin(){
@@ -2220,8 +2125,9 @@ function searchWin(){
   document.addEventListener('keydown',e=>{ if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)){ e.preventDefault(); inp.focus(); inp.select(); } });
   inp.addEventListener('keydown',e=>{ if(e.key==='Escape'&&(inp.value||chg.checked||rmx.checked)){ e.preventDefault(); inp.value=''; chg.checked=false; rmx.checked=false; show(); } });
   /* Choosing a category ends the search. */
-  tabList.addEventListener('click',()=>{ inp.value=''; chg.checked=false; rmx.checked=false; note.textContent=''; });
-  tabList.addEventListener('keydown',()=>{ inp.value=''; chg.checked=false; rmx.checked=false; note.textContent=''; });
+  const clearSearch=()=>{ inp.value=''; chg.checked=false; rmx.checked=false; note.textContent=''; };
+  tabList.addEventListener('click',clearSearch);
+  tabList.addEventListener('keydown',e=>{ if(['ArrowUp','ArrowDown','Home','End','Enter',' '].includes(e.key)) clearSearch(); });
   return el('section',{class:'win searchwin'},el('h2',{text:'Flags'}),inp,el('div',{class:'searchrow'},chgRow,rmxRow),note);
 }
 const spaceLine=el('p',{class:'spaceline',role:'status'});
@@ -2241,9 +2147,9 @@ function checkSpace(){ spaceTimer=null;
        can say "No room for ..." about code that is in the ROM after all. The pack being dropped is said between
        attempts, so that line is kept from anywhere. */
     const log=r.log||[], from=log.map(t=>/^Using seed#/.test(t)).lastIndexOf(true), lastLog=from<0?log:log.slice(from);
-    const handMissed=lastLog.map(t=>/^\s*(.+?)\s+no room for its song/.exec(t)).filter(Boolean)
+    const handMissed=(!themeMusicName()&&r.picks&&r.picks.count)?lastLog.map(t=>/^\s*(.+?)\s+no room for its song/.exec(t)).filter(Boolean)
       .map(m=>LOG_SLOT[m[1]]).filter(n=>n&&State.assign&&State.assign[slotKey('Tracks',n)]!=null)
-      .map(n=>({name:n,key:slotKey('Tracks',n)}));
+      .map(n=>({name:n,key:slotKey('Tracks',n)})):[];
     const missed=((r.picks&&r.picks.missed)||[]).concat(handMissed), moved=(State.autoDefaulted||[]).concat(missed.map(m=>m.name)); State.autoDefaulted=null;
     const left=lastLog.filter(t=>/, keeping the|no room/i.test(t)&&!/no room for its song|retrying/i.test(t)).concat(log.filter(t=>/^Out of room with the music pack/.test(t))).map(t=>t.replace(/\.$/,''))
       .concat(moved.map(n=>n+' set to Default: no room for its song'));
@@ -2264,7 +2170,8 @@ const sizeBtn=el('button',{type:'button',class:'mini',text:'Flag sizes',title:'H
 const sizeOut=el('div',{class:'flagsizes',role:'status'});
 const sizeDlg=el('dialog',{class:'win resultwin','aria-labelledby':'sizetitle'});
 document.body.append(sizeDlg);
-let sizing=false;
+let sizing=false, sizeAbort=false;
+sizeDlg.addEventListener('close',()=>{ sizeAbort=true; });
 sizeBtn.addEventListener('click',async()=>{
   if(sizing) return;
   const ok=el('button',{type:'button',class:'btn',text:'OK',onclick:()=>sizeDlg.close()});
@@ -2274,28 +2181,32 @@ sizeBtn.addEventListener('click',async()=>{
   if(!State.rom||!wasmReady){ sizeOut.textContent='Load a ROM first.'; return; }
   const sizeKey=buildKey(false);
   if(sizeCache&&sizeCache.rom===State.rom&&sizeCache.key===sizeKey){ sizeOut.replaceChildren(...sizeCache.nodes.map(n=>n.cloneNode(true))); return; }
-  sizing=true; sizeBtn.disabled=true; sizeOut.setAttribute('aria-busy','true'); sizeOut.textContent='Measuring. This builds the ROM once per flag, so it can take a minute...';
+  sizing=true; sizeAbort=false; sizeBtn.disabled=true; sizeOut.setAttribute('aria-busy','true'); sizeOut.textContent='Measuring. This builds the ROM once per flag, so it can take a minute...';
   const tick=()=>new Promise(r=>setTimeout(r,0));
   try{
     const free=()=>{ const r=buildOnce(); return r.data?freeBytes(r.data):null; };
     const r0=buildOnce(), now=r0.data?freeBytes(r0.data):null;
+    if(sizeAbort||buildKey(false)!==sizeKey) return;
     /* Music: the placed songs are the log lines ending in (N bytes, bank B), from the build attempt that made the ROM. */
     const l0=r0.log||[], l1=l0.slice(l0.map(t=>t.includes('Out of room')).lastIndexOf(true)+1);
     let musicBytes=0, musicSongs=0;
-    l1.forEach(t=>{ const m=/\((\d+) bytes, bank \d\)\s*$/.exec(t); if(m){ musicBytes+=+m[1]; musicSongs++; } });
+    l1.forEach(t=>{ const m=/\((\d+) bytes, banks? (?:\d+|8\+9)\)\s*$/.exec(t); if(m){ musicBytes+=+m[1]; musicSongs++; } });
     if(now===null){ sizeOut.textContent='These flags do not fit, so sizes cannot be measured. Turn some flags off.'; return; }
-    const items=State.all().filter(it=>(it[3]==='c'||it[3]==='t')&&it[3]!=='pack'&&FLAG_MAP[it[0]]);
+    const items=State.all().filter(it=>(it[3]==='c'||it[3]==='t')&&it[3]!=='pack'&&!VIA_MAPTYPE.includes(it[0])&&(FLAG_MAP[it[0]]||it[0]==='quickswap'));
     const rows=[]; let skipped=0;
     /* Flags that cannot be on beside the current flags are skipped. A build with both would be a different ROM. */
     const blocksOn=id=>Object.keys(DEPENDS).some(o=>DEPENDS[o].blockedBy&&DEPENDS[o].blockedBy.includes(id)&&(State.v[o]|0));
     for(let i=0;i<items.length;i++){
+      if(sizeAbort||buildKey(false)!==sizeKey) return;
       const it=items[i], id=it[0], cur=State.v[id]|0, on=cur!==0;
       if(!on&&(needsOff(id)||blocksOn(id))){ skipped++; continue; }
       sizeOut.textContent='Measuring '+(i+1)+' of '+items.length+'...';
       await tick();
+      if(sizeAbort||buildKey(false)!==sizeKey) return;
       State.v[id]=on?0:1; let other; try{ other=free(); }catch(e){ other=null; } State.v[id]=cur;
       rows.push({name:it[1],on,bytes:other===null?null:(on?other-now:now-other)});
     }
+    if(sizeAbort||buildKey(false)!==sizeKey) return;
     sizeOut.textContent='';
     const fmt=b=>b===null?'will not fit':(b>=0?b:0)+' bytes';
     const part=(title,list)=>{ if(!list.length) return; sizeOut.append(el('div',{class:'fsh',text:title}));

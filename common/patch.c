@@ -12,7 +12,7 @@
  * @param ... A series of uint8_t bytes, the patch data
  * @return The address of the end of the patch
  */
-uint16_t vpatch(const dw_rom *rom, const uint32_t address, const uint32_t size,
+uint32_t vpatch(const dw_rom *rom, const uint32_t address, const uint32_t size,
         ...)
 {
     uint32_t i;
@@ -26,7 +26,7 @@ uint16_t vpatch(const dw_rom *rom, const uint32_t address, const uint32_t size,
         *(p++) = va_arg(arg, int);
     }
     va_end(arg);
-    return p - rom->content;
+    return (uint32_t)(p - rom->content);
 }
 
 /**
@@ -38,7 +38,7 @@ uint16_t vpatch(const dw_rom *rom, const uint32_t address, const uint32_t size,
  * @param data An array of bytes to use for the patch.
  * @return The address of the end of the patch
  */
-uint16_t patch(const dw_rom *rom, uint32_t address, const uint32_t size,
+uint32_t patch(const dw_rom *rom, uint32_t address, const uint32_t size,
                       const uint8_t *data)
 {
     uint32_t i;
@@ -49,7 +49,7 @@ uint16_t patch(const dw_rom *rom, uint32_t address, const uint32_t size,
     for (i=0; i < size; i++) {
         *(p++) = data[i];
     }
-    return p - rom->content;
+    return (uint32_t)(p - rom->content);
 }
 
 /**

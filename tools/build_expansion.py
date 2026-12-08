@@ -16,6 +16,9 @@ CREDITS_LABELS = (
     ('CREDITS_FAMISTUDIO_INIT', 'famistudio_init'),
     ('CREDITS_FAMISTUDIO_PLAY', 'famistudio_music_play'),
     ('CREDITS_FAMISTUDIO_UPDATE', 'famistudio_update'),
+    # Stats-screen tables filled by setup_expansion() in bank 4.
+    ('SPELL_LEVEL_TABLE', 'spell_level_table'),
+    ('MAGIC_KEY_ROW', 'magic_key_row'),
     # End of bank 4's credits code: custom music puts songs above it (BANK4_HIGH in custom_music.c).
     ('CREDITS_CODE_END', 'credits_code_end'),
     # End of bank 3's credits code: custom music copies its driver to FT_BASE, so this must stay below it.
@@ -146,17 +149,21 @@ def main():
         raise SystemExit("asm6f not found: add it to PATH or set ASM6F")
     if run([asm6, '-q', '-m', '-f', '-dDWR_BUILD', 'credits.asm', 'credits.nes']
             ).returncode:
-        return -1
+        return 1
 
-    with open('credits.nes', 'rb') as f:
-        f.seek(0xc000 + 16)
-        expansion= f.read(0x10000)
-        f.seek(0x1c288 + 16)
-        b3_patch = f.read(0xf35b - 0xc288)
-    generate_header()
-    generate_c_file(b3_patch, expansion)
-    remove('credits.nes')
-    remove('credits.lua')
+    try:
+        with open('credits.nes', 'rb') as f:
+            f.seek(0xc000 + 16)
+            expansion = f.read(0x10000)
+            f.seek(0x1c288 + 16)
+            b3_patch = f.read(0xf35b - 0xc288)
+        generate_header()
+        generate_c_file(b3_patch, expansion)
+    finally:
+        for tmp in ('credits.nes', 'credits.lua'):
+            if exists(tmp):
+                remove(tmp)
+    return 0
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

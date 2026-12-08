@@ -2,24 +2,28 @@
 """Assembles the Dn-FamiTracker driver and wrapper into common/ft_driver.h.
 Usage: gen_driver.py CC65_BIN_DIR ASM6F_EXE (run from a scratch directory)
 
-Layout of a music bank (banks 6, 3, 5 and 4 hold identical copies; bank 4 also holds the credits code
-  at $A000, so its songs go below and above that):
-  $8000-$80ff  left free (bank 3 uses it; banks 4 and 6 hold the credits hook at $8000-$8033)
+Layout of a music bank (each 16 KB music bank holds an identical copy of the driver; bank 4 also holds
+  the credits code at $A000, so its songs go below and above that):
+  $8000-$80ff  left free (bank 3 uses it; banks 4, 6 and 8 hold the credits hook at $8000-$8033)
   $8100-       driver, wrapper and tables
   FT_SONGS-    song data, different per bank
 
-A song's high address byte in the hi table carries its bank in bits 7-6, since songs sit at $80xx-$BFxx:
-  the bank minus 3: %00 bank 3, %01 bank 4, %10 bank 5, %11 bank 6. The wrapper keeps those two bits in BANKSEL
-  (0 is bank 3, which always holds a driver, so a cleared selector is safe; custom_music.c BANK_SELECT turns
-  it into a bank number) and rebuilds the address with and #$3f, ora #$80.
+Each song's bnk entry holds a 4-bit bank_map index (0-14 for 16 KB music banks, 15 for a 32 KB
+  credits song spanning banks 8+9). The wrapper stores that index in BANKSEL; custom_music.c looks up
+  the PRG bank through a 16-byte bank_map table (mapping any power-on value 0-15 to a valid driver bank).
+  hi holds the full high address byte ($80-$FF, so 32 KB credits songs can cross $C000 into bank 9).
 """
-import os, re, subprocess, sys
+import os, re, subprocess, sys, tempfile
 
+if len(sys.argv) != 3:
+    print("Usage: gen_driver.py CC65_BIN_DIR ASM6F_EXE", file=sys.stderr)
+    sys.exit(1)
 CC65, ASM = sys.argv[1:3]
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 
-src = open(HERE + '/driver/driver.s', encoding='utf8').read()
+with open(os.path.join(HERE, 'driver', 'driver.s'), encoding='utf8') as f:
+    src = f.read()
 line = [l for l in src.splitlines() if l.startswith('\t.addr * + 2')][0]
 patched = src.replace('ft_music_addr:\n' + line, 'ft_music_addr = $6bf0')
 assert patched != src
@@ -31,9 +35,14 @@ assert no_pal != patched
 ZP_END = '\nvar_currentChannel:'
 assert no_pal.count(ZP_END) == 1
 no_pal = no_pal.replace(ZP_END, '\n.segment "BSS"' + ZP_END)
-open('driver2.s', 'w', encoding='utf8').write(no_pal)
 
-open('drv.cfg', 'w').write('''MEMORY {
+_tmp = tempfile.TemporaryDirectory()
+TMP = _tmp.name
+with open(os.path.join(TMP, 'driver2.s'), 'w', encoding='utf8') as f:
+    f.write(no_pal)
+
+with open(os.path.join(TMP, 'drv.cfg'), 'w', encoding='utf8') as f:
+    f.write('''MEMORY {
  ZP: start=$D0,size=$0E,type=rw,file="";
  RAM: start=$6900,size=$200,type=rw,file="";
  PRG: start=$8100,size=$3F00,type=ro,file=%O;
@@ -46,11 +55,14 @@ SEGMENTS {
 }
 ''')
 CA65_DEFINES = ['RELOCATE_MUSIC', 'USE_OLDVIBRATO', 'NAMCO_CHANNELS=8', 'CHANNEL_CONTROL']
-subprocess.check_call([CC65 + '/ca65', '-g', 'driver2.s', '-I', HERE + '/driver', '--bin-include-dir', HERE + '/driver']
-                      + [a for d in CA65_DEFINES for a in ('-D', d)] + ['-o', 'drv.o'])
-subprocess.check_call([CC65 + '/ld65', '-o', 'drv.bin', '-C', 'drv.cfg', '-Ln', 'drv.lbl', 'drv.o'])
-L = {m[2]: int(m[1], 16) for m in re.finditer(r'al (\w+) \.(\w+)', open('drv.lbl').read())}
-D = open('drv.bin', 'rb').read()
+subprocess.check_call([os.path.join(CC65, 'ca65'), '-g', 'driver2.s', '-I', os.path.join(HERE, 'driver'),
+                       '--bin-include-dir', os.path.join(HERE, 'driver')]
+                      + [a for d in CA65_DEFINES for a in ('-D', d)] + ['-o', 'drv.o'], cwd=TMP)
+subprocess.check_call([os.path.join(CC65, 'ld65'), '-o', 'drv.bin', '-C', 'drv.cfg', '-Ln', 'drv.lbl', 'drv.o'], cwd=TMP)
+with open(os.path.join(TMP, 'drv.lbl'), encoding='utf8') as f:
+    L = {m[2]: int(m[1], 16) for m in re.finditer(r'al (\w+) \.(\w+)', f.read())}
+with open(os.path.join(TMP, 'drv.bin'), 'rb') as f:
+    D = f.read()
 W = 0x8100 + len(D)
 
 # ZP-SWAP-BEGIN
@@ -68,7 +80,7 @@ ZP_SCRATCH = [a for a in range(0xd0, 0xdc) if a not in (0xd3, 0xd8, 0xd9)]
 ZP_KEPT = [0xdc, 0xdd]
 # Nothing to do while the game's own music plays and no new song is wanted, so skip the swap too. A pending
 # request (RAW) still goes through the remap below, which turns a cave floor into the Cave song.
-swap_in = ' lda SONG\n bpl full\n lda RAW\n bne full\n lda WANT\n cmp CUR\n bne full\n lda $03bf\n cmp #$5a\n bne full\n rts\nfull:\n'
+swap_in = ' lda SONG\n bpl full\n lda RAW\n bne full\n lda WANT\n cmp CUR\n bne full\n lda DMC_CUR\n cmp DMC_TGT\n bne full\n lda $03bf\n cmp #$5a\n bne full\n rts\nfull:\n'
 swap_in +=''.join(f' lda ${a:02x}\n sta ${0x6b00 + a - 0xd0:04x}\n' for a in ZP_SCRATCH)
 swap_in += ''.join(f' lda ${a:02x}\n sta ${0x6b00 + a - 0xd0:04x}\n lda ${0x6b40 + a - 0xd0:04x}\n sta ${a:02x}\n' for a in ZP_KEPT)
 swap_out = ''.join(f' lda ${a:02x}\n sta ${0x6b40 + a - 0xd0:04x}\n lda ${0x6b00 + a - 0xd0:04x}\n sta ${a:02x}\n' for a in ZP_KEPT)
@@ -77,13 +89,19 @@ swap_out += ''.join(f' lda ${0x6b00 + a - 0xd0:04x}\n sta ${a:02x}\n' for a in Z
 
 NOISE_ONLY = {0, 3, 4, 7, 8, 10, 11, 18}  # 2 (the town footstep) mutes square 2 as the original game does
 SFXMASK = ','.join('$e7' if i in NOISE_ONLY else '$e5' for i in range(32))
-open('wrap.asm', 'w').write(f'''
+with open(os.path.join(TMP, 'wrap.asm'), 'w', encoding='utf8') as f:
+    f.write(f'''
 INIT={L['ft_music_init']}
 PLAY={L['ft_music_play']}
+PFLAGS={L['var_PlayerFlags']}
 CH={L['var_Channels']}
 PF={L['var_ch_PrevFreqHigh']}
 TRIG={L['var_ch_Trigger']}
+CSFX_ON=$6beb
+JDONE=$6bed
 MA=$6bf0
+DMC_CUR=$6bee
+DMC_TGT=$6bef
 DELAY=$6bf8
 JG=$6bfa
 BANKSEL=$6bf9
@@ -114,6 +132,12 @@ wrap:
  sta PEND
  sta SKIP
  sta DROPPED
+ sta BANKSEL
+ sta CSFX_ON
+ sta JDONE
+ sta DMC_CUR
+ sta DMC_TGT
+ sta $4011
 ok:
  ; A new request is told apart by map once (the request hook used to do this in the fixed bank):
  ; Hauksness has its own song, the old man caves keep what was playing, and floors in a cave
@@ -123,6 +147,21 @@ ok:
  lda #0
  sta RAW
  lda WANT
+ cmp #$11
+ bcc remap_bgm
+ cmp #$1b
+ bcs noremap
+ cmp #$18
+ beq noremap
+ ; Fresh jingle request ($11..$1A except $18): silence any playing FT song (including Triangle) before
+ ; clearing SONG so vanilla jingle fallbacks (e.g. DW2 Silver Harp) never leave a hanging bass note,
+ ; and force restart even if the same custom jingle plays twice in a row.
+ jsr quiet
+ lda #$ff
+ sta CUR
+ sta SONG
+ jmp noremap
+remap_bgm:
  cmp #$0e
  bcs noremap
  cmp #$01
@@ -137,7 +176,11 @@ nh:
  bcc nb
  cpx #15
  bcs nb
+ lda SONG
+ bmi nb
  lda CUR
+ cmp #$10
+ bcs nb
  sta WANT
  jmp noremap
 nb:
@@ -173,6 +216,8 @@ go:
  tax
  lda map,x
  bpl start
+ ldy #0
+ sty JDONE
  jsr quiet
  sta SONG
  lda WANT
@@ -186,8 +231,7 @@ start:
  sta CUR
  jmp same
 new:
- lda hi,y
- and #$c0
+ lda bnk,y
  cmp BANKSEL
  beq here
  sta BANKSEL
@@ -198,20 +242,26 @@ here:
  lda WANT
  sta CUR
  sty SONG
+ lda dmc,y
+ sta DMC_TGT
  lda lo,y
  sta MA
  lda hi,y
- and #$3f
- ora #$80
  sta MA+1
  lda #0
  tax
  jsr INIT
+ ; Restore $4011 immediately after INIT (which clears $4011 to 0) so same-dmc transitions keep bass bias with no pop.
+ lda DMC_CUR
+ sta $4011
  lda #0
+ sta JDONE
  sta G
 same:
  lda SONG
- bmi out
+ bpl play_song
+ jmp out
+play_song:
  lda JG
  beq nj
  lda #$ff
@@ -238,6 +288,18 @@ idle:
  eor #$ef
  sta CH
  jsr PLAY
+ ; If a non-looping track/jingle halted (C00 cleared var_PlayerFlags bit 0), silence APU and mark SONG idle
+ ; so Bank 1's $815E jingle-wait loop exits immediately without leaving a hanging note.
+ lda PFLAGS
+ and #$01
+ bne playing
+ lda #1
+ sta JDONE
+ jsr quiet
+ lda #$ff
+ sta SONG
+ jmp out
+playing:
  ; A channel an effect took comes back with the song's next note on it, a frame late. Restarting the held
  ; note when the effect ended was a stray sound after every battle action.
  ; shortcut: a song note that uses the length counter is not restarted then, so it stays silent.
@@ -266,11 +328,36 @@ noi:
  and #$f7
  sta G
 out:
+ ; Smoothly glide $4011 (DMC direct load) toward DMC_TGT (+/-2 per frame) to attenuate triangle bass
+ ; via the NES non-linear tnd mixer with zero DC pop on song changes.
+ lda DMC_CUR
+ cmp DMC_TGT
+ beq dmc_done
+ bcc dmc_up
+ sbc #2
+ bcs dmc_chklo
+ lda #0
+dmc_chklo:
+ cmp DMC_TGT
+ bcs dmc_set
+ lda DMC_TGT
+ jmp dmc_set
+dmc_up:
+ adc #2
+ cmp DMC_TGT
+ bcc dmc_set
+ lda DMC_TGT
+dmc_set:
+ sta DMC_CUR
+ sta $4011
+dmc_done:
 {swap_out} rts
 ; Back to the game's own music (or the battle sting's wait): if a custom song was playing, silence it, or
 ; its last notes hang on (the game's songs never touch noise or DPCM). $0F turns the four tone channels back
 ; on. Keeps A.
 quiet:
+ ldy #0
+ sty DMC_TGT
  ldy SONG
  bmi quiet_out
  ldy #0
@@ -280,31 +367,40 @@ quiet:
 quiet_out:
  rts
 ; Channels left on while a game sound effect plays, by effect number (SFX holds the request, $80 + n).
-; $E7 for the effects that only use noise (bank 1's table at $8339: 0, 2, 3, 4, 7, 8, 10, 11, 18), so the
+; $E7 for the effects that only use noise (bank 1's table at $8339: 0, 3, 4, 7, 8, 10, 11, 18), so the
 ; song keeps square 2. $E5 (square 2 and noise off) for the rest, as the original game does for all.
 sfxmask: .db {SFXMASK}
 map: .dsb 32,$ff
 lo: .dsb 24,0
 hi: .dsb 24,0
+bnk: .dsb 24,0
+dmc: .dsb 24,0
 songs:
 ''')
-subprocess.check_call([ASM, '-q', '-l', 'wrap.asm', 'wrap.bin'])
-w = open('wrap.bin', 'rb').read()
+subprocess.check_call([ASM, '-q', '-l', 'wrap.asm', 'wrap.bin'], cwd=TMP)
+with open(os.path.join(TMP, 'wrap.bin'), 'rb') as f:
+    w = f.read()
+_tmp.cleanup()
 image = D + w
-# tables are the last 80 bytes of the wrapper
+# tables are the last 128 bytes of the wrapper
 songs = W + len(w)
-Map = songs - 80
+assert songs < 0xa000, f"FT_SONGS ({hex(songs)}) reaches bank 4 credits code at $A000"
+Map = songs - 128
 out = ['/** Generated by tools/custom-music/gen_driver.py. Driver source: tools/custom-music/driver */',
        '#ifndef FT_DRIVER_H', '#define FT_DRIVER_H', '#include <stdint.h>',
        '#define FT_BASE 0x%04x' % 0x8100,
        '#define FT_WRAP 0x%04x' % W,
+       '#define FT_PFLAGS 0x%04x' % L['var_PlayerFlags'],
        '#define FT_MAP 0x%04x' % Map,
        '#define FT_LO 0x%04x' % (Map + 32),
        '#define FT_HI 0x%04x' % (Map + 56),
+       '#define FT_BNK 0x%04x' % (Map + 80),
+       '#define FT_DMC 0x%04x' % (Map + 104),
        '#define FT_SONGS 0x%04x' % songs,
        'static const uint8_t ft_image[%d] = {' % len(image)]
 for i in range(0, len(image), 16):
     out.append(' ' + ','.join('0x%02x' % b for b in image[i:i + 16]) + ',')
 out += ['};', '#endif', '']
-open(REPO + '/common/ft_driver.h', 'w', newline='\n').write('\n'.join(out))
+with open(os.path.join(REPO, 'common', 'ft_driver.h'), 'w', encoding='utf8', newline='\n') as f:
+    f.write('\n'.join(out))
 print('driver', len(D), 'wrapper', len(w), 'songs at', hex(songs), 'room per bank', 0xc000 - songs)

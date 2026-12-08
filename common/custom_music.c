@@ -20,6 +20,10 @@
 #include "ft_driver.h"
 #include "mt64.h"
 #include "patch.h"
+#include "bank1_sfx_code.h"
+#include "spoiler.h"
+#include "theme_music_data.h"
+#include "theme_sfx_data.h"
 
 #define MAX_SONGS 2048
 #define MAX_USES 16
@@ -28,10 +32,11 @@
 #define HI8(x) ((uint8_t)(((x) >> 8) & 0xff))
 
 #define FIRST_JINGLE 0x10 /* requests from here on are events */
-/* Sizes of the three fixed-bank hooks. */
+/* Sizes of the fixed-bank hooks and bank_map lookup table. */
 #define HOOK_YS_SIZE 10
 #define HOOK_RQ_SIZE 62
-#define HOOK_FRAME_SIZE 24
+#define HOOK_FRAME_SIZE 23
+#define HOOK_BM_SIZE 16
 #define REQUEST_BATTLE_RESUME 0x18
 #define REQUEST_CREDITS 0x1f
 #define REQUEST_HAUKSNESS 0x1c
@@ -52,6 +57,7 @@ typedef struct {
     int use_count;
     BOOL enabled;
     int square;
+    uint8_t dmc;
     uint8_t *data;
     size_t size;
     int bank;   /* -1 until placed */
@@ -65,6 +71,12 @@ static song_t pack[MAX_SONGS];
 static int pack_count = 0;
 /* Set when the ROM has no room for the pack: the build then goes on as if no pack were loaded. */
 static BOOL music_disabled = FALSE;
+/* TRUE when songs[] currently holds built-in theme music instead of a user-loaded pack. */
+static BOOL theme_music_active = FALSE;
+/* Active theme's built-in jingles and event-hooked SFX (NULL for user packs or themes without SFX). */
+static const dwr_theme_sfx_set_t *active_theme_sfx = NULL;
+/* TRUE when the current ROM's Stat Scroll used 32 KB giant credits across Banks 8+9. */
+static BOOL last_giant_credits = FALSE;
 
 /* ------------------------------------------------------------ JSON5 reader */
 
@@ -366,7 +378,10 @@ static void read_item(reader *r, int group_square, const char *group_title)
         if (!strcmp(key, "title") && (*r->p == '"' || *r->p == '\'')) {
             char *t = read_string(r);
             if (t) {
-                snprintf(s.title, sizeof(s.title), "%s: %s", group_title, t);
+                if (group_title && group_title[0])
+                    snprintf(s.title, sizeof(s.title), "%s: %s", group_title, t);
+                else
+                    snprintf(s.title, sizeof(s.title), "%s", t);
                 free(t);
             }
         } else if (!strcmp(key, "data") && (*r->p == '"' || *r->p == '\'')) {
@@ -377,6 +392,10 @@ static void read_item(reader *r, int group_square, const char *group_title)
             skip_value(r);
         } else if (!strcmp(key, "primary_square_chan")) {
             s.square = atoi(r->p);
+            skip_value(r);
+        } else if (!strcmp(key, "dmc_bias")) {
+            int v = atoi(r->p);
+            s.dmc = (uint8_t)(v < 0 ? 0 : (v > 127 ? 127 : v));
             skip_value(r);
         } else if (!strcmp(key, "uses") && *r->p == '[') {
             r->p++;
@@ -407,9 +426,17 @@ static void read_item(reader *r, int group_square, const char *group_title)
     }
     /* Modules holding several songs need per-song handling, not supported yet. */
     if (!r->error && data && !has_songs && song_count < MAX_SONGS) {
+        size_t max_sz = 0xc000 - FT_SONGS;
+        int ui;
+        for (ui = 0; ui < s.use_count; ui++) {
+            if (same_tag(s.uses[ui], "StatScroll")) {
+                max_sz = 0xfffa - FT_SONGS;
+                break;
+            }
+        }
         s.data = decode_module(data, &s.size);
         /* Rips include sound effects and very short stingers, which make poor loops. */
-        if (s.data && (s.size >= MIN_SONG_SIZE || is_reserved(&s)) && s.size <= 0xc000 - FT_SONGS
+        if (s.data && (s.size >= MIN_SONG_SIZE || is_reserved(&s)) && s.size <= max_sz
                 && !strstr(s.title, "SFX") && module_ok(s.data, s.size)) {
             if (s.square == 1)
                 swap_squares(s.data);
@@ -494,6 +521,10 @@ void custom_music_clear(void)
 {
     int i;
     music_disabled = FALSE;
+    if (theme_music_active)
+        custom_music_clear_theme();
+    active_theme_sfx = NULL;
+    last_giant_credits = FALSE;
     /* After a site-style pick, songs[] holds copies that share data with pack[] (and with each other),
      * so free the data once, from whichever list owns it. */
     if (pack_count) {
@@ -507,6 +538,81 @@ void custom_music_clear(void)
     song_count = 0;
 }
 
+void custom_music_clear_theme(void)
+{
+    int i;
+    if (!theme_music_active)
+        return;
+    for (i = 0; i < song_count; i++)
+        free(songs[i].data);
+    song_count = 0;
+    theme_music_active = FALSE;
+    active_theme_sfx = NULL;
+    last_giant_credits = FALSE;
+}
+
+BOOL custom_music_load_theme(const char *theme_name)
+{
+    size_t i, j;
+
+    if (!theme_name || !theme_name[0] || music_disabled)
+        return FALSE;
+    /* Always reset prior theme tracks/jingles so retries (including Theme: Random) never leak or duplicate. */
+    if (theme_music_active)
+        custom_music_clear_theme();
+
+    for (i = 0; i < DWR_THEME_MUSIC_SET_COUNT; i++) {
+        const dwr_theme_music_set_t *set = &dwr_theme_music_sets[i];
+        if (strcmp(set->theme_name, theme_name) != 0)
+            continue;
+        /* Theme music shadows any loaded custom music pack for this build. Keep pack[] intact so a
+         * Theme: Random retry rolling a non-music theme can still use the loaded pack. */
+        if (pack_count > 0) {
+            song_count = 0;
+        } else if (song_count > 0) {
+            custom_music_clear();
+        }
+        for (j = 0; j < set->song_count && song_count < MAX_SONGS; j++) {
+            const dwr_theme_song_t *ts = &set->songs[j];
+            song_t s;
+            uint8_t *copy;
+            if (!ts->data || ts->size < MIN_SONG_SIZE || !module_ok(ts->data, ts->size))
+                continue;
+            copy = malloc(ts->size);
+            if (!copy)
+                continue;
+            memcpy(copy, ts->data, ts->size);
+            if (ts->primary_square == 1)
+                swap_squares(copy);
+            memset(&s, 0, sizeof(s));
+            snprintf(s.title, sizeof(s.title), "%s", ts->title);
+            snprintf(s.uses[0], sizeof(s.uses[0]), "%s", ts->tag);
+            s.use_count = 1;
+            s.enabled = TRUE;
+            s.square = ts->primary_square;
+            s.dmc = ts->dmc_bias;
+            s.data = copy;
+            s.size = ts->size;
+            s.bank = -1;
+            songs[song_count++] = s;
+        }
+        if (song_count > 0) {
+            size_t k;
+            theme_music_active = TRUE;
+            active_theme_sfx = NULL;
+            for (k = 0; k < DWR_THEME_SFX_SET_COUNT; k++) {
+                if (strcmp(dwr_theme_sfx_sets[k].theme_name, theme_name) == 0) {
+                    active_theme_sfx = &dwr_theme_sfx_sets[k];
+                    break;
+                }
+            }
+            printf("Loaded %d %s theme music tracks\n", song_count, theme_name);
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
 BOOL custom_music_load(const char *path)
 {
     FILE *f = fopen(path, "rb");
@@ -517,6 +623,7 @@ BOOL custom_music_load(const char *path)
     music_disabled = FALSE;
     char key[32];
 
+    custom_music_clear();
     if (!f) {
         fprintf(stderr, "Unable to open music pack '%s'\n", path);
         return FALSE;
@@ -578,10 +685,12 @@ BOOL custom_music_load(const char *path)
     free(text);
     if (r.error) {
         fprintf(stderr, "Music pack '%s' could not be parsed\n", path);
+        custom_music_clear();
         return FALSE;
     }
     if (!song_count) {
         fprintf(stderr, "Music pack '%s' has no usable songs\n", path);
+        custom_music_clear();
         return FALSE;
     }
     printf("Loaded %d songs from music pack\n", song_count);
@@ -633,25 +742,31 @@ static BOOL has_tag(const song_t *s, const char *const tags[4])
     return FALSE;
 }
 
-/* Song areas in placement order: banks 6, 3 and 5, then bank 4 in two pieces either side of the credits
- * code ($A000 up to BANK4_HIGH). Bank 5 ends below the reset vectors. Bank 6 ends below the reset stub at $BFD8,
- * which bank 7's vectors point to when a cart powers on in 32 KB mode, and bank 3 below the vectors at $BFFA
- * (add_reset_stubs in dwr.c). The credits hook is at $8000 in
- * banks 4 and 6, below the driver. Each bank holds its own copy of the driver at FT_BASE. */
-#define MUSIC_BANKS 5
-#define BANK4_HIGH 0xb378   /* site: 0xbfd8 - this = 3168 */
+/* Song areas in placement order: banks 6, 8..14, 5, 3, then bank 4 in two pieces either side of the credits
+ * code ($A000 up to BANK4_HIGH). Even banks stop below the 32 KB reset stub at $BFD8 (add_reset_stubs in
+ * dwr.c), odd banks below the vectors at $BFFA. A Stat Scroll song larger than bank 6's room uses banks 8+9
+ * together in 32 KB mode (up to $FFFA, 24.9 KB). Each 16 KB music bank holds a copy of the driver at FT_BASE. */
+#define MUSIC_BANKS 12
+#define BANK4_HIGH 0xbbf8   /* site: 0xbfd8 - this = 992 */
+#define GIANT_CREDITS_END 0xfffa
+#define GIANT_CREDITS_ROOM (GIANT_CREDITS_END - FT_SONGS)
+#define GIANT_CREDITS_BNK 15
 /* The site plans the same room (BANK4_HIGH in site/index.html): if the credits code grows past this, move both. */
 _Static_assert(CREDITS_CODE_END <= BANK4_HIGH, "bank 4 credits code runs into BANK4_HIGH");
 _Static_assert(EXP_BANK_3_END <= FT_BASE, "bank 3 credits code runs into the music driver at FT_BASE");
-static int music_bank_count = 2;
-/* Bank 4's top piece also stops below its reset stub at $BFD8: bank 5's RESET vector points there for a
- * reset during the credits, which run in 32 KB mode with banks 4 and 5. */
-static uint16_t music_bank_end[MUSIC_BANKS] = {0xbfd8, 0xbffa, 0xbffa, 0xa000, 0xbfd8};
+static int music_bank_count = MUSIC_BANKS;
+/* Even banks stop below the 32 KB reset stub at $BFD8; odd banks stop below the vectors at $BFFA. */
+static uint16_t music_bank_end[MUSIC_BANKS] = {
+    0xbfd8, 0xbfd8, 0xbffa, 0xbfd8, 0xbffa, 0xbfd8, 0xbffa, 0xbfd8, 0xbffa, 0xbffa, 0xa000, 0xbfd8
+};
+static size_t pick_max_credits_room = 0;
 
 static BOOL fits_a_bank(const uint16_t next[MUSIC_BANKS], unsigned size)
 {
     int b;
 
+    if (pick_max_credits_room)
+        return size <= pick_max_credits_room;
     for (b = 0; b < music_bank_count; b++)
         if (next[b] + size <= music_bank_end[b])
             return TRUE;
@@ -730,11 +845,30 @@ static const event_t events[EVENT_COUNT] = {
  * site/index.html: change the two together. */
 /* Room in each song area, in apply_music's order: banks 6, 3 and 5 (which ends below the reset vectors),
  * then bank 4 below and above the credits code. */
-/* Bank 3 is set again for each build: in AP mode its top holds the AP code and the found-message item names. */
-static size_t pick_room[MUSIC_BANKS] = {0xbfd8 - FT_SONGS, 0xbffa - FT_SONGS, 0xbffa - FT_SONGS,
-    0xa000 - FT_SONGS, 0xbfd8 - BANK4_HIGH};
-_Static_assert(AP_BANK3_NAMES > FT_SONGS, "AP item names overlap the bank 3 song area");
-#define PICK_ROOM_ALL (pick_room[0] + pick_room[1] + pick_room[2] + pick_room[3] + pick_room[4])
+/* Bank 3 (index 9) is set again for each build: in AP mode its top holds the AP code and item names. */
+static size_t pick_room[MUSIC_BANKS] = {
+    0xbfd8 - FT_SONGS, /* bank 6 */
+    0xbfd8 - FT_SONGS, /* bank 8 */
+    0xbffa - FT_SONGS, /* bank 9 */
+    0xbfd8 - FT_SONGS, /* bank 10 */
+    0xbffa - FT_SONGS, /* bank 11 */
+    0xbfd8 - FT_SONGS, /* bank 12 */
+    0xbffa - FT_SONGS, /* bank 13 */
+    0xbfd8 - FT_SONGS, /* bank 14 */
+    0xbffa - FT_SONGS, /* bank 5 */
+    0xbffa - FT_SONGS, /* bank 3 */
+    0xa000 - FT_SONGS, /* bank 4 low */
+    0xbfd8 - BANK4_HIGH /* bank 4 high */
+};
+_Static_assert(AP_BANK3_NAMES > FT_SONGS + 256, "AP code + item names overlap the bank 3 song area");
+static size_t pick_room_all(void)
+{
+    size_t sum = 0;
+    int i;
+    for (i = 0; i < MUSIC_BANKS; i++)
+        sum += pick_room[i];
+    return sum;
+}
 
 static BOOL choose_like_site = FALSE;
 
@@ -874,6 +1008,18 @@ static BOOL pick_fits(const char *tag, size_t size)
         a[j] = e;
     }
     for (i = 0; i < n; i++) {
+        if (pick_rank(a[i].tag) == 0) {
+            if (b[0] + a[i].size <= pick_room[0]) {
+                b[0] += a[i].size;
+                continue;
+            }
+            if (a[i].size <= GIANT_CREDITS_ROOM && b[1] == 0 && b[2] == 0) {
+                b[1] = pick_room[1];
+                b[2] = pick_room[2];
+                continue;
+            }
+            return FALSE;
+        }
         for (k = 0; k < MUSIC_BANKS && b[k] + a[i].size > pick_room[k]; k++)
             ;
         if (k == MUSIC_BANKS)
@@ -909,7 +1055,7 @@ static int pick_choose(const char *const *list, const char *tag, int left, BOOL 
         return -1;
     for (i = 0; i < pick_placed_count; i++)
         used += pick_placed[i].size;
-    share = 1.5 * (double)((long)PICK_ROOM_ALL - (long)used) / left;
+    share = 1.5 * (double)((long)pick_room_all() - (long)used) / left;
     for (i = 0; i < nfit; i++)
         if ((double)pack[fit[i]].size <= share)
             base[nbase++] = fit[i];
@@ -1034,11 +1180,9 @@ static void pick_like_site(dw_rom *rom)
  * The tick runs before the wait's spin, so an NMI can land on one of its bank switches: the NMI resets the
  * MMC1 shift register before its own switches (see the $FEE3 patch in apply_music), which makes that safe.
  * Code that never calls the wait (three frames without it) gets its ticks from the NMI. */
-/* After lda RAM_BANKSEL: A = the music bank. Bits 7-6 hold the bank minus 3: $00 bank 3, $40 bank 4,
- * $80 bank 5, $C0 bank 6 (see gen_driver.py). and #$c0 : asl : rol : rol leaves the two bits at the bottom
- * with the carry clear, then adc #3. Any value gives a bank from 3 to 6, and 0 is bank 3, which always
- * holds a driver. */
-#define BANK_SELECT 0x29, 0xc0, 0x0a, 0x2a, 0x2a, 0x69, 0x03
+/* After lda RAM_BANKSEL: A = the music bank. Mask to 0..15 and index bank_map in the fixed bank, so any
+ * power-on garbage byte in battery RAM still selects a bank holding a valid copy of the driver. */
+#define BANK_SELECT(bm) 0x29, 0x0f, 0xaa, 0xbd, LO8(bm), HI8(bm) /* and #$0f; tax; lda bm,x */
 #define MW_PEND 0x6bf2
 #define MW_RUNNING 0x6bf3
 #define MW_INWAIT 0x6bf4
@@ -1050,7 +1194,7 @@ static void pick_like_site(dw_rom *rom)
 static BOOL music_wait_ok;
 
 /* Returns FALSE when the wait loop is not placed. */
-static BOOL music_wait_loop(dw_rom *rom, uint16_t tail)
+static BOOL music_wait_loop(dw_rom *rom, uint16_t tail, uint16_t bm)
 {
     static const uint8_t wait_in[9] = {0xa9, 0x01, 0x85, 0x02, 0xa5, 0x02, 0xd0, 0xfc, 0x60};
     static const uint8_t overrun_in[3] = {0x20, 0x2d, 0xff};
@@ -1118,7 +1262,7 @@ static BOOL music_wait_loop(dw_rom *rom, uint16_t tail)
     EMIT(0xad, 0x04, 0x60, 0x48);                                       /* lda $6004; pha */
     EMIT(0xa9, 0x01, 0x8d, LO8(MW_RUNNING), HI8(MW_RUNNING));           /* lda #1; sta RUNNING (not inc: it may hold power-on garbage) */
     EMIT(0xce, LO8(MW_PEND), HI8(MW_PEND));                             /* dec PEND: one tick now, the rest later */
-    EMIT(0xad, LO8(MW_BANKSEL), HI8(MW_BANKSEL), BANK_SELECT);
+    EMIT(0xad, LO8(MW_BANKSEL), HI8(MW_BANKSEL), BANK_SELECT(bm));
     EMIT(0x20, 0x91, 0xff);                                             /* jsr $ff91 (sets $6004) */
     EMIT(0x20, LO8(FT_WRAP), HI8(FT_WRAP));                             /* jsr wrap */
     EMIT(0xa9, 0x00, 0x8d, LO8(MW_RUNNING), HI8(MW_RUNNING));           /* lda #0; sta RUNNING */
@@ -1155,11 +1299,11 @@ static BOOL music_wait_loop(dw_rom *rom, uint16_t tail)
     return TRUE;
 }
 
-/* The chained hook layout: the request hook in five pieces, the frame hook in two, and the $402x hook,
- * joined by jmp, for a fixed bank that only has small gaps (AP builds). No branch crosses a cut. Looked up
- * largest first, so the big pieces get first pick of the gaps. */
-enum { CH_FQ, CH_FS, CH_FR2, CH_F1, CH_FM1, CH_FM2, CH_FR1, CH_YS, CHAIN_PIECES };
-static const uint8_t chain_sizes[CHAIN_PIECES] = {17, 16, 16, 15, 14, 13, 11, HOOK_YS_SIZE};
+/* The chained hook layout: the request hook in five pieces, the frame hook in two, bank_map, and the $402x
+ * hook, joined by jmp, for a fixed bank that only has small gaps (AP builds). No branch crosses a cut.
+ * Looked up largest first, so the big pieces get first pick of the gaps. */
+enum { CH_FQ, CH_FS, CH_BM, CH_F1, CH_FR2, CH_FM1, CH_FM2, CH_FR1, CH_YS, CHAIN_PIECES };
+static const uint8_t chain_sizes[CHAIN_PIECES] = {17, 16, HOOK_BM_SIZE, 15, 15, 14, 13, 11, HOOK_YS_SIZE};
 static int chain_at[CHAIN_PIECES];
 
 #define CH(p) LO8(chain_at[p]), HI8(chain_at[p])
@@ -1197,13 +1341,13 @@ static void write_chained_request(dw_rom *rom)
 }
 
 /* The frame hook in pieces. FR2 starts with the lda of the bank selector, as the wait loop expects. */
-static void write_chained_frame(dw_rom *rom)
+static void write_chained_frame(dw_rom *rom, uint16_t bm)
 {
     PATCH_SIZED(rom, (uint16_t)chain_at[CH_FR1], 11,
             0xa9, 0x01, 0x20, 0x96, 0xff, 0x20, 0x28, 0x80,   /* lda #1, jsr $ff96, jsr $8028 */
             0x4c, CH(CH_FR2));
-    PATCH_SIZED(rom, (uint16_t)chain_at[CH_FR2], 16,
-            0xad, LO8(RAM_BANKSEL), HI8(RAM_BANKSEL), BANK_SELECT,
+    PATCH_SIZED(rom, (uint16_t)chain_at[CH_FR2], 15,
+            0xad, LO8(RAM_BANKSEL), HI8(RAM_BANKSEL), BANK_SELECT(bm),
             0x20, 0x96, 0xff,
             0x4c, LO8(FT_WRAP), HI8(FT_WRAP));
 }
@@ -1211,28 +1355,33 @@ static void write_chained_frame(dw_rom *rom)
 
 static BOOL apply_music(dw_rom *rom)
 {
-    static const int banks[MUSIC_BANKS] = {6, 3, 5, 4, 4};
-    /* Bits 7-6 of a song's high address byte name its bank (gen_driver.py). */
-    static const uint8_t bank_code[MUSIC_BANKS] = {0xc0, 0x00, 0x80, 0x40, 0x40};
+    static const int banks[MUSIC_BANKS] = {6, 8, 9, 10, 11, 12, 13, 14, 5, 3, 4, 4};
+    /* Index into the 16-byte bank_map table in the fixed bank (gen_driver.py). */
+    static const uint8_t bank_code[MUSIC_BANKS] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10};
     /* Where each area must be empty: from the driver up, except bank 4's high piece, which starts
      * above the credits code. */
-    static const uint16_t area_start[MUSIC_BANKS] = {0x8100, 0x8100, 0x8100, 0x8100, BANK4_HIGH};
-    uint16_t next[MUSIC_BANKS] = {FT_SONGS, FT_SONGS, FT_SONGS, FT_SONGS, BANK4_HIGH};
+    static const uint16_t area_start[MUSIC_BANKS] = {
+        0x8100, 0x8100, 0x8100, 0x8100, 0x8100, 0x8100, 0x8100, 0x8100, 0x8100, 0x8100, 0x8100, BANK4_HIGH
+    };
+    uint16_t next[MUSIC_BANKS] = {
+        FT_SONGS, FT_SONGS, FT_SONGS, FT_SONGS, FT_SONGS, FT_SONGS,
+        FT_SONGS, FT_SONGS, FT_SONGS, FT_SONGS, FT_SONGS, BANK4_HIGH
+    };
     int order[MAX_PLACED], placed = 0;
     int event_song[EVENT_COUNT];
     int chosen[SCENE_COUNT];
     int i, b, id;
-    uint16_t ys, rq, frame, frame_tail;
-    BOOL chained = FALSE;
-    uint8_t map[32], lo[MAX_PLACED], hi[MAX_PLACED];
+    uint16_t ys, rq, frame, frame_tail, bm;
+    BOOL chained = FALSE, giant_credits = FALSE;
+    uint8_t map[32], lo[MAX_PLACED], hi[MAX_PLACED], bnk[MAX_PLACED], dmc[MAX_PLACED];
 
     if (!song_count && !pack_count)
         return FALSE;
-    /* In AP mode the top of bank 3 holds the AP code and the found-message item names. The site's planner
-     * (pick_like_site) and the placement below must both use the same room. */
-    music_bank_end[1] = dwr_ap_bank3_start() < 0xbffa ? dwr_ap_bank3_start() : 0xbffa;
-    pick_room[1] = music_bank_end[1] - FT_SONGS;
-    if (choose_like_site)
+    /* In AP mode the top of bank 3 (index 9) holds the AP code and the found-message item names. The site's
+     * planner (pick_like_site) and the placement below must both use the same room. */
+    music_bank_end[9] = dwr_ap_bank3_start() < 0xbffa ? dwr_ap_bank3_start() : 0xbffa;
+    pick_room[9] = music_bank_end[9] - FT_SONGS;
+    if (choose_like_site && !theme_music_active)
         pick_like_site(rom);
     for (i = 0; i < song_count; i++)
         songs[i].bank = -1;
@@ -1252,7 +1401,7 @@ static BOOL apply_music(dw_rom *rom)
         }
     }
     /* Bank 4 holds the credits code at $A000; songs go around it only where it is empty. */
-    for (b = 3; b < MUSIC_BANKS; b++) {
+    for (b = 10; b < MUSIC_BANKS; b++) {
         const uint8_t *b4 = &rom->expansion[0x4000];
         size_t o;
         for (o = area_start[b] - 0x8000; o < music_bank_end[b] - 0x8000u && b4[o] == 0xff; o++)
@@ -1266,33 +1415,47 @@ static BOOL apply_music(dw_rom *rom)
     }
 
     mt_init(rom->seed ^ 0x6d75736963ULL);
-    /* The credits run in 32 KB banking mode, where only bank 6 of the music banks
-     * can be mapped, so their song is placed first. */
+    /* The credits run in 32 KB banking mode: a normal Stat Scroll song (<= 8.5 KB) goes in bank 6,
+     * while a larger one (up to 24.9 KB) spans banks 8+9 together. */
     {
         /* A StatScroll song first. An OriginalCredits song only if the pack has another one for
          * the ending. Skip Original Credits changes nothing: the stat scroll plays its own pick. */
         static const char *const credits_only[4] = {"StatScroll"};
         const int all_banks = music_bank_count;
         int found;
-        music_bank_count = 1;   /* bank index 0 is bank 6, the only one the credits stub maps */
+        pick_max_credits_room = GIANT_CREDITS_ROOM;
         found = pick(credits_only, TRUE, next, TRUE);
         if (found < 0) found = pick(credits_only, FALSE, next, TRUE);
         if (found < 0 && !SKIP_VANILLA_CREDITS(rom) && count_tagged(events[1].tags) >= 2) {
             found = pick(events[1].tags, TRUE, next, TRUE);
             if (found < 0) found = pick(events[1].tags, FALSE, next, TRUE);
         }
+        pick_max_credits_room = 0;
         event_song[0] = -1;
-        if (found >= 0 && place(&songs[found], next, order, &placed, found)) {
-            event_song[0] = placed - 1;
-            printf("  %-12s %s (%u bytes, bank %d)\n", events[0].name, songs[found].title,
-                    (unsigned int)songs[found].size, banks[songs[found].bank]);
+        if (found >= 0) {
+            if (songs[found].size <= (size_t)(music_bank_end[0] - next[0])) {
+                music_bank_count = 1; /* bank index 0 is bank 6 */
+                if (place(&songs[found], next, order, &placed, found)) {
+                    event_song[0] = placed - 1;
+                    printf("  %-12s %s (%u bytes, bank %d)\n", events[0].name, songs[found].title,
+                            (unsigned int)songs[found].size, banks[songs[found].bank]);
+                }
+                music_bank_count = all_banks;
+            } else if (songs[found].size <= GIANT_CREDITS_ROOM && placed < MAX_PLACED) {
+                songs[found].bank = 1; /* bank 8 (+ bank 9 in 32 KB mode) */
+                songs[found].address = FT_SONGS;
+                next[1] = music_bank_end[1];
+                next[2] = music_bank_end[2];
+                order[placed++] = found;
+                event_song[0] = placed - 1;
+                giant_credits = TRUE;
+                printf("  %-12s %s (%u bytes, banks 8+9)\n", events[0].name, songs[found].title,
+                        (unsigned int)songs[found].size);
+            }
         }
-        music_bank_count = all_banks;
     }
-    printf("Music bank 5: %u bytes for songs.\n", (unsigned)(music_bank_end[2] - FT_SONGS));
-    if (music_bank_count == MUSIC_BANKS)
-        printf("Music bank 4: %u bytes for songs.\n",
-                (unsigned)(music_bank_end[3] - FT_SONGS + music_bank_end[4] - BANK4_HIGH));
+    printf("Music banks: %u bytes across 11 banks (up to %u B for credits).\n",
+            (unsigned)pick_room_all(), (unsigned)GIANT_CREDITS_ROOM);
     {
         /* Choose the scene and event songs first, then place them biggest first, so the big songs
          * find room. The stat scroll was already placed first. Songs picked here are held (bank 9)
@@ -1305,7 +1468,7 @@ static BOOL apply_music(dw_rom *rom)
             if (found < 0) found = pick(scenes[i].primary, FALSE, next, FALSE);
             chosen[i] = -1;
             if (found >= 0) {
-                songs[found].bank = 9;
+                songs[found].bank = 99;
                 want[nwant].slot = i; want[nwant].song = found; want[nwant].event = 0;
                 nwant++;
             }
@@ -1313,12 +1476,13 @@ static BOOL apply_music(dw_rom *rom)
         for (i = 1; i < EVENT_COUNT; i++) {
             int found;
             event_song[i] = -1;
-            if (events[i].request == 0x10 && SKIP_VANILLA_CREDITS(rom)) /* the ending never plays */
+            /* Skip Ending ($10) only when vanilla credits are skipped AND Shuffle Music cannot roll $10. */
+            if (events[i].request == 0x10 && SKIP_VANILLA_CREDITS(rom) && !RANDOMIZE_MUSIC(rom))
                 continue;
             found = pick(events[i].tags, TRUE, next, TRUE);
             if (found < 0) found = pick(events[i].tags, FALSE, next, TRUE);
             if (found >= 0) {
-                songs[found].bank = 9;
+                songs[found].bank = 99;
                 want[nwant].slot = i; want[nwant].song = found; want[nwant].event = 1;
                 nwant++;
             }
@@ -1361,6 +1525,9 @@ static BOOL apply_music(dw_rom *rom)
         return FALSE;
     }
 
+    uint8_t jingle_placed[32];
+    BOOL theme_b1_ok;
+    memset(jingle_placed, 0, sizeof(jingle_placed));
     memset(map, 0xff, sizeof(map));
     for (id = 1; id < FIRST_JINGLE; id++)
         map[id] = (uint8_t)chosen[scene_for_request(id)]; /* -1 becomes $ff: the game's own song */
@@ -1370,31 +1537,75 @@ static BOOL apply_music(dw_rom *rom)
     for (i = 0; i < EVENT_COUNT; i++)
         if (event_song[i] >= 0)
             map[events[i].request] = (uint8_t)event_song[i];
+    theme_b1_ok = (active_theme_sfx != NULL && map[0x01] != 0xff &&
+            (map[0x10] != 0xff || (SKIP_VANILLA_CREDITS(rom) && !RANDOMIZE_MUSIC(rom))));
+    if (theme_b1_ok) {
+        size_t j;
+        for (j = 0; j < active_theme_sfx->jingle_count && song_count < MAX_SONGS && placed < MAX_PLACED; j++) {
+            const dwr_theme_jingle_t *tj = &active_theme_sfx->jingles[j];
+            uint8_t *copy;
+            song_t s;
+            int idx;
+            if (tj->request_id < 0x11 || tj->request_id > 0x1a || tj->request_id == REQUEST_BATTLE_RESUME)
+                continue;
+            /* Preserve Randomize Flute Music and Fast Flute when either is enabled. */
+            if (tj->request_id == 0x12 && (RANDOMIZE_FLUTE_MUSIC(rom) || FAST_FLUTE(rom)))
+                continue;
+            if (!tj->data || tj->size < 16 || !module_ok(tj->data, tj->size))
+                continue;
+            copy = malloc(tj->size);
+            if (!copy)
+                continue;
+            memcpy(copy, tj->data, tj->size);
+            if (tj->primary_square == 1)
+                swap_squares(copy);
+            memset(&s, 0, sizeof(s));
+            snprintf(s.title, sizeof(s.title), "%s", tj->title);
+            s.enabled = TRUE;
+            s.square = tj->primary_square;
+            s.dmc = tj->dmc_bias;
+            s.data = copy;
+            s.size = tj->size;
+            s.bank = -1;
+            idx = song_count;
+            songs[song_count++] = s;
+            if (place(&songs[idx], next, order, &placed, idx)) {
+                map[tj->request_id] = (uint8_t)(placed - 1);
+                jingle_placed[tj->request_id] = 1;
+                printf("  %-12s %s (%u bytes, bank %d)\n", "Jingle", songs[idx].title,
+                        (unsigned int)songs[idx].size, banks[songs[idx].bank]);
+            }
+        }
+    }
     memset(lo, 0, sizeof(lo));
     memset(hi, 0, sizeof(hi));
+    memset(bnk, 0, sizeof(bnk));
+    memset(dmc, 0, sizeof(dmc));
     for (i = 0; i < placed; i++) {
         lo[i] = LO8(songs[order[i]].address);
-        /* Songs sit at $80xx-$BFxx, so bits 7-6 are free to say which bank holds the song. */
-        hi[i] = (uint8_t)((HI8(songs[order[i]].address) & 0x3f) | bank_code[songs[order[i]].bank]);
+        hi[i] = HI8(songs[order[i]].address);
+        bnk[i] = (giant_credits && i == event_song[0]) ? GIANT_CREDITS_BNK : bank_code[songs[order[i]].bank];
+        dmc[i] = songs[order[i]].dmc & 0x7f;
     }
 
     for (b = 0; b < music_bank_count; b++) {
         uint8_t *base = &rom->expansion[(banks[b] - 3) * 0x4000];
-        size_t offset, end = music_bank_end[b] - 0x8000u;
-        for (offset = area_start[b] - 0x8000u; offset < end; offset++) {
+        size_t offset, end = (giant_credits && (b == 1 || b == 2)) ? 0x4000u : (music_bank_end[b] - 0x8000u);
+        size_t start = (giant_credits && b == 2) ? 0u : (area_start[b] - 0x8000u);
+        for (offset = start; offset < end; offset++) {
             if (base[offset] != 0xff) {
                 printf("Music bank %d is in use, keeping the original music.\n", banks[b]);
                 return FALSE;
             }
         }
     }
-    /* If the three hooks do not all fit, the chained layout is tried (chain_sizes). If that does not fit
+    /* If the hooks + bank_map do not all fit, the chained layout is tried (chain_sizes). If that does not fit
      * either, the original music stays. Better than a build that fails. */
     {
-        static const uint8_t sizes[3] = {HOOK_YS_SIZE, HOOK_RQ_SIZE, HOOK_FRAME_SIZE};
-        int at[3], k, ok = TRUE;
+        static const uint8_t sizes[4] = {HOOK_YS_SIZE, HOOK_RQ_SIZE, HOOK_FRAME_SIZE, HOOK_BM_SIZE};
+        int at[4], k, ok = TRUE;
 
-        for (k = 0; k < 3; k++) {
+        for (k = 0; k < 4; k++) {
             at[k] = dwr_try_free_space(rom->content, FIXED_FREE_START, sizes[k]);
             if (at[k] < 0) {
                 ok = FALSE;
@@ -1422,16 +1633,52 @@ static BOOL apply_music(dw_rom *rom)
     }
 
     for (b = 0; b < music_bank_count; b++) {
+        if (b == 11)
+            continue; /* bank 4 high shares physical bank 4 with index 10 */
+        if (giant_credits && b == 2)
+            continue; /* bank 9 holds the tail of the 32 KB credits song, not a driver copy */
         uint8_t *base = &rom->expansion[(banks[b] - 3) * 0x4000];
         memcpy(base + (FT_BASE - 0x8000), ft_image, sizeof(ft_image));
         memcpy(base + (FT_MAP - 0x8000), map, sizeof(map));
         memcpy(base + (FT_LO - 0x8000), lo, sizeof(lo));
         memcpy(base + (FT_HI - 0x8000), hi, sizeof(hi));
+        memcpy(base + (FT_BNK - 0x8000), bnk, sizeof(bnk));
+        memcpy(base + (FT_DMC - 0x8000), dmc, sizeof(dmc));
     }
     for (i = 0; i < placed; i++) {
         song_t *s = &songs[order[i]];
-        uint8_t *base = &rom->expansion[(banks[s->bank] - 3) * 0x4000];
-        memcpy(base + (s->address - 0x8000), s->data, s->size);
+        if (giant_credits && i == event_song[0]) {
+            size_t first = 0x4000u - (size_t)(s->address - 0x8000u);
+            uint8_t *b8 = &rom->expansion[(8 - 3) * 0x4000];
+            uint8_t *b9 = &rom->expansion[(9 - 3) * 0x4000];
+            static const uint8_t rst_stub[8] = { 0x78, 0xee, 0xf7, 0x80, 0x4c, 0x8e, 0xff, 0x80 };
+            static const uint8_t rst_vec[6] = { 0xf0, 0x80, 0xf0, 0x80, 0xf0, 0x80 };
+            if (s->size <= first) {
+                memcpy(b8 + (s->address - 0x8000u), s->data, s->size);
+            } else {
+                memcpy(b8 + (s->address - 0x8000u), s->data, first);
+                memcpy(b9, s->data + first, s->size - first);
+            }
+            /* 32 KB power-on reset stub at Bank 8 $80F0 + Bank 9 vectors -> $80F0. */
+            memcpy(b8 + 0x00f0, rst_stub, sizeof(rst_stub));
+            memcpy(b9 + 0x3ffa, rst_vec, sizeof(rst_vec));
+        } else {
+            uint8_t *base = &rom->expansion[(banks[s->bank] - 3) * 0x4000];
+            memcpy(base + (s->address - 0x8000), s->data, s->size);
+        }
+    }
+
+    /* 16-byte bank lookup table in fixed bank: every index 0..15 maps to a valid 16 KB driver bank. */
+    {
+        uint8_t bank_map_tbl[HOOK_BM_SIZE] = {
+            6,
+            (uint8_t)(giant_credits ? 6 : 8),
+            (uint8_t)(giant_credits ? 6 : 9),
+            10, 11, 12, 13, 14, 5, 3, 4,
+            6, 6, 6, 6, 6
+        };
+        bm = chained ? (uint16_t)chain_at[CH_BM] : find_free_space(rom->content, FIXED_FREE_START, HOOK_BM_SIZE);
+        patch(rom, bm, HOOK_BM_SIZE, bank_map_tbl);
     }
 
     /* Game music tracks write to unmapped $402x unless a jingle is playing. */
@@ -1482,12 +1729,12 @@ static BOOL apply_music(dw_rom *rom)
     if (chained) {
         frame = (uint16_t)chain_at[CH_FR1];
         frame_tail = (uint16_t)chain_at[CH_FR2];
-        write_chained_frame(rom);
+        write_chained_frame(rom, bm);
     } else {
         frame = find_free_space(rom->content, FIXED_FREE_START, HOOK_FRAME_SIZE);
         vpatch(rom, frame, HOOK_FRAME_SIZE,
                 0xa9, 0x01, 0x20, 0x96, 0xff, 0x20, 0x28, 0x80,
-                0xad, LO8(RAM_BANKSEL), HI8(RAM_BANKSEL), BANK_SELECT,
+                0xad, LO8(RAM_BANKSEL), HI8(RAM_BANKSEL), BANK_SELECT(bm),
                 0x20, 0x96, 0xff,
                 0x4c, LO8(FT_WRAP), HI8(FT_WRAP));
         frame_tail = frame + 8;
@@ -1500,65 +1747,162 @@ static BOOL apply_music(dw_rom *rom)
      * asked for. The reset uses the 5 bytes the frame hook freed: was lda $6005 : bne $FEF0 : jsr frame : nop x5. */
     vpatch(rom, 0xfee3, 13, 0xa9, 0x80, 0x8d, 0x00, 0x80, 0xad, 0x05, 0x60, 0xd0, 0x03,
             0x20, LO8(frame), HI8(frame));
-    music_wait_ok = music_wait_loop(rom, frame_tail);
+    music_wait_ok = music_wait_loop(rom, frame_tail, bm);
+
+    last_giant_credits = giant_credits;
+    /* Install Bank 1 theme jingle-wait and event-hooked SFX engine over unused vanilla Title/Ending sq1+sq2 data. */
+    if (theme_b1_ok) {
+        uint8_t *b1 = &rom->content[0x4000];
+        uint16_t cur_addr = B1_SFX_DATA;
+        size_t sfx_i;
+        int jid, sfx_installed = 0;
+
+        memcpy(b1 + (B1_SFX_BASE - 0x8000), b1_sfx_image, sizeof(b1_sfx_image));
+        for (sfx_i = 0; sfx_i < active_theme_sfx->sfx_count; sfx_i++) {
+            const dwr_theme_sfx_t *ts = &active_theme_sfx->sfx[sfx_i];
+            if (ts->slot >= DWR_THEME_SFX_SLOTS || !ts->data || !ts->size)
+                continue;
+            if ((size_t)(B1_SFX_END - cur_addr) < ts->size)
+                break;
+            memcpy(b1 + (cur_addr - 0x8000), ts->data, ts->size);
+            b1[(B1_SFX_TBL_LO - 0x8000) + ts->slot] = LO8(cur_addr);
+            b1[(B1_SFX_TBL_HI - 0x8000) + ts->slot] = HI8(cur_addr);
+            b1[(B1_SFX_TBL_MASK - 0x8000) + ts->slot] = ts->is_noise ? 0x80 : 0x91;
+            cur_addr = (uint16_t)(cur_addr + ts->size);
+            sfx_installed++;
+        }
+        /* Redirect Bank 1 Song $01 (Title, $8D6D/$8E3D/$8F06) to silent_jingle so Bank 1 never parses
+         * b1_sfx_image machine code as music opcodes (preventing noise blasts and wild $FD returns). */
+        {
+            size_t off01 = 0x0297u + 0x01u * 6u;
+            b1[off01 + 0] = LO8(B1_SFX_SILENT); b1[off01 + 1] = HI8(B1_SFX_SILENT);
+            b1[off01 + 2] = LO8(B1_SFX_SILENT); b1[off01 + 3] = HI8(B1_SFX_SILENT);
+            b1[off01 + 4] = LO8(B1_SFX_SILENT); b1[off01 + 5] = HI8(B1_SFX_SILENT);
+        }
+        /* Redirect Bank 1 Song $10 (Ending): sq1 -> ending_tempo ($FF,$82,$00), sq2 -> silent_jingle.
+         * When Skip Original Credits is on, redirect tri to silent_jingle too so $93A2 ($815E) exits in 1 frame
+         * straight into the Stat Scroll instead of stalling 11 seconds on solo vanilla triangle bass.
+         * Otherwise keep tri untouched at $922E (all 25 $FC Original Credits sync markers). */
+        {
+            size_t off10 = 0x0297u + 0x10u * 6u;
+            b1[off10 + 0] = LO8(B1_SFX_END_TEMPO); b1[off10 + 1] = HI8(B1_SFX_END_TEMPO);
+            b1[off10 + 2] = LO8(B1_SFX_SILENT);    b1[off10 + 3] = HI8(B1_SFX_SILENT);
+            if (SKIP_VANILLA_CREDITS(rom)) {
+                b1[off10 + 4] = LO8(B1_SFX_SILENT); b1[off10 + 5] = HI8(B1_SFX_SILENT);
+            }
+        }
+        /* Redirect replaced Bank 1 jingle table entries ($8297 + id*6) to silent $00,$FC so Bank 1 stays quiet. */
+        for (jid = 0x11; jid <= 0x1a; jid++) {
+            if (jingle_placed[jid]) {
+                size_t off = 0x0297u + (size_t)jid * 6u;
+                b1[off + 0] = LO8(B1_SFX_SILENT); b1[off + 1] = HI8(B1_SFX_SILENT);
+                b1[off + 2] = LO8(B1_SFX_SILENT); b1[off + 3] = HI8(B1_SFX_SILENT);
+                b1[off + 4] = LO8(B1_SFX_SILENT); b1[off + 5] = HI8(B1_SFX_SILENT);
+            }
+        }
+        vpatch(rom, 0x4031, 4, 0x4c, LO8(B1_SFX_TICK), HI8(B1_SFX_TICK), 0xea);
+        vpatch(rom, 0x415e, 3, 0x4c, LO8(B1_SFX_WAIT), HI8(B1_SFX_WAIT));
+        vpatch(rom, 0x41e2, 4, 0x4c, LO8(B1_SFX_REQ), HI8(B1_SFX_REQ), 0xea);
+        printf("  Installed %d %s event SFX in Bank 1 (%u bytes)\n",
+                sfx_installed, active_theme_sfx->theme_name, (unsigned)(cur_addr - B1_SFX_DATA));
+    } else if (theme_music_active && SKIP_VANILLA_CREDITS(rom)) {
+        /* Themes without Bank 1 SFX (e.g. Zelda II) still skip the vanilla Song $10 request + 11s $815E wait
+         * at Bank 1 $939D..$93A4 when Skip Original Credits is on, jumping straight into the Stat Scroll. */
+        static const uint8_t b1_end_wait[8] = {0xa9, 0x10, 0x00, 0x04, 0x17, 0x00, 0x03, 0x17};
+        if (!memcmp(&rom->content[0x539d], b1_end_wait, sizeof(b1_end_wait)))
+            memset(&rom->content[0x539d], 0xea, sizeof(b1_end_wait));
+    }
+
+    /* Vanilla Fire Breath SFX ($95, Bank 1 $8365: FB B3 F8 3F ...) writes $B3 (vol=3, halt=1) to Pulse 2 $4004
+     * without setting a pitch. Vanilla DW1 Battle music has no Square 2 so it stays silent, but with FamiTone
+     * Square 2 active it un-mutes the frozen battle pitch as a 1-second squeal. Keep $4004 silent ($30). */
+    if (rom->content[0x4365] == 0xfb && rom->content[0x4366] == 0xb3)
+        rom->content[0x4366] = 0x30;
 
     /* Credits: ask for the tagged song and update the driver from their NMI. */
-    if (event_song[0] >= 0) {
-        const uint8_t start[14] = {0xa9, 0x01, 0xa2, 0x00, 0xa0, 0x80,
-                0x20, LO8(CREDITS_FAMISTUDIO_INIT), HI8(CREDITS_FAMISTUDIO_INIT),
-                0xa9, 0x00, 0x20, LO8(CREDITS_FAMISTUDIO_PLAY), HI8(CREDITS_FAMISTUDIO_PLAY)};
-        const uint8_t update[3] = {0x20, LO8(CREDITS_FAMISTUDIO_UPDATE), HI8(CREDITS_FAMISTUDIO_UPDATE)};
-        uint8_t *credits = &rom->expansion[0x4000];
-        uint8_t *start_at = credits + (CREDITS_MUSIC_START - 0x8000);
-        uint8_t *update_at = credits + (CREDITS_MUSIC_UPDATE - 0x8000);
-        if (!memcmp(start_at, start, 14) && !memcmp(update_at, update, 3)) {
-            /* The credits run in 32 KB mode with banks 4 and 5, and this switches to banks 6 and 7
-             * while it runs, so it sits at the same address in banks 4 and 6: $8000, free in both
-             * (bank 4's $8000 only held the built-in credits song, which a pack leaves out, and
-             * bank 6's $8000-$80FF is left free by the driver). The two 5-bit mapper writes share one
-             * subroutine, at $8020. */
-            uint8_t stub[52] = {
-                /* Until the credits ask for their song the old one may be in the other
-                 * bank, where the driver would read junk. Stay silent until then. */
-                0xad, LO8(RAM_WANT), HI8(RAM_WANT), 0xc9, REQUEST_CREDITS, 0xf0, 0x06,
-                0xa9, 0x00, 0x8d, 0x15, 0x40, 0x60,
-                0xa9, 0xc0, 0x8d, LO8(RAM_BANKSEL), HI8(RAM_BANKSEL), /* bank 6 */
-                0xa9, 0x06,
-                0x20, 0x00, 0x00,           /* JSR sw (filled in) */
-                0x20, LO8(FT_WRAP), HI8(FT_WRAP),
-                0xa9, 0x04,
-                0x20, 0x00, 0x00,           /* JSR sw (filled in) */
-                0x60,
-                /* sw: write A's low 5 bits to the mapper, one bit per write, lowest first */
-                0x8d, 0xff, 0xff, 0x4a, 0x8d, 0xff, 0xff, 0x4a, 0x8d, 0xff, 0xff, 0x4a,
-                0x8d, 0xff, 0xff, 0x4a, 0x8d, 0xff, 0xff,
-                0x60
-            };
-            uint8_t *bank4 = &rom->expansion[0x4000], *bank6 = &rom->expansion[0xc000];
-            const uint16_t u = 0x8000, sw = 0x8020;
-            size_t n;
-            for (n = 0; n < sizeof(stub) && bank4[n] == 0xff && bank6[n] == 0xff; n++)
-                ;
-            if (n < sizeof(stub)) {
-                printf("No room for the credits song, so the stat scroll is silent.\n");
+    {
+        BOOL credits_wired = FALSE;
+        if (event_song[0] >= 0) {
+            const uint8_t start[14] = {0xa9, 0x01, 0xa2, 0x00, 0xa0, 0x80,
+                    0x20, LO8(CREDITS_FAMISTUDIO_INIT), HI8(CREDITS_FAMISTUDIO_INIT),
+                    0xa9, 0x00, 0x20, LO8(CREDITS_FAMISTUDIO_PLAY), HI8(CREDITS_FAMISTUDIO_PLAY)};
+            const uint8_t update[3] = {0x20, LO8(CREDITS_FAMISTUDIO_UPDATE), HI8(CREDITS_FAMISTUDIO_UPDATE)};
+            uint8_t *credits = &rom->expansion[0x4000];
+            uint8_t *start_at = credits + (CREDITS_MUSIC_START - 0x8000);
+            uint8_t *update_at = credits + (CREDITS_MUSIC_UPDATE - 0x8000);
+            if (!memcmp(start_at, start, 14) && !memcmp(update_at, update, 3)) {
+                /* The credits run in 32 KB mode with banks 4 and 5, and this switches to banks 6+7 (normal)
+                 * or banks 8+9 (giant > 8.5 KB Stat Scroll song) while it runs, so it sits at $8000 in both
+                 * bank 4 and the target credits bank. The two 5-bit mapper writes share one subroutine at $8020. */
+                uint8_t cr_prg = (uint8_t)(giant_credits ? 8 : 6);
+                uint8_t cr_sel = (uint8_t)(giant_credits ? GIANT_CREDITS_BNK : 0);
+                uint8_t stub[52] = {
+                    /* Until the credits ask for their song the old one may be in the other
+                     * bank, where the driver would read junk. Stay silent until then. */
+                    0xad, LO8(RAM_WANT), HI8(RAM_WANT), 0xc9, REQUEST_CREDITS, 0xf0, 0x06,
+                    0xa9, 0x00, 0x8d, 0x15, 0x40, 0x60,
+                    0xa9, cr_sel, 0x8d, LO8(RAM_BANKSEL), HI8(RAM_BANKSEL),
+                    0xa9, cr_prg,
+                    0x20, 0x00, 0x00,           /* JSR sw (filled in) */
+                    0x20, LO8(FT_WRAP), HI8(FT_WRAP),
+                    0xa9, 0x04,
+                    0x20, 0x00, 0x00,           /* JSR sw (filled in) */
+                    0x60,
+                    /* sw: write A's low 5 bits to the mapper, one bit per write, lowest first */
+                    0x8d, 0xff, 0xff, 0x4a, 0x8d, 0xff, 0xff, 0x4a, 0x8d, 0xff, 0xff, 0x4a,
+                    0x8d, 0xff, 0xff, 0x4a, 0x8d, 0xff, 0xff,
+                    0x60
+                };
+                uint8_t *bank4 = &rom->expansion[0x4000];
+                uint8_t *cr_bank = &rom->expansion[(cr_prg - 3) * 0x4000];
+                const uint16_t u = 0x8000, sw = 0x8020;
+                size_t n;
+                for (n = 0; n < sizeof(stub) && bank4[n] == 0xff && cr_bank[n] == 0xff; n++)
+                    ;
+                if (n < sizeof(stub)) {
+                    printf("No room for the credits song, so the stat scroll is silent.\n");
+                } else {
+                    stub[21] = LO8(sw);
+                    stub[22] = HI8(sw);
+                    stub[29] = LO8(sw);
+                    stub[30] = HI8(sw);
+                    memcpy(bank4, stub, sizeof(stub));
+                    memcpy(cr_bank, stub, sizeof(stub));
+                    memset(start_at, 0xea, 14);
+                    start_at[0] = 0xa9;
+                    start_at[1] = REQUEST_CREDITS;
+                    start_at[2] = 0x8d;
+                    start_at[3] = LO8(RAM_WANT);
+                    start_at[4] = HI8(RAM_WANT);
+                    update_at[1] = LO8(u);
+                    update_at[2] = HI8(u);
+                    credits_wired = TRUE;
+                }
             } else {
-                stub[21] = LO8(sw);
-                stub[22] = HI8(sw);
-                stub[29] = LO8(sw);
-                stub[30] = HI8(sw);
-                memcpy(bank4, stub, sizeof(stub));
-                memcpy(bank6, stub, sizeof(stub));
-                memset(start_at, 0xea, 14);
-                start_at[0] = 0xa9;
-                start_at[1] = REQUEST_CREDITS;
-                start_at[2] = 0x8d;
-                start_at[3] = LO8(RAM_WANT);
-                start_at[4] = HI8(RAM_WANT);
-                update_at[1] = LO8(u);
-                update_at[2] = HI8(u);
+                printf("Credits code not recognized, keeping the original credits music.\n");
             }
-        } else {
-            printf("Credits code not recognized, keeping the original credits music.\n");
+        }
+        {
+            const struct { const char *name; int idx; } report[12] = {
+                {"Title", chosen[SC_TITLE]},
+                {"Overworld", chosen[SC_OVERWORLD]},
+                {"Town", chosen[SC_TOWN]},
+                {"Tantegel", chosen[SC_CASTLE]},
+                {"Hauksness", event_song[3]},
+                {"Charlock", chosen[SC_CHARLOCK]},
+                {"Cave", chosen[SC_CAVE]},
+                {"Charlock Final Floor", event_song[2]},
+                {"Encounter", chosen[SC_BATTLE]},
+                {"Dragonlord", chosen[SC_LAST_BATTLE]},
+                {"Stat Scroll", credits_wired ? event_song[0] : -1},
+                {"Original Credits", event_song[1]},
+            };
+            for (i = 0; i < 12; i++) {
+                if (report[i].idx >= 0) {
+                    song_t *s = &songs[order[report[i].idx]];
+                    spoiler_record_custom_music(report[i].name, s->title, (uint32_t)s->size, banks[s->bank]);
+                }
+            }
         }
     }
 
@@ -1630,6 +1974,16 @@ void custom_music_disable(BOOL off)
 BOOL custom_music_has_pack(void)
 {
     return !music_disabled && (song_count > 0 || pack_count > 0);
+}
+
+BOOL custom_music_is_theme(void)
+{
+    return theme_music_active;
+}
+
+BOOL custom_music_has_giant_credits(void)
+{
+    return last_giant_credits;
 }
 
 

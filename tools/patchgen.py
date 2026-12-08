@@ -10,8 +10,8 @@ def main():
         exit(1)
     with open(argv[1], 'rb') as original_file:
         original = bytearray(original_file.read())
-        # blank out the unused code since it's often blanked in edits
-        original[0xc298:0xc505] = [0xff] * (0xc4f5 - 0xc288)
+        # blank out the unused code since it's often blanked in edits (0xc288..0xc529 + 0x10 iNES header)
+        original[0xc298:0xc539] = [0xff] * (0xc529 - 0xc288)
 
     expansion = None
     with open(argv[2], 'rb') as changed_file:
@@ -25,7 +25,7 @@ def main():
 
     p = Patch.create(original, changed)
     for r in p.records:
-        if r.address > 0x10:
+        if r.address >= 0x10:
             print("    vpatch(rom, 0x%05x, %4d," %
                     (r.address - 0x10, len(r.content)), end=" ")
         else:

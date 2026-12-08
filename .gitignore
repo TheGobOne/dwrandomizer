@@ -4,6 +4,8 @@
 *.zip
 *.exe
 *.o
+*.pyc
+*.sav
 .vim
 map.html
 report.py
@@ -15,13 +17,16 @@ CMakeCache.txt
 Makefile
 cli-build/
 build/
+build-wasm/
 builds/
-__pycache__
+__pycache__/
+.pytest_cache/
 CMakeFiles
 
 # Local working files
 .claude/launch.json
 test-roms/*.png
+test-roms/*.lua
 reviews/
 site-mockups/
 
@@ -38,6 +43,5 @@ CLAUDE.md
 site/dwr.apworld
 
 # Local test harness and Discord drafts, never pushed
-tests/mesen/
 docs/discord*.txt
 tests/

@@ -29,9 +29,11 @@
 #include "polyfit.h"
 #include "base32.h"
 #include "sprites.h"
+#include "themes.h"
 #include "expansion.h"
 #include "credit_music.h"
 #include "flute_music.h"
+#include "spoiler.h"
 
 #define LO(a) ((a) & 0xff)
 #define HI(a) (((a) >> 8) & 0xff)
@@ -113,9 +115,14 @@ BOOL dwr_normalize_flags(uint8_t raw[28])
         raw[27] = (uint8_t)((raw[27] & ~0xc0) | 0x40);
         odd = TRUE;
     }
-    if (raw[11] & 0x02) {   /* Free Charlock keeps both out of Charlock anyway, so the code and file name show them on */
+    if (raw[11] & 0x02) {   /* Free Charlock turns No Armor and No Sword on and clears flags it cannot work with */
         raw[10] = (uint8_t)((raw[10] & ~0x30) | 0x10);   /* No Armor in Charlock */
         raw[27] = (uint8_t)((raw[27] & ~0xc0) | 0x40);   /* No Sword in Charlock */
+        raw[7]  &= (uint8_t)~0x03;                        /* Short Charlock */
+        raw[10] &= (uint8_t)~0xc0;                        /* Easy Charlock */
+        raw[8]  &= (uint8_t)~0x0f;                        /* Cursed Princess, Three's Company */
+        raw[16] &= (uint8_t)~0x0c;                        /* Disguised Dragonlord */
+        raw[20] &= (uint8_t)~0xc0;                        /* Radish Finish */
     }
     if (((raw[24] & 0x1c) >> 2) >= 5) {   /* Build Options */
         raw[24] &= (uint8_t)~0x1c;
@@ -135,6 +142,10 @@ BOOL dwr_normalize_flags(uint8_t raw[28])
     }
     if ((raw[17] & 0x70) == 0x70) {   /* Crit Chance: Vanilla (1/32) */
         raw[17] = (uint8_t)((raw[17] & ~0x70) | 0x10);
+        odd = TRUE;
+    }
+    if (raw[25] >= BIOME_COUNT && raw[25] != 0xff) {
+        raw[25] = 0;
         odd = TRUE;
     }
     if (!raw[25] && biome != 0x00 && biome != 0x01 && biome != 0x10 && biome != 0x11 && biome != 0x22) {
@@ -161,6 +172,14 @@ BOOL dwr_normalize_flags(uint8_t raw[28])
         raw[26] &= (uint8_t)~0x1e;
         odd = TRUE;
     }
+    if (raw[26] & 0x10) {   /* Big Swamp is off on the Zelda II map (matches the site) */
+        raw[10] &= (uint8_t)~0x03;
+    }
+    if (!(raw[0] & 0x03)) {   /* Generated Size and Biome only apply with Generated Map on or Random */
+        raw[13] &= (uint8_t)~0xc0;
+        raw[2]  &= (uint8_t)~0x33;
+        raw[25]  = 0;
+    }
     return odd;
 }
 
@@ -175,6 +194,21 @@ static void update_flags(dw_rom *rom)
 
     if (dwr_normalize_flags(rom->flags))
         printf("Some flag values are not recognized, so those options use their normal setting.\n");
+    {
+        /* Snapshot post-normalization flags before tristates roll, also clearing flags forced off by Free Charlock / Run Mechanics. */
+        uint8_t typed[28];
+        memcpy(typed, rom->flags, 28);
+        if (typed[11] & 0x02) {
+            typed[7]  &= (uint8_t)~0x03;
+            typed[8]  &= (uint8_t)~0x0f;
+            typed[10] &= (uint8_t)~0xc0;
+            typed[16] &= (uint8_t)~0x0c;
+            typed[20] &= (uint8_t)~0xc0;
+        }
+        if ((typed[21] & 0xe0) >> 5)
+            typed[10] &= (uint8_t)~0xc0;
+        spoiler_set_typed_flags(typed);
+    }
     const uint8_t free_charlock_flag = rom->flags[11] & 0x02;
     const uint8_t auto_return_flag = rom->flags[3] & 0x02;
     const uint8_t responsive_flag = rom->flags[6] & 0x02;
@@ -214,7 +248,7 @@ static void update_flags(dw_rom *rom)
      * Random counts as on, the same as on the site. */
     if (DWX_RUN_MECHANICS(rom))
         rom->flags[10] &= (uint8_t)~0xc0;
-    if (RANDOM_MAP_SIZE(rom) == 0xc0) {
+    if (RANDOM_MAP(rom) && RANDOM_MAP_SIZE(rom) == 0xc0) {
         rom->flags[13] &= 0x3f;
         rom->flags[13] |= mt_rand(0, 2) << 6;
     }
@@ -791,7 +825,7 @@ static void disable_music(dw_rom *rom)
             || (loc >= 0x522e && loc <= 0x5353)) // Triangle channel
                 vpatch(rom, loc + 1, 1, 0x00);
             else // Square channels
-                vpatch(rom, loc + 1, 1, orig & 0xf0);
+                vpatch(rom, loc + 1, 1, rom->content[loc + 1] & 0xf0);
         }
     }
 }
@@ -1844,8 +1878,12 @@ static void summer_sale(dw_rom *rom)
              ) continue;
         }
         discount = mt_rand_double_ranged(0.35, 0.65);
-        rom->weapon_price_display[i] = rom->weapon_prices[i] =
-            (uint16_t)(rom->weapon_prices[i] * discount);
+        {
+            uint16_t orig = rom->weapon_prices[i];
+            uint16_t sale = (uint16_t)(orig * discount);
+            rom->weapon_price_display[i] = rom->weapon_prices[i] = sale;
+            spoiler_record_sale((uint8_t)i, orig, sale);
+        }
     }
 }
 
@@ -2649,38 +2687,21 @@ static void noir_mode(dw_rom *rom)
     noir_replace(&rom->content[0x1a2e], &rom->content[0x1c83]); // omit DL
     noir_replace(&rom->content[0xbdf4], &rom->content[0xbdf7]);
     noir_replace(&rom->content[0xbe02], &rom->content[0xbe0b]);
+    /* Prevent themed subpalettes (e.g. Zelda II Sub 3) from collapsing to 3 identical greys in Noir Mode. */
+    {
+        static const uint16_t bases[3] = { 0x1a46, 0x1a56, 0x1a66 };
+        int b, s;
+        for (b = 0; b < 3; b++) {
+            for (s = 0; s < 4; s++) {
+                uint8_t *p = &rom->content[bases[b] + s * 3];
+                if (p[0] == p[1] && p[1] == p[2] && p[0] != 0x0f) {
+                    p[0] = 0x00; p[1] = 0x10; p[2] = 0x3d;
+                }
+            }
+        }
+    }
 //     noir_replace(&rom->content[0xefab], &rom->content[0xefb6]); // DL
 //     noir_replace(&rom->content[0x3d41], &rom->content[0x3d4c]); // DL
-}
-
-/**
- * Cyberdark86's Winter Theme patch
- *
- * @param rom The rom struct.
- */
-static void winter_theme(dw_rom *rom)
-{
-    if (!WINTER_THEME(rom))
-        return;
-
-    /* Runs first, on the unchanged ROM, so it only holds the bytes that differ from it: the map palettes
-     * in bank 0 and the snow tiles in CHR. */
-    vpatch(rom, 0x01a48, 10, 0x21, 0x10, 0x00, 0x30, 0x30, 0x10, 0x27, 0x30, 0x37, 0x21);
-    vpatch(rom, 0x01a58, 8, 0x21, 0x10, 0x00, 0x16, 0x30, 0x10, 0x27, 0x30);
-    vpatch(rom, 0x01a68, 1, 0x11);
-    vpatch(rom, 0x01a75, 1, 0x21);
-    vpatch(rom, 0x01a8d, 1, 0x11);
-    vpatch(rom, 0x11618, 8, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60);
-    vpatch(rom, 0x11629, 2, 0xff, 0xff);
-    vpatch(rom, 0x11639, 2, 0xfe, 0xfe);
-    vpatch(rom, 0x11649, 7, 0x3f, 0x7f, 0x70, 0x60, 0x60, 0x60, 0x60);
-    vpatch(rom, 0x11658, 7, 0x60, 0x60, 0x60, 0x60, 0x70, 0x7f, 0x3f);
-    vpatch(rom, 0x11668, 8, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06);
-    vpatch(rom, 0x11679, 7, 0xfc, 0xfe, 0x0e, 0x06, 0x06, 0x06, 0x06);
-    vpatch(rom, 0x1168d, 2, 0xff, 0xff);
-    vpatch(rom, 0x11698, 7, 0x06, 0x06, 0x06, 0x06, 0x0e, 0xfe, 0xfc);
-    vpatch(rom, 0x11a88, 8, 0xef, 0xdf, 0xbf, 0x7f, 0xfe, 0xfd, 0xfb, 0xf7);
-    vpatch(rom, 0x11f68, 8, 0xee, 0xdd, 0xbb, 0x77, 0xee, 0xdd, 0xbb, 0x77);
 }
 
 /* TRUE when the last build had no room for the checksum on the title menu. */
@@ -2921,6 +2942,28 @@ static void free_unused_patch_routines(dw_rom *rom)
             memset(&rom->content[r[i].from], 0xff, r[i].to - r[i].from);
 }
 
+static void stats_screen_hooks(dw_rom *rom);
+
+/**
+ * Publishes each spell's learn level to Bank 4's spell_level_table for the ending stats screen.
+ */
+static void write_spell_levels(dw_rom *rom)
+{
+    uint8_t levels[HURTMORE + 1];
+    int i, j;
+
+    for (j = HEAL; j <= HURTMORE; j++) {
+        levels[j] = 0;
+        for (i = 0; i < 30; i++) {
+            if (rom->stats[i].spells & (1 << ((j + 8) % 16))) {
+                levels[j] = (uint8_t)(i + 1);
+                break;
+            }
+        }
+    }
+    ppatch(&rom->expansion[0x4000 + (SPELL_LEVEL_TABLE - 0x8000)], sizeof(levels), levels);
+}
+
 /**
  * Sets up the extra expansion banks
  *
@@ -2948,8 +2991,14 @@ void setup_expansion(dw_rom *rom)
     add_hook(rom, JSR, 0xeda9, INC_DEATH_CTR);
     add_hook(rom, JSR, 0xf720, INIT_SAVE_RAM);
     add_hook(rom, JSR, 0xfee0, COUNT_FRAME);
+    add_hook(rom, JSR, 0xee54, EXIT_BATTLE);
 
     fill_expansion(rom);
+
+    /* Must follow fill_expansion(), which writes zeroed placeholders in bank 4. */
+    write_spell_levels(rom);
+    rom->expansion[0x4000 + (MAGIC_KEY_ROW - 0x8000)] = NO_KEYS(rom) ? 0 : 1;
+    stats_screen_hooks(rom);
 
     /* The built-in credits song. With a music pack, bank 5 holds pack songs, so it is only added if the pack's
      * music does not go in (custom_music_apply). It is drawn either way, so seeds keep their other results. */
@@ -3004,6 +3053,10 @@ static void add_reset_stubs(dw_rom *rom)
     for (bank = 3; bank < PRG_BANKS - 1; bank++) {
         uint8_t *top = &rom->expansion[(bank - 3) * 0x4000];
         BOOL free_room = TRUE;
+
+        /* Giant 32 KB credits owns Banks 8+9 and installs its own $80F0 reset stub + Bank 9 vectors. */
+        if (custom_music_has_giant_credits() && (bank == 8 || bank == 9))
+            continue;
 
         /* The stub and the vectors go in separately: bank 3's songs may reach $BFD8 but stop below the vectors,
          * and bank 6's songs stop below the stub, which bank 7's vectors need in 32 KB mode. */
@@ -3232,33 +3285,14 @@ static const char *const spoiler_maps[] = {"", "Overworld", "Charlock", "Hauksne
     "Garin's Grave 3", "Garin's Grave 4", "Erdrick's Cave", "Erdrick's Cave 2"};
 #define SPOILER_MAP(m) ((m) < sizeof(spoiler_maps) / sizeof(spoiler_maps[0]) ? spoiler_maps[m] : "?")
 
-static char spoiler_notes[4096];
-static size_t spoiler_notes_len = 0;
-static char spoiler_vendors[2048];   /* its own section, so Vendors does not sit under Notes */
-
 void dwr_spoiler_note(const char *fmt, ...)
 {
     va_list args;
-    int n;
-
-    if (spoiler_notes_len >= sizeof(spoiler_notes) - 1)
-        return;
+    char tmp[512];
     va_start(args, fmt);
-    n = vsnprintf(spoiler_notes + spoiler_notes_len, sizeof(spoiler_notes) - spoiler_notes_len, fmt, args);
+    vsnprintf(tmp, sizeof(tmp), fmt, args);
     va_end(args);
-    if (n > 0)
-        spoiler_notes_len += (size_t)n;
-    if (spoiler_notes_len > sizeof(spoiler_notes) - 1)
-        spoiler_notes_len = sizeof(spoiler_notes) - 1;
-}
-
-/* NPC area numbers (NPCData[k][4] / 2) as places. */
-static const char *npc_area_name(uint8_t area)
-{
-    static const char *const names[12] = {"Tantegel", "Tantegel throne room", "Charlock", "Kol", "Brecconary",
-        "Garinham", "Cantlin", "Rimuldar", "Tantegel basement", "Staff of Rain shrine", "Rainbow Drop shrine",
-        "Tantegel (after the win)"};
-    return area == 0xff || area / 2 >= 12 ? "?" : names[area / 2];
+    spoiler_add_note("%s", tmp);
 }
 
 /**
@@ -3293,10 +3327,10 @@ static void npc_shenanigans(dw_rom *rom)
     uint8_t NPCData[136][6];
 
     char disguise[24], location[32] = "this ROM", hint[128];
-    uint8_t vendorID[17], vendorBytes[17][2]; // id from above list. Seventeen vendors in total (including radish guy, excluding rim key vendor). 2 bytes are control byte and swap info
-    uint8_t vendor_from[17]; // for the spoiler log: whose wares each vendor in vendorID gets
+    uint8_t vendorID[18], vendorBytes[18][2]; // id from above list. Up to 18 vendors (17 vanilla + Rimuldar key vendor with No Keys). 2 bytes are control byte and swap info
+    uint8_t vendor_from[18]; // for the spoiler log: whose wares each vendor in vendorID gets
     int vendor_count = 0;
-    uint8_t dl_x = 0, dl_y = 0;
+    uint8_t dl_x = 0, dl_y = 0, dl_map = CHARLOCK_THRONE_ROOM;
 
     // i is the "area" (doubles, as there is one for static, one for mobile NPCs)
     // j is the pointer to the current NPC data
@@ -3471,6 +3505,25 @@ static void npc_shenanigans(dw_rom *rom)
         // change_dragonlord_text(chosen_NPC);
     }
 
+    /* Record shuffled vendors BEFORE NO_KEYS sets NPCData[i][4] = 0xff, so from_map stays accurate. */
+    if(vendor_count) {
+        static const char *const kinds[] = {"weapons", "items", "fairy water", "keys"};
+        for(i = 0; i < vendor_count; i++) {
+            const uint8_t *to = NPCData[vendorID[i]], *from = NPCData[vendor_from[i]];
+            const char *kind = vendorBytes[i][0] == 0x45 ? "radishes" : vendorBytes[i][1] & 0x20 ? kinds[0]
+                    : vendorBytes[i][1] & 0x10 ? kinds[1] : vendorBytes[i][1] & 0x08 ? kinds[2] : kinds[3];
+            uint8_t to_map, from_map;
+            if(to[4] == 0xff || (NO_KEYS(rom) && (to[3] & 0x04)))
+                continue; /* removed by No Keys */
+            to_map = (to[4] / 2 < 11) ? (uint8_t)(TANTEGEL + to[4] / 2) : TANTEGEL;
+            from_map = (from[4] / 2 < 11) ? (uint8_t)(TANTEGEL + from[4] / 2) : TANTEGEL;
+            spoiler_record_vendor(to_map, to[0] & 0x1f, to[1] & 0x1f,
+                                  from_map, from[0] & 0x1f, from[1] & 0x1f,
+                                  vendorBytes[i][0], kind,
+                                  (BOOL)(DISGUISED_DRAGONLORD(rom) && vendorID[i] == chosen_NPC && chosen_NPC != 25));
+        }
+    }
+
     for(i = 0; i<sizeof(NPCData)/(6*sizeof(uint8_t)); i++)
     {
         // Remove key vendors if NO_KEYS is on
@@ -3495,27 +3548,6 @@ static void npc_shenanigans(dw_rom *rom)
     if(NPCsCountTables[6][0] + NPCsCountTables[6][1] < 20) // Cantlin
         vpatch(rom, 0x08d8, 1, 0x46);
 
-    /* Before the sort, while NPCData indexes still name the NPCs. Shops keep their own stock; a vendor sells from
-       the shop whose dialogue it now has. */
-    if(vendor_count) {
-        static const char *const kinds[] = {"weapons", "items", "fairy water", "keys"};
-        size_t vn = (size_t)snprintf(spoiler_vendors, sizeof(spoiler_vendors),
-                "\n== Vendors ==\n(x, y in town) Each row is a vendor's new spot, what it sells now, and the spot where "
-                "that stock was before the shuffle.\n");
-        for(i = 0; i < vendor_count; i++) {
-            const uint8_t *to = NPCData[vendorID[i]], *from = NPCData[vendor_from[i]];
-            const char *kind = vendorBytes[i][0] == 0x45 ? "radishes" : vendorBytes[i][1] & 0x20 ? kinds[0]
-                    : vendorBytes[i][1] & 0x10 ? kinds[1] : vendorBytes[i][1] & 0x08 ? kinds[2] : kinds[3];
-            if(to[4] == 0xff)
-                continue; /* removed by No Keys */
-            if(vn < sizeof(spoiler_vendors))
-                vn += (size_t)snprintf(spoiler_vendors + vn, sizeof(spoiler_vendors) - vn,
-                        "  %-22s %2d, %2d  %-12s from %s %d, %d%s\n", npc_area_name(to[4]), to[0] & 0x1f,
-                        to[1] & 0x1f, kind, npc_area_name(from[4]), from[0] & 0x1f, from[1] & 0x1f,
-                        DISGUISED_DRAGONLORD(rom) && vendorID[i] == chosen_NPC && chosen_NPC != 25 ? " (is the Dragonlord)" : "");
-        }
-    }
-
 	// After this sort, NPCData indexes are worthless references, so we use the last element of each row, which stores the original id
     qsort(NPCData, sizeof(NPCData)/(6*sizeof(uint8_t)), 6*sizeof(uint8_t), &compareLocation);
 
@@ -3532,6 +3564,7 @@ static void npc_shenanigans(dw_rom *rom)
                 {
                     dl_x = NPCData[u][0] & 0x1f;
                     dl_y = NPCData[u][1] & 0x1f;
+                    dl_map = (i < 11) ? (uint8_t)(TANTEGEL + i) : TANTEGEL;
                     if(i < 2 || i == 11) {
                         // 0 is main floor, 1 is throne room, 11 is post-win tantegel (which shouldn't happen)
                         strcpy(location, i == 1 ? "the Tantegel throne room" : "Tantegel");
@@ -3610,6 +3643,7 @@ static void npc_shenanigans(dw_rom *rom)
         if(strlen(hint) > 0x8d12 - 0x8cc0)
             dwr_give_up("The Disguised Dragonlord hint is too long.");
         set_text(rom, 0x8cc0, hint);
+        spoiler_record_dragonlord(TRUE, disguise, location, dl_map, dl_x, dl_y, (BOOL)(chosen_NPC == 24));
         dwr_spoiler_note("Dragonlord: disguised as %s in %s, starting at %d, %d\n", disguise, location, dl_x, dl_y);
 
         // If Gwaelin was the Dragonlord...
@@ -3622,8 +3656,10 @@ static void npc_shenanigans(dw_rom *rom)
             set_text(rom, 0xb8c8, "`Hmm, that was unfortunate...'");
         }
     }
-    else if(DISGUISED_DRAGONLORD(rom))
+    else if(DISGUISED_DRAGONLORD(rom)) {
+        spoiler_record_dragonlord(FALSE, "", "Charlock", CHARLOCK_THRONE_ROOM, 16, 24, FALSE);
         dwr_spoiler_note("Dragonlord: not disguised, on his throne in Charlock\n");
+    }
 }
 
 /**
@@ -3752,6 +3788,7 @@ void zoom_and_whistle(dw_rom *rom)
 
     zoom_data[0][0] = 0x05; // Tantegel throne room
     find_zoom_tile(rom, 4, zoom_data, 0);
+    spoiler_set_return_point(OVERWORLD, zoom_data[0][1], zoom_data[0][2]);
 
     zoom_data[1][0] = 0x08; // Brecconary
     find_zoom_tile(rom, 3, zoom_data, 1);
@@ -4328,7 +4365,8 @@ void random_princess_location(dw_rom *rom)
     rom->spike_table->x[1] = locations[i][5];
     rom->spike_table->y[1] = locations[i][6];
     rom->princess_map = locations[i][0];
-    dwr_spoiler_note("Princess Gwaelin: %s %d, %d\n", SPOILER_MAP(locations[i][0]), locations[i][1], locations[i][2]);
+    spoiler_record_princess(locations[i][0], locations[i][1], locations[i][2],
+                            locations[i][3], locations[i][4], locations[i][5], locations[i][6]);
 }
 
 static uint16_t run_bank_win_code = 0;
@@ -4389,10 +4427,81 @@ static void auto_return(dw_rom *rom)
  *
  * @param rom The rom struct
  */
+static uint8_t auto_stairs_write(dw_rom *rom, uint8_t mx, uint8_t my)
+{
+    const uint16_t c = 0xcd5c;
+    uint8_t take_off;
+
+    vpatch(rom, c, 5,
+        0x4a,             /*   lsr a : of tiles 0-6, only 3 and 5 leave    */
+        0x90, 0x60,       /*   bcc $cdbf : carry set and A not 0           */
+        0xf0, 0x5e        /*   beq $cdbf                                   */
+    );
+    if (mx == 0 && my == 0) {
+        vpatch(rom, c + 5, 10,
+            0xa5, 0x45,   /*   lda $45 : map number                        */
+            0x49, 0x16,   /*   eor #22 : Mountain Cave                     */
+            0x05, 0x3a,   /*   ora $3a : hero X                            */
+            0x05, 0x3b,   /*   ora $3b : hero Y; 0 only at map 22 (0,0)    */
+            0xf0, 0x54    /*   beq $cdbf : that stair stays a normal tile  */
+        );
+        take_off = 15;
+    } else if (my == 0) {
+        vpatch(rom, c + 5, 14,
+            0xa5, 0x45,   /*   lda $45 : map number                        */
+            0x49, 0x16,   /*   eor #22 : Mountain Cave                     */
+            0x05, 0x3b,   /*   ora $3b : hero Y (0)                        */
+            0xd0, 0x06,   /*   bne take                                    */
+            0xa5, 0x3a,   /*   lda $3a : hero X                            */
+            0xc9, mx,     /*   cmp #mx                                     */
+            0xf0, 0x50    /*   beq $cdbf : that stair stays a normal tile  */
+        );
+        take_off = 19;
+    } else if (mx == 0) {
+        vpatch(rom, c + 5, 14,
+            0xa5, 0x45,   /*   lda $45 : map number                        */
+            0x49, 0x16,   /*   eor #22 : Mountain Cave                     */
+            0x05, 0x3a,   /*   ora $3a : hero X (0)                        */
+            0xd0, 0x06,   /*   bne take                                    */
+            0xa5, 0x3b,   /*   lda $3b : hero Y                            */
+            0xc9, my,     /*   cmp #my                                     */
+            0xf0, 0x50    /*   beq $cdbf : that stair stays a normal tile  */
+        );
+        take_off = 19;
+    } else {
+        /* Mountain Cave is square (14x14), so the far corner always has mx == my (13). */
+        vpatch(rom, c + 5, 16,
+            0xa5, 0x3a,   /*   lda $3a : hero X                            */
+            0xc5, 0x3b,   /*   cmp $3b : hero Y (leaves A = X)             */
+            0xd0, 0x0a,   /*   bne take                                    */
+            0x49, mx,     /*   eor #mx : 0 only when X == Y == mx          */
+            0xd0, 0x06,   /*   bne take                                    */
+            0xa5, 0x45,   /*   lda $45 : map number                        */
+            0xc9, 0x16,   /*   cmp #22 : Mountain Cave                     */
+            0xf0, 0x4e    /*   beq $cdbf : that stair stays a normal tile  */
+        );
+        take_off = 21;
+    }
+    if (RESPONSIVE_CONTROLS(rom)) {
+        vpatch(rom, c + take_off, 9,
+            0x4e, 0x0d, 0x68, /* lsr $680d : Responsive Controls keeps the    */
+            0x0e, 0x0d, 0x68, /* asl $680d : presses made during the step and */
+                              /* adds them to the pad after it. Drop only A,  */
+                              /* which would open the menu after the stairs.  */
+            0x4c, 0xba, 0xd9  /* jmp $d9ba : the STAIRS command               */
+        );
+        return (uint8_t)(take_off + 9);
+    }
+    vpatch(rom, c + take_off, 3, 0x4c, 0xba, 0xd9); /* jmp $d9ba : the STAIRS command */
+    return (uint8_t)(take_off + 3);
+}
+
 static void auto_stairs(dw_rom *rom)
 {
     const uint16_t c = 0xcd5c;
-    const uint8_t n = RESPONSIVE_CONTROLS(rom) ? 24 : 18;
+    const uint8_t n = ROTATE_DUNGEONS(rom)
+        ? (RESPONSIVE_CONTROLS(rom) ? 30 : 24)
+        : (RESPONSIVE_CONTROLS(rom) ? 24 : 18);
     uint8_t i;
 
     if (!AUTO_STAIRS(rom))
@@ -4404,29 +4513,29 @@ static void auto_stairs(dw_rom *rom)
         }
     }
     printf("Taking stairs automatically...\n");
-    vpatch(rom, c, 15,
-        0x4a,             /*   lsr a : of tiles 0-6, only 3 and 5 leave    */
-        0x90, 0x60,       /*   bcc $cdbf : carry set and A not 0           */
-        0xf0, 0x5e,       /*   beq $cdbf                                   */
-        0xa5, 0x45,       /*   lda $45 : map number                        */
-        0x49, 0x16,       /*   eor #22 : Mountain Cave                     */
-        0x05, 0x3a,       /*   ora $3a : hero X                            */
-        0x05, 0x3b,       /*   ora $3b : hero Y; 0 only at map 22 (0,0)    */
-        0xf0, 0x54        /*   beq $cdbf : that stair stays a normal tile  */
-    );
-    if (RESPONSIVE_CONTROLS(rom))
-        vpatch(rom, c + 15, 9,
-            0x4e, 0x0d, 0x68, /* lsr $680d : Responsive Controls keeps the    */
-            0x0e, 0x0d, 0x68, /* asl $680d : presses made during the step and */
-                              /* adds them to the pad after it. Drop only A,  */
-                              /* which would open the menu after the stairs.  */
-            0x4c, 0xba, 0xd9  /* jmp $d9ba : the STAIRS command               */
-        );
-    else
-        vpatch(rom, c + 15, 3, 0x4c, 0xba, 0xd9); /* jmp $d9ba : the STAIRS command */
+    if (ROTATE_DUNGEONS(rom)) {
+        /* Reserve the spike hole until rotate_dungeons decides the Mountain Cave corner. */
+        memset(&rom->content[c], 0xea, n);
+    } else {
+        auto_stairs_write(rom, 0, 0);
+    }
     /* Was: bcc $cdbf (offset 7). Now bcc $cd5c; $CDB8 on (the town check) is unchanged. */
     vpatch(rom, 0xcdb7, 1, 0xa4);
     gameplay_patches |= 8;
+}
+
+static void auto_stairs_finish(dw_rom *rom)
+{
+    const uint16_t c = 0xcd5c;
+    const uint8_t reserved = RESPONSIVE_CONTROLS(rom) ? 30 : 24;
+    uint8_t mx = 0, my = 0, used;
+
+    if (!AUTO_STAIRS(rom) || !ROTATE_DUNGEONS(rom))
+        return;
+    dungeon_mountain_corner(&mx, &my);
+    used = auto_stairs_write(rom, mx, my);
+    if (used < reserved)
+        memset(&rom->content[c + used], 0xff, reserved - used);
 }
 
 /**
@@ -4556,7 +4665,7 @@ static void auto_doors(dw_rom *rom)
 #define FAR_BANK 7
 #define FAR_TABLE 0x8000
 #define FAR_INDEX 0 /* (FAR_TABLE - $8000) / 2 */
-#define FAR_SLOTS 16
+#define FAR_SLOTS 32
 #define FAR_END 0xbfd8 /* the reset stub and vectors are above this */
 static int far_used;
 static uint16_t far_next; /* the next free byte below FAR_END */
@@ -4625,6 +4734,175 @@ static uint16_t far_stub(dw_rom *rom, const uint8_t *body, int n, uint16_t jmp_t
     at = find_free_space(rom->content, FIXED_FREE_START, 6);
     vpatch(rom, at, 6, call[0], call[1], call[2], 0x4c, LO(jmp_to), HI(jmp_to));
     return at;
+}
+
+/**
+ * Installs Bank 7 timestamp recorders for sillydabbit's KEY ITEMS and SPELL ending screens.
+ * Runs inside setup_expansion() after do_chest_flags(), show_spells_learned(), and max_keys().
+ */
+static void stats_screen_hooks(dw_rom *rom)
+{
+    uint8_t call[3];
+    uint8_t max_k;
+    uint16_t item_base, item_tab, rec_at_x, spell_stub;
+
+    /* 1. Inventory item discovery recorder (hooked into SORT_INV_RECORD_HOOK).
+     *    Also hosts rec_at_x (offset +0x14) shared by sword, armor, and key hooks. */
+    item_base = far_space(rom, 66);
+    if (!item_base) {
+        printf("Not enough space in bank 7 for stats screen hooks!\n");
+        dwr_no_room();
+    }
+    rec_at_x = (uint16_t)(item_base + 0x14);
+    item_tab = (uint16_t)(item_base + 0x32);
+    {
+        const uint8_t rec_item[66] = {
+            0xad, 0xc0, 0x67,                       /* lda $67c0 (ITEM_ADD_ID) */
+            0x29, 0x0f,                             /* and #$0f */
+            0xaa,                                   /* tax */
+            0xbd, LO(item_tab), HI(item_tab),       /* lda item_slot_table,x */
+            0xc9, 0xff,                             /* cmp #$ff */
+            0xf0, 0x24,                             /* beq @rts (+0x31) */
+            0x85, 0x3c,                             /* sta $3c */
+            0x0a,                                   /* asl a */
+            0x18,                                   /* clc */
+            0x65, 0x3c,                             /* adc $3c */
+            0xaa,                                   /* tax (slot * 3) */
+            /* rec_at_x (+0x14): X = offset from ITEM_TIMES ($6760), write-once */
+            0xbd, 0x60, 0x67,                       /* lda $6760,x */
+            0x1d, 0x61, 0x67,                       /* ora $6761,x */
+            0x1d, 0x62, 0x67,                       /* ora $6762,x */
+            0xd0, 0x12,                             /* bne @rts (+0x31) */
+            0xad, 0x2c, 0x66,                       /* lda $662c */
+            0x9d, 0x60, 0x67,                       /* sta $6760,x */
+            0xad, 0x2d, 0x66,                       /* lda $662d */
+            0x9d, 0x61, 0x67,                       /* sta $6761,x */
+            0xad, 0x2e, 0x66,                       /* lda $662e */
+            0x9d, 0x62, 0x67,                       /* sta $6762,x */
+            0x60,                                   /* @rts (+0x31) */
+            /* item_slot_table (+0x32): item id $0..$f -> ITEM_TIMES slot */
+            0xff, 0xff, 0xff, 0xff, 0xff, 0x06, 0x09, 0x04,
+            0xff, 0xff, 0x02, 0x05, 0x03, 0x07, 0x08, 0xff
+        };
+        if (!far_place(rom, rec_item, (int)sizeof(rec_item), call))
+            dwr_no_room();
+        ppatch(&rom->content[SORT_INV_RECORD_HOOK], 3, call);
+    }
+
+    /* 2. Erdrick's Sword ($e2a6: lda $be / ora #$e0 / sta $be) -> slot 0 */
+    {
+        const uint8_t grant_sword[] = {
+            0xa5, 0xbe, 0x09, 0xe0, 0x85, 0xbe,     /* lda $be / ora #$e0 / sta $be */
+            0x8a, 0x48,                             /* txa / pha */
+            0xa2, 0x00,                             /* ldx #$00 (slot 0) */
+            0x20, LO(rec_at_x), HI(rec_at_x),       /* jsr rec_at_x */
+            0x68, 0xaa, 0x60                        /* pla / tax / rts */
+        };
+        if (!far_place(rom, grant_sword, (int)sizeof(grant_sword), call))
+            dwr_no_room();
+        vpatch(rom, 0xe2a6, 6, call[0], call[1], call[2], 0xea, 0xea, 0xea);
+    }
+
+    /* 3. Erdrick's Armor ($e2f6: lda $be / ora #$1c / sta $be) -> slot 1 */
+    {
+        const uint8_t grant_armor[] = {
+            0xa5, 0xbe, 0x09, 0x1c, 0x85, 0xbe,     /* lda $be / ora #$1c / sta $be */
+            0x8a, 0x48,                             /* txa / pha */
+            0xa2, 0x03,                             /* ldx #$03 (slot 1 * 3) */
+            0x20, LO(rec_at_x), HI(rec_at_x),       /* jsr rec_at_x */
+            0x68, 0xaa, 0x60                        /* pla / tax / rts */
+        };
+        if (!far_place(rom, grant_armor, (int)sizeof(grant_armor), call))
+            dwr_no_room();
+        vpatch(rom, 0xe2f6, 6, call[0], call[1], call[2], 0xea, 0xea, 0xea);
+    }
+
+    /* 4. Throne room exit ($2f1f in bank 0, 12 bytes): clear IN_BATTLE on map load, set $df bit 3, stamp KEY_TIME */
+    {
+        const uint8_t throne_exit[] = {
+            0xa9, 0x00, 0x8d, 0x45, 0x6c,           /* lda #$00 / sta $6c45 (clear IN_BATTLE) */
+            0x8a, 0x48,                             /* txa / pha */
+            0xa5, 0x45, 0xc9, 0x05, 0xf0, 0x15,     /* lda $45 / cmp #$05 / beq @done */
+            0xa5, 0xdf, 0x29, 0x08, 0xd0, 0x0f,     /* lda $df / and #$08 / bne @done */
+            0xa5, 0xdf, 0x09, 0x08, 0x85, 0xdf,     /* lda $df / ora #$08 / sta $df */
+            0xa5, 0xbf, 0xf0, 0x05,                 /* lda $bf / beq @done */
+            0xa2, 0x5d,                             /* ldx #KEY_TIME - ITEM_TIMES ($5d) */
+            0x20, LO(rec_at_x), HI(rec_at_x),       /* jsr rec_at_x */
+            0x68, 0xaa, 0x60                        /* @done: pla / tax / rts */
+        };
+        if (!far_place(rom, throne_exit, (int)sizeof(throne_exit), call))
+            dwr_no_room();
+        vpatch(rom, 0x2f1f, 12,
+            call[0], call[1], call[2],
+            0xea, 0xea, 0xea, 0xea, 0xea, 0xea, 0xea, 0xea, 0xea);
+    }
+
+    /* 5. Key from chest/search ($e22a, 6 bytes): preserve dynamic max_keys cap at $e22d */
+    max_k = rom->content[0xe22d];
+    {
+        const uint8_t key_chest[] = {
+            0xa5, 0xbf, 0xc9, max_k, 0xf0, 0x13,    /* lda $bf / cmp #max_k / beq @full (Z=1) */
+            0xe6, 0xbf,                             /* inc $bf */
+            0x8a, 0x48,                             /* txa / pha */
+            0xa5, 0xdf, 0x29, 0x08, 0xf0, 0x05,     /* lda $df / and #$08 / beq @done */
+            0xa2, 0x5d,                             /* ldx #$5d (KEY_TIME) */
+            0x20, LO(rec_at_x), HI(rec_at_x),       /* jsr rec_at_x */
+            0x68, 0xaa,                             /* @done: pla / tax */
+            0xa9, 0x01,                             /* lda #$01 (Z=0 -> bne $e23a) */
+            0x60                                    /* @full: rts */
+        };
+        if (!far_place(rom, key_chest, (int)sizeof(key_chest), call))
+            dwr_no_room();
+        /* On Z=0 (key added), branch to $e23a (past inc $bf at $e238); on Z=1, fall into $e230. */
+        vpatch(rom, 0xe22a, 6, call[0], call[1], call[2], 0xd0, 0x0b, 0xea);
+    }
+
+    /* 6. Key from shop ($d834: sta $bd / inc $bf) */
+    {
+        const uint8_t key_shop[] = {
+            0x85, 0xbd, 0xe6, 0xbf,                 /* sta $bd / inc $bf */
+            0x8a, 0x48,                             /* txa / pha */
+            0xa5, 0xdf, 0x29, 0x08, 0xf0, 0x05,     /* lda $df / and #$08 / beq @done */
+            0xa2, 0x5d,                             /* ldx #$5d (KEY_TIME) */
+            0x20, LO(rec_at_x), HI(rec_at_x),       /* jsr rec_at_x */
+            0x68, 0xaa, 0x60                        /* @done: pla / tax / rts */
+        };
+        if (!far_place(rom, key_shop, (int)sizeof(key_shop), call))
+            dwr_no_room();
+        vpatch(rom, 0xd834, 4, call[0], call[1], call[2], 0xea);
+    }
+
+    /* 7. Snapshot frame counter once per level-up ($3fe8 in bank 0 save_spells, before jmp $f050) */
+    {
+        const uint8_t snap_spell[] = {
+            0xad, 0x2c, 0x66, 0x8d, 0xb8, 0x67,     /* lda $662c / sta $67b8 */
+            0xad, 0x2d, 0x66, 0x8d, 0xb9, 0x67,     /* lda $662d / sta $67b9 */
+            0xad, 0x2e, 0x66, 0x8d, 0xba, 0x67,     /* lda $662e / sta $67ba */
+            0x60                                    /* rts */
+        };
+        if (!far_place(rom, snap_spell, (int)sizeof(snap_spell), call))
+            dwr_no_room();
+        vpatch(rom, 0x3fe8, 6, call[0], call[1], call[2], 0x4c, 0x50, 0xf0);
+    }
+
+    /* 8. Record spell timestamp on each new spell ($eaf3: jsr $dbf0 -> jsr stub -> far call + jmp $dbf0) */
+    {
+        const uint8_t rec_spell[] = {
+            0x48,                                   /* pha (preserve A = spell + 16) */
+            0x38, 0xe9, 0x10,                       /* sec / sbc #$10 */
+            0x85, 0x3c, 0x0a, 0x18, 0x65, 0x3c, 0xaa, /* X = spell * 3 */
+            0xbd, 0x90, 0x67,                       /* lda $6790,x (SPELL_TIMES) */
+            0x1d, 0x91, 0x67,                       /* ora $6791,x */
+            0x1d, 0x92, 0x67,                       /* ora $6792,x */
+            0xd0, 0x12,                             /* bne @done */
+            0xad, 0xb8, 0x67, 0x9d, 0x90, 0x67,     /* copy SPELL_STAMP -> SPELL_TIMES,x */
+            0xad, 0xb9, 0x67, 0x9d, 0x91, 0x67,
+            0xad, 0xba, 0x67, 0x9d, 0x92, 0x67,
+            0x68, 0x60                              /* @done: pla / rts */
+        };
+        spell_stub = far_stub(rom, rec_spell, (int)sizeof(rec_spell), 0xdbf0);
+        vpatch(rom, 0xeaf3, 3, 0x20, LO(spell_stub), HI(spell_stub));
+    }
 }
 
 /**
@@ -5678,9 +5956,7 @@ static void build_faster_text(dw_rom *rom)
 void apply_stuff_to_rom(dw_rom *rom)
 {
     gameplay_patches = 0;
-    spoiler_notes_len = 0;
-    spoiler_notes[0] = '\0';
-    spoiler_vendors[0] = '\0';
+    spoiler_reset();
 
     /* Clear the unused code so we can make sure it's unused */
 #ifdef CLEAR_ALL_UNUSED_DATA
@@ -5753,6 +6029,7 @@ void apply_stuff_to_rom(dw_rom *rom)
     random_princess_location(rom);
     hints(rom);
     rotate_dungeons(rom);
+    auto_stairs_finish(rom);
     treasure_guards(rom);
     sorted_inventory(rom);
     summer_sale(rom);
@@ -5814,185 +6091,11 @@ void apply_stuff_to_rom(dw_rom *rom)
  * @param rom The rom struct
  * @param path The name of the ROM file, which the spoiler file is named after
  */
-static void spoiler_log(dw_rom *rom, const char *path, uint64_t crc)
+static BOOL spoiler_log(dw_rom *rom, const char *path, uint64_t crc)
 {
-    static const char *const items[] = {"Nothing", "Erdrick's Armor", "Herb", "Key", "Torch",
-        "Fairy Water", "Wings", "Dragon's Scale", "Fairy Flute", "Fighter's Ring", "Erdrick's Token",
-        "Gwaelin's Love", "Cursed Belt", "Silver Harp", "Death Necklace", "Stones of Sunlight",
-        "Staff of Rain", "Erdrick's Sword", "Gold"};
-    static const struct { int warp; const char *name; } places[] = {
-        {WARP_TANTEGEL, "Tantegel"}, {WARP_BRECCONARY, "Brecconary"}, {WARP_GARINHAM, "Garinham"},
-        {WARP_KOL, "Kol"}, {WARP_RIMULDAR, "Rimuldar"}, {WARP_CANTLIN, "Cantlin"},
-        {WARP_HAUKSNESS, "Hauksness"}, {WARP_CHARLOCK, "Charlock"}, {WARP_SWAMP_NORTH, "Swamp Cave north"},
-        {WARP_SWAMP_SOUTH, "Swamp Cave south"}, {WARP_MOUNTAIN_CAVE, "Mountain Cave"},
-        {WARP_GARINS_GRAVE, "Garin's Grave"}, {WARP_ERDRICKS_CAVE, "Erdrick's Cave"},
-        {WARP_STAFF_SHRINE, "Staff Shrine"}, {WARP_JERK_CAVE, "Jerk Cave"},
-        {WARP_TANTEGEL_BASEMENT, "Tantegel Basement"}};
-    char name[1100];
-    FILE *out;
-    size_t i;
-
     if (!write_spoiler)
-        return;
-    snprintf(name, sizeof(name), "%s.spoiler.txt", path);
-    out = fopen(name, "w");
-    if (!out) {
-        fprintf(stderr, "Unable to open file '%s' for writing\n", name);
-        return;
-    }
-    fprintf(out, "== Settings ==\nDWR %s\nSeed %"PRIu64"\nFlags %s\nChecksum %016"PRIX64"%s\n", VERSION, rom->seed,
-            rom->flags_encoded, crc, dwr_title_checksum_left_out() ? "" : " (the start menu shows the first 6)");
-    {
-        /* The gameplay flags that are not off, with Random already picked, except Summer Sale and Treasure Guards,
-         * whose Random picks per shop or chest. Settings with a default other than off (Crit Chance: Vanilla) count
-         * when changed. Names are the site's labels. Personal options (dwr_clear_personal), the look and sound
-         * options (Modern Spell Names, Noir Mode, music) and the Zelda II map, which has its own
-         * line, are left out. Fast Flute is stored inverted and is on unless turned off. */
-        static const char *const runmech_names[] = {"Vanilla", "DW2 - Always flat 2/3 chance", "DW4 - 50% first 2, 75% 3rd, 100% 4th",
-                                                     "Safer Vanilla - 100% on 4th run", "Costs XP"};
-        static const char *const crit_names[] = {"Never (0%)", "Vanilla (1/32)", "Double (1/16)", "Always (100%)",
-                                                 "Random (1-32)/32", "AG/256"};
-        static const char *const encounter_names[] = {"Default", "Low", "Medium", "High"};
-        static const char *const flute_names[] = {"Golem", "All but DL2", "All", "Random (any of the above)"};
-        static const char *const build_names[] = {"Original", "Free Selection", "Free Selection Unified", "Free Selection Plus"};
-        static const char *const gold_names[] = {"500-755 G", "5-20 G", "120 G", "Random (1-2000 G)", "560-815 G"};
-#define VALUE_NAME(tab, v) ((size_t)(v) < sizeof(tab) / sizeof((tab)[0]) ? (tab)[v] : "?")
-        const struct { int on; const char *name; const char *val; } gameplay[] = {
-            {SHUFFLE_CHESTS(rom) != 0, "Shuffle Chests & Searches"}, {RANDOM_CHEST_LOCATIONS(rom) != 0, "Random Chest Locations"},
-            {RANDOMIZE_GROWTH(rom) != 0, "Random Growth"}, {RANDOM_MAP(rom) != 0, "Generated Map"},
-            {RANDOM_MAP_SIZE(rom) != 0, "Generated Size"},
-            {RANDOMIZE_SPELLS(rom) != 0, "Random Spell Learning"}, {RANDOMIZE_SHOPS(rom) != 0, "Random Weapon Shops"},
-            {RANDOM_PRICES(rom) != 0, "Random Weapon Prices"}, {RANDOM_XP_REQS(rom) != 0, "Random XP Requirements"},
-            {HEAL_HURT_B4_MORE(rom) != 0, "Heal/Hurt Before \"More\""}, {STAIR_SHUFFLE(rom) != 0, "Stair Shuffle"},
-            {RUN_BANK(rom) != 0, "Run Bank"}, {KEY_HERB_COUNTER(rom) != 0, "Show Key & Herb Counter"},
-            {SAFE_START(rom) != 0, "Safe Start"}, {QUICK_SPELL(rom) != 0, "Quick Spell"},
-            {QUICK_SPELL_SWAP(rom) != 0, "Swap Quick Spell"}, {FAST_HILLS(rom) != 0, "Fast Hills"},
-            {ENCOUNTER_RATE(rom) != 0, "Encounter Rate", VALUE_NAME(encounter_names, ENCOUNTER_RATE(rom))}, {AUTO_RETURN(rom) != 0, "Auto Return"},
-            {RESPONSIVE_CONTROLS(rom) != 0, "Responsive Controls"}, {AUTO_STAIRS(rom) != 0, "Auto Stairs"}, {AUTO_DOORS(rom) != 0, "Auto Doors"},
-            {DEATH_NECKLACE(rom) != 0, "Death Necklace"}, {TORCH_IN_BATTLE(rom) != 0, "Torches in Battle"},
-            {REPEL_IN_DUNGEONS(rom) != 0, "Repel in Dungeons"}, {PERMANENT_REPEL(rom) != 0, "Permanent Repel"},
-            {PERMANENT_TORCH(rom) != 0, "Permanent Torch"}, {ALTERNATE_RUNNING(rom) != 0, "Alternate Running Algorithm"},
-            {DWX_RUN_MECHANICS(rom) != 0, "Run Mechanics", VALUE_NAME(runmech_names, DWX_RUN_MECHANICS(rom))}, {RANDOMIZE_PATTERNS(rom) != 0, "Random Monster Abilities"},
-            {RANDOMIZE_ZONES(rom) != 0, "Random Monster Zones"}, {RANDOM_ENEMY_STATS(rom) != 0, "Random Monster Stats"},
-            {RANDOM_ENEMY_DROPS(rom) != 0, "Random Monster XP & Gold"}, {CONSISTENT_STATS(rom) != 0, "Make Random Stats Consistent"},
-            {SCARED_SLIMES(rom) != 0, "Scared Metal Slimes"}, {SCALED_SLIMES(rom) != 0, "Scaled Metal Slime XP"},
-            {NORMALIZED_XP_GOLD(rom) != 0, "Normalized Monster XP/Gold"}, {FAST_TEXT(rom) != 0, "Instant Text"},
-            {SPEED_HACKS(rom) != 0, "Speed Hacks"}, {(FAST_XP(rom) | VERY_FAST_XP(rom)) != 0, "Leveling Speed", VERY_FAST_XP(rom) ? "Very Fast" : "Fast"},
-            {OPEN_CHARLOCK(rom) != 0, "Open Charlock"}, {SHORT_CHARLOCK(rom) != 0, "Short Charlock"},
-            {EASY_CHARLOCK(rom) != 0, "Easy Charlock"}, {FREE_CHARLOCK(rom) != 0, "Free Charlock"},
-            {NO_ARMOR_IN_CHARLOCK(rom) != 0, "No Armor in Charlock"}, {NO_SWORD_IN_CHARLOCK(rom) != 0, "No Sword in Charlock"},
-            {INN_IN_CHARLOCK(rom) != 0, "Charlock Inn"}, {NO_KEYS(rom) != 0, "Don't Require Magic Keys"},
-            {SUMMER_SALE(rom) != 0, "Summer Sale"},
-            {NO_HURTMORE(rom) != 0, "No Hurtmore"}, {NO_NUMBERS(rom) != 0, "No Numbers"},
-            {INVISIBLE_HERO(rom) != 0, "Invisible Hero"}, {INVISIBLE_NPCS(rom) != 0, "Invisible NPCs"},
-            {TREASURE_GUARDS(rom) != 0, "Treasure Guards"}, {BIG_SWAMP(rom) != 0, "Big Swamp"},
-            {ROTATE_DUNGEONS(rom) != 0, "Randomly Rotate/Mirror Dungeons"}, {BIGGER_RADIANT(rom) != 0, "Bigger Radiant"},
-            {CURSED_PRINCESS(rom) != 0, "Cursed Princess"}, {THREES_COMPANY(rom) != 0, "Three's Company"},
-            {DEATH_COUNTER(rom) != 0, "Show Death Counter"}, {ONLY_HEALMORE(rom) != 0, "Only Healmore"},
-            {SHUFFLE_INN_PRICES(rom) != 0, "Inn Prices"}, {SHUFFLE_KEY_PRICES(rom) != 0, "Key Prices"},
-            {SHUFFLE_VENDORS(rom) != 0, "Vendor Shuffle"}, {DISGUISED_DRAGONLORD(rom) != 0, "Disguised Dragonlord"},
-            {MAGIC_HERBS(rom) != 0, "Magic Herbs"}, {CRIT_CHANCE(rom) != 1, "Crit Chance", VALUE_NAME(crit_names, CRIT_CHANCE(rom))}, {CRIT_DL1(rom) != 0, "DL1 Crits"}, {CRIT_DL2(rom) != 0, "DL2 Crits"},
-            {DAMAGE_BONKS(rom) != 0, "Bonk Damage"}, {DISCARDABLE_FLUTE(rom) != 0, "Discard Flute"},
-            {FORMIDABLE_FLUTE(rom) != 0, "Flute Is For", VALUE_NAME(flute_names, FORMIDABLE_FLUTE(rom))}, {FAST_FLUTE(rom) != 0, "Fast Flute"},
-            {LEVEL_1_RADIANT(rom) != 0, "Level 1 Radiant"}, {LEVEL_1_REPEL(rom) != 0, "Level 1 Repel"},
-            {RETURN_ESCAPES(rom) != 0, "Return Escapes"}, {RETURN_TO_ZOOM(rom) != 0, "Return to Town"},
-            {WARP_WHISTLE(rom) != 0, "Warp Whistle"}, {LEVELUP_REFILL(rom) != 0, "Level-Up Refill"},
-            {MAX_KEYS(rom) != 0, "Random Key Carry"}, {MAX_HERBS(rom) != 0, "Random Herb Carry"},
-            {RADISH_FINISH(rom) != 0, "Radish Finish"}, {UNBREAKABLE_KEYS(rom) != 0, "Unbreakable Keys"},
-            {ASCETIC_KING(rom) != 0, "Ascetic King"}, {CHEST_GOLD_AMOUNT(rom) != 0, "Gold Chest Contents", VALUE_NAME(gold_names, CHEST_GOLD_AMOUNT(rom))},
-            {RANDOM_PRINCESS_LOC(rom) != 0, "Random Princess Location"},
-            {UNGUARDED_OW_SEARCHSPOT(rom) != 0, "Unguarded Overworld Search Spot"},
-            {HINTS(rom) != 0, "Hints", "Corrected"}, {HURTMORE_DOORS(rom) != 0, "Hurtmore Doors"},
-            {RANDOM_SPELL_COSTS(rom) != 0, "Random Spell Costs"}, {NPC_GUILLOTINE(rom) != 0, "NPC Guillotine"},
-            {MASK_OW_LOCATIONS(rom) != 0, "Masked Overworld Locations"}, {BUILD_OPTIONS(rom) != 0, "Build Options", VALUE_NAME(build_names, BUILD_OPTIONS(rom))},
-            {RANDOM_TOWN_ENTRANCES(rom) != 0, "Random Town Entrances"},
-        };
-        const char *sep = "";
-        size_t col = (size_t)fprintf(out, "Gameplay flags on: ");
-        for (i = 0; i < sizeof(gameplay) / sizeof(gameplay[0]); i++) {
-            if (gameplay[i].on) {
-                size_t len = strlen(gameplay[i].name) + (gameplay[i].val ? 2 + strlen(gameplay[i].val) : 0);
-                if (sep[0] && col + 2 + len > 100) {   /* wrap near 100 characters with a hanging indent */
-                    fprintf(out, ",\n  ");
-                    col = 2;
-                } else {
-                    col += (size_t)fprintf(out, "%s", sep);
-                }
-                if (gameplay[i].val)
-                    fprintf(out, "%s: %s", gameplay[i].name, gameplay[i].val);
-                else
-                    fprintf(out, "%s", gameplay[i].name);
-                col += len;
-                sep = ", ";
-            }
-        }
-        fprintf(out, "%s\n", sep[0] ? "" : "none");
-    }
-    if (RANDOM_MAP(rom)) {
-        fprintf(out, "Biome %s\n", BIOME(rom) < BIOME_COUNT ? dwr_biome_names[BIOME(rom)] : "?");
-    }
-    if (Z2_MAP(rom) || (!RANDOM_MAP(rom) && MAP_SHUFFLE(rom))) {
-        fprintf(out, "%s, %s%s\n", Z2_MAP(rom) ? "Zelda II map (BETA)" : "Vanilla map (BETA shuffle)",
-                LITE_SHUFFLE(rom) ? "Lite shuffle" : DEEP_SHUFFLE(rom) ? "Deep shuffle" : "no shuffle",
-                LOCK_TANTEGEL(rom) ? ", Tantegel locked" : "");
-    }
-    fprintf(out, "\n== Places ==\n(x, y on the overworld unless noted)\n");
-    for (i = 0; i < sizeof(places) / sizeof(places[0]); i++) {
-        const dw_warp *w = &rom->map.warps_from[places[i].warp];
-        fprintf(out, "  %-18s %3d, %3d", places[i].name, w->x, w->y);
-        if (w->map != 1)
-            fprintf(out, "  inside %s", SPOILER_MAP(w->map));
-        else if (Z2_MAP(rom) && map_z2_place_name(w->x, w->y))
-            fprintf(out, "  (Zelda II: %s)", map_z2_place_name(w->x, w->y));
-        else if (!Z2_MAP(rom) && !RANDOM_MAP(rom) && map_vanilla_place_name(w->x, w->y))
-            fprintf(out, "  (vanilla: %s)", map_vanilla_place_name(w->x, w->y));
-        fprintf(out, "\n");
-    }
-    if (RAFT_BIOME(rom)) {
-        /* Each raft is a pair of docks; the warps say where each dock is. */
-        static const dw_warp_index docks[4] = {WARP_RAFT_1_OUT, WARP_RAFT_1_BACK, WARP_RAFT_2_OUT, WARP_RAFT_2_BACK};
-        static const char *const dock_names[4] = {"Raft 1 dock A", "Raft 1 dock B", "Raft 2 dock A", "Raft 2 dock B"};
-        for (i = 0; i < 4; i++) {
-            const dw_warp *w = &rom->map.warps_from[docks[i]];
-            fprintf(out, "  %-18s %3d, %3d\n", dock_names[i], w->x, w->y);
-        }
-    }
-    fprintf(out, "\n== Chests ==\n");
-    for (i = 0; i < CHEST_COUNT; i++) {
-        dw_chest *c = &rom->chests[i];
-        fprintf(out, "  %-20s %3d, %3d  %s\n", SPOILER_MAP(c->map),
-                c->x, c->y, c->item < sizeof(items) / sizeof(items[0]) ? items[c->item] : "Gold");
-    }
-    fprintf(out, "\n== Search spots ==\n");
-    for (i = 0; i < 3; i++) {
-        uint8_t m = rom->search_table->map[i], it = rom->search_table->item[i];
-        fprintf(out, "  %-20s %3d, %3d  %s\n", SPOILER_MAP(m),
-                rom->search_table->x[i], rom->search_table->y[i],
-                it < sizeof(items) / sizeof(items[0]) ? items[it] : "Gold");
-    }
-    fputs(spoiler_vendors, out);
-    if (spoiler_notes[0])
-        fprintf(out, "\n== Notes ==\n%s", spoiler_notes);
-    if (HINTS(rom) == 1) {
-        /* The directions the Corrected hints give, worked out the same way. */
-        static const char *const dirs[] = {"east", "west", "south", "north"};
-        static const struct { dw_warp_index from, to; const char *line; } said[] = {
-            {WARP_TANTEGEL, WARP_BRECCONARY, "Brecconary is %s of Tantegel"},
-            {WARP_TANTEGEL, WARP_CHARLOCK, "Charlock is %s of Tantegel"},
-            {WARP_BRECCONARY, WARP_GARINHAM, "Garinham is %s of Brecconary"},
-            {WARP_KOL, WARP_RIMULDAR, "Rimuldar is %s of Kol"},
-            {WARP_HAUKSNESS, WARP_CANTLIN, "Cantlin is %s of Hauksness"},
-            {WARP_GARINHAM, WARP_HAUKSNESS, "Hauksness is %s of Garinham"},
-            {WARP_RIMULDAR, WARP_JERK_CAVE, "The Rainbow Drop shrine is %s of Rimuldar"}};
-        fprintf(out, "\n== Hints ==\n(Corrected text)\n");
-        for (i = 0; i < sizeof(said) / sizeof(said[0]); i++) {
-            enum Direction d = find_direction(rom, said[i].from, said[i].to);
-            fprintf(out, "  ");
-            fprintf(out, said[i].line, (unsigned)d < 4 ? dirs[d] : "?");
-            fprintf(out, "\n");
-        }
-    }
-    fclose(out);
+        return TRUE;
+    return dwr_write_spoiler_html(rom, path, crc);
 }
 
 /* In BIOME_* order. The initializer must have BIOME_COUNT names. */
@@ -6016,88 +6119,6 @@ static char out_flags[64];
 
 /**
  * Randomizes a Dragon Warrior rom file
- * This does everything without the Winter theme, and does not output a file.
- * This only returns the CRC so it can be used by the original dwr_randomize
- *
- */
-static uint64_t without_winter_once(const char* input_file, uint64_t seed, char *flags)
-{
-    uint64_t crc = 0;
-    /* On the heap: too big for the web build's stack. */
-    dw_rom *rom = malloc(sizeof(dw_rom));
-    jmp_buf on_no_space;
-    jmp_buf *outer_handler = no_space_handler;
-
-    if (!rom)
-        return 0;
-    mt_init(seed);
-    if (!dwr_init(rom, input_file, flags)) {
-        free(rom);
-        return 0;
-    }
-    rom->seed = seed;
-
-    if (setjmp(on_no_space)) {
-        no_space_handler = outer_handler;
-        free(rom->header);
-        free(rom->expansion);
-        free(rom);
-        return 0;
-    }
-    no_space_handler = &on_no_space;
-
-    apply_stuff_to_rom(rom);
-    vertical_bridges(rom);
-    no_space_handler = outer_handler;
-
-    crc = rom_checksum(rom);
-
-    // We don't care about the stuff that's done post-CRC
-
-    free(rom->header);
-    free(rom->expansion);
-    free(rom);
-    return crc;
-}
-
-/* Why the build without the Winter theme stopped, for the build that asked for it. */
-static BOOL winter_no_room = FALSE;
-
-/* Runs before the Winter build starts (see dwr_randomize_once), so the Winter build sets every static of its
- * own afterwards and nothing that this build leaves behind needs to be restored. */
-uint64_t dwr_randomizeWithoutWinterTheme(const char* input_file, uint64_t seed, char *flags)
-{
-    BOOL saved_fit = fit_best, saved_ran_out = ran_out_of_room;
-    uint64_t crc;
-
-    /* Chosen on its own, so it matches a build made without the Winter theme. */
-    fit_best = FALSE;
-    ran_out_of_room = FALSE;
-    crc = without_winter_once(input_file, seed, flags);
-    if (!crc && ran_out_of_room) {
-        fit_best = TRUE;
-        ran_out_of_room = FALSE;
-        crc = without_winter_once(input_file, seed, flags);
-    }
-    winter_no_room = !crc && ran_out_of_room;
-    fit_best = saved_fit;
-    ran_out_of_room = saved_ran_out;
-    return crc;
-}
-
-/* The Winter Theme flag of a flag code, before a build reads it. Not a maybe flag (byte 22), so no RNG. */
-static BOOL flags_want_winter(const char *flags)
-{
-    struct { uint8_t flags[28]; } f = {{0}};
-    char code[64] = {0};
-
-    strncpy(code, flags, 44);
-    base32_decode((const unsigned char *)code, f.flags);
-    return WINTER_THEME((&f)) != 0;
-}
-
-/**
- * Randomizes a Dragon Warrior rom file
  *
  * @param input_file The name of the input file
  * @param seed The seed number to use for the random number generator
@@ -6109,7 +6130,7 @@ static BOOL flags_want_winter(const char *flags)
 static uint64_t dwr_randomize_once(const char* input_file, uint64_t seed, char *flags,
         const char *sprite_name, const char* output_dir, BOOL fit_game, BOOL fit_extras)
 {
-    uint64_t crc = 0, winter_crc = 0;
+    uint64_t crc = 0;
     char output_file[1025] = { 0 };
     dw_rom *rom = malloc(sizeof(dw_rom));
     jmp_buf on_no_space;
@@ -6117,27 +6138,21 @@ static uint64_t dwr_randomize_once(const char* input_file, uint64_t seed, char *
     if (!rom)
         return 0;
 
+    title_checksum_left_out = FALSE;
+
     /* Named from the flags as given (out_flags), so a build that left out personal options keeps the name
      * the site and the CLI expect. */
-    snprintf(output_file, 1024, "%s/DWR.%"PRIu64".%s.nes", output_dir,
-            seed, out_flags[0] ? out_flags : flags);
-    printf("Using seed# %"PRIu64"\n", seed);
-    printf("Using flags %s\n", flags);
-
-    /* A Winter ROM carries the checksum of the same build without the Winter theme. That build runs
-     * first and on its own (it seeds the RNG itself), so the build below starts from the same state as
-     * any other build and no static has to be saved around it. */
-    if (flags_want_winter(flags)) {
-        fail_stage = 1;
-        winter_crc = dwr_randomizeWithoutWinterTheme(input_file, seed, flags);
-        if (!winter_crc) {
-            if (!winter_no_room)
-                printf("Could not make the checksum without the Winter theme.\n");
-            ran_out_of_room = winter_no_room;
+    {
+        int out_len = snprintf(output_file, sizeof(output_file), "%s/DWR.%"PRIu64".%s.nes", output_dir,
+                seed, out_flags[0] ? out_flags : flags);
+        if (out_len < 0 || (size_t)out_len >= sizeof(output_file)) {
+            fprintf(stderr, "Output path is too long.\n");
             free(rom);
             return 0;
         }
     }
+    printf("Using seed# %"PRIu64"\n", seed);
+    printf("Using flags %s\n", flags);
 
     mt_init(seed);
     if (!dwr_init(rom, input_file, flags)) {
@@ -6157,7 +6172,6 @@ static uint64_t dwr_randomize_once(const char* input_file, uint64_t seed, char *
 
     fit_best = fit_game;
     fail_stage = 1;
-    winter_theme(rom);
 
     apply_stuff_to_rom(rom);
     /* Only when the map has a north-south bridge (tile $D). */
@@ -6168,10 +6182,6 @@ static uint64_t dwr_randomize_once(const char* input_file, uint64_t seed, char *
     fit_best = fit_extras;
     fail_stage = 2;
     printf("Checksum: %016"PRIX64"\n", crc);
-    if (winter_crc) {
-        crc = winter_crc;
-        printf("Checksum without winter theme: %016"PRIX64"\n", crc);
-    }
 
     begin_quest_checksum(rom, crc);
 
@@ -6187,6 +6197,9 @@ static uint64_t dwr_randomize_once(const char* input_file, uint64_t seed, char *
     mt_init(time(NULL));
 
     skip_vanilla_credits(rom);
+    dwr_resolve_theme(rom);
+    if (dwr_get_theme_music() && !DISABLE_MUSIC(rom))
+        custom_music_load_theme(dwr_get_theme());
     setup_expansion(rom);
     run_bank_win_hook(rom);
     {
@@ -6197,7 +6210,9 @@ static uint64_t dwr_randomize_once(const char* input_file, uint64_t seed, char *
         dwr_set_packing(old);
     }
 
+    dwr_apply_theme(rom);
     sprite(rom, sprite_name);
+    dwr_apply_theme_npcs(rom, sprite_name);
     invisible_npcs(rom); // in case the custom sprite also changed NPCS.
     dwr_ap_found_frame(rom); /* after the sprite, which writes names into the messages this moves */
     noir_mode(rom);
@@ -6206,8 +6221,13 @@ static uint64_t dwr_randomize_once(const char* input_file, uint64_t seed, char *
 
     no_space_handler = NULL;
 
-    spoiler_log(rom, output_file, crc);
     if (!dwr_write(rom, output_file)) {
+        free(rom->header);
+        free(rom->expansion);
+        free(rom);
+        return 0;
+    }
+    if (!spoiler_log(rom, output_file, crc)) {
         free(rom->header);
         free(rom->expansion);
         free(rom);
@@ -6275,7 +6295,6 @@ static BOOL drop_personal(char *flags, BOOL flashing)
     if (raw[14] & 0x08) strcat(names, ", Custom Spell Names");
     if (raw[14] & 0x04) strcat(names, ", Skip Original Credits");
     if (raw[16] & 0x10) strcat(names, ", Don't Mute Jingles");
-    if (raw[22] & 0x01) strcat(names, ", Winter Theme");
     if (raw[26] & 0x40) strcat(names, ", Disable Cursor Blink");
     if (raw[3] & 0xc0) strcat(names, ", Menu Wrapping");
     if (flashing) {
@@ -6285,7 +6304,11 @@ static BOOL drop_personal(char *flags, BOOL flashing)
     }
     if (!names[0])
         return FALSE;
-    dwr_clear_personal(raw, flashing);
+    {
+        uint8_t winter = raw[22] & 0x01;
+        dwr_clear_personal(raw, flashing);
+        raw[22] |= winter;
+    }
     length = FLAG_CODE_LENGTH(raw);
     base32_encode(raw, 28, (unsigned char *)code);
     code[length] = '\0';
@@ -6318,14 +6341,15 @@ static uint64_t dwr_randomize_tries(const char* input_file, uint64_t seed, char 
     out_flags[sizeof(out_flags) - 1] = '\0';
     for (;;) {
         ran_out_of_room = FALSE;
+        custom_music_clear_theme();
+        dwr_reset_resolved_theme();
         crc = build_once(input_file, seed, flags, sprite_name, output_dir, fit_game, fit_extras);
         fit_best = FALSE;
         if (crc || !ran_out_of_room)
             return crc;
         if (fail_stage == 1) {
-            /* Best fit comes before dropping personal options here. Winter Theme, the only personal option
-             * that runs before the checksum, takes no free space, and the checksum of a Winter build comes
-             * from its own build without Winter, so this order cannot change a checksum. */
+            /* Best fit comes before dropping personal options here. Themes run after the checksum and
+             * take no PRG free space, so this order cannot change a checksum. */
             if (fit_game) {
                 /* Out of room before the checksum even with best fit: personal options can still go. */
                 if (!drop_personal(flags, FALSE) && !drop_personal(flags, TRUE))
@@ -6366,9 +6390,14 @@ static uint64_t dwr_randomize_tries(const char* input_file, uint64_t seed, char 
 uint64_t dwr_randomize(const char* input_file, uint64_t seed, char *flags,
         const char *sprite_name, const char* output_dir)
 {
-    uint64_t crc = dwr_randomize_tries(input_file, seed, flags, sprite_name, output_dir);
+    char work_flags[64] = {0};
+    uint64_t crc;
+
+    strncpy(work_flags, flags, sizeof(work_flags) - 1);
+    crc = dwr_randomize_tries(input_file, seed, work_flags, sprite_name, output_dir);
 
     /* A pack left out for lack of room is only left out of this ROM: the next build tries it again. */
+    custom_music_clear_theme();
     custom_music_disable(FALSE);
     return crc;
 }

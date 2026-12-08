@@ -7,6 +7,15 @@
 #include "dwr.h"
 #include "patch.h"
 #include "mt64.h"
+#include "spoiler.h"
+
+static uint8_t mc_corner_x = 0, mc_corner_y = 0;
+
+void dungeon_mountain_corner(uint8_t *x, uint8_t *y)
+{
+    if (x) *x = mc_corner_x;
+    if (y) *y = mc_corner_y;
+}
 
 /**
  * Whether or not the given map contains roof data. Some of the dungeon maps
@@ -289,6 +298,7 @@ static void rotate_mirror_map(dw_rom *rom, dw_map_index map_index)
     uint8_t rotatemirror, *buf, *mirroredvbuf, *mirroredhbuf, *rotatedbuf;
 
     rotatemirror = mt_rand(0, 15);
+    spoiler_record_rotation(map_index, rotatemirror);
 
     if (!rotatemirror)
         return;
@@ -353,6 +363,29 @@ static void rotate_mirror_map(dw_rom *rom, dw_map_index map_index)
     if (map_index == rom->spike_table->map[1]) {
         rotate_forced_encounter(rom, rotatemirror);
     }
+    if (map_index == MOUNTAIN_CAVE) {
+        uint8_t cx = 0, cy = 0, tmp;
+        if (MIRROR_V(rotatemirror))
+            cx = meta->width - cx;
+        if (MIRROR_H(rotatemirror))
+            cy = meta->height - cy;
+        if (ROTATE_90(rotatemirror)) {
+            tmp = cx;
+            cx = meta->height - cy;
+            cy = tmp;
+        }
+        if (ROTATE_180(rotatemirror)) {
+            cx = meta->width - cx;
+            cy = meta->height - cy;
+        }
+        if (ROTATE_270(rotatemirror)) {
+            tmp = cx;
+            cx = cy;
+            cy = meta->width - tmp;
+        }
+        mc_corner_x = cx;
+        mc_corner_y = cy;
+    }
 
 
     if (rotatemirror & 1) { // rotated 90 or 270, swap w & h
@@ -412,6 +445,8 @@ void rotate_dungeons(dw_rom *rom)
         ERDRICKS_CAVE_2,
     };
 
+    mc_corner_x = 0;
+    mc_corner_y = 0;
     if (ROTATE_DUNGEONS(rom)) {
         printf("Rotating and mirroring dungeons...\n");
 

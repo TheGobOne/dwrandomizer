@@ -182,6 +182,7 @@ class DWRClient(BizHawkClient):
             self.mail_sent = False
             self.mail_at = None
             self.mail_queue = []
+            self.applied_sent = None
             if sig[5:8] not in ROM_VERSIONS:
                 logger.warning("This ROM is DWR AP version %s, the client knows %s. Rebuild the ROM "
                                "from your .apdwr file, or update dwr.apworld.", sig[5:8].decode(errors="replace"),
@@ -228,6 +229,9 @@ class DWRClient(BizHawkClient):
             return
         if ram[MAP] == 0:
             self.mail_at = None  # a reset or the title screen: no window is open on the hero's tile
+            self.mail_sent = False
+            self.mail_queue = []
+            self.waiting_noted = -1
             return  # title screen or menus: nothing in RAM is the game yet
         tag = bytes(tags[slot[0] * 2:slot[0] * 2 + len(self.slot_tag)]) if slot[0] < 3 else b""
         if not await self._check_seed(ctx, bytes(saved_hash), tag):
@@ -252,6 +256,12 @@ class DWRClient(BizHawkClient):
             return True
         return len(self.slot_tag) == 2 and tag[:1] == self.slot_tag[:1] and tag[1:2] == b"\x00"
 
+    async def _guarded_write(self, bizhawk_ctx, writes, guards) -> bool:
+        try:
+            return await bizhawk.guarded_write(bizhawk_ctx, writes, guards)
+        except bizhawk.RequestFailedError:
+            return False
+
     async def _check_seed(self, ctx, saved: bytes, tag: bytes) -> bool:
         """False when this game belongs to another seed: its chest bits would send wrong checks.
 
@@ -260,14 +270,14 @@ class DWRClient(BizHawkClient):
         if not self.seed_hash:
             return True  # a ROM from before the hash
         if saved in (b"\x00\x00\x00\x00", b"\xff\xff\xff\xff"):
-            return await bizhawk.guarded_write(ctx.bizhawk_ctx, [(SEED_HASH, self.seed_hash, "System Bus")],
-                                               [(SEED_HASH, saved, "System Bus")])
-        if saved != self.seed_hash and tag == self.slot_tag:
+            return await self._guarded_write(ctx.bizhawk_ctx, [(SEED_HASH, self.seed_hash, "System Bus")],
+                                             [(SEED_HASH, saved, "System Bus")])
+        if saved != self.seed_hash and self.tag_is_ours(tag):
             # This slot was saved by this ROM, but another seed started a game in another slot
             # since. The chest and search bits are that game's, so clear them and take the hash.
             # The ROM does this itself at Continue; this covers a save loaded some other way.
             # Return False either way: this poll's snapshot still holds the old bits.
-            await bizhawk.guarded_write(
+            await self._guarded_write(
                 ctx.bizhawk_ctx,
                 [(SEED_HASH, self.seed_hash, "System Bus"), (AP_RECV + 2, bytes(5), "System Bus")],
                 [(SEED_HASH, saved, "System Bus")])
@@ -301,11 +311,12 @@ class DWRClient(BizHawkClient):
 
     async def _publish_applied(self, ctx, applied: int) -> None:
         # The tracker reads this key: items the server sent minus items the save has received are waiting.
-        if getattr(self, "applied_sent", None) == (ctx.slot, applied):
+        key = (ctx.team, ctx.slot, applied)
+        if getattr(self, "applied_sent", None) == key:
             return
         await ctx.send_msgs([{"cmd": "Set", "key": f"fceux_applied_{ctx.team}_{ctx.slot}", "default": 0,
                               "want_reply": False, "operations": [{"operation": "replace", "value": applied}]}])
-        self.applied_sent = (ctx.slot, applied)
+        self.applied_sent = key
 
     async def _give_item(self, ctx, ram: bytes, block: bytes, mail_flag: int) -> None:
         received = block[0] | block[1] << 8
@@ -313,13 +324,17 @@ class DWRClient(BizHawkClient):
             # A New Game clears the count; loading another save can lower it.
             logger.info("The save's received count went from %d to %d (a New Game or another save), "
                         "so items from number %d on are given again.", self.last_received, received, received + 1)
+            self.mail_sent = False
+            self.mail_queue = []
+            self.mail_at = None
+            self.waiting_noted = -1
         self.last_received = received
         await self._publish_applied(ctx, received)
         if self._mail_busy(ram, mail_flag):
             return
         if self.mail_queue:
             # A second window for the last item (what happened to it), before the next item.
-            ok = await bizhawk.guarded_write(
+            ok = await self._guarded_write(
                 ctx.bizhawk_ctx,
                 [(MAIL_TEXT, self.mail_queue[0], "System Bus"), (MAIL_FLAG, b"\x01", "System Bus")],
                 [(MAIL_FLAG, b"\x00", "System Bus")])
@@ -373,7 +388,7 @@ class DWRClient(BizHawkClient):
         for addr, data, domain in writes:
             if domain == "RAM":
                 guards.append((addr, bytes(ram[addr:addr + len(data)]), "RAM"))
-        ok = await bizhawk.guarded_write(ctx.bizhawk_ctx, writes, guards)
+        ok = await self._guarded_write(ctx.bizhawk_ctx, writes, guards)
         if ok and any(addr == MAIL_FLAG for addr, _data, _domain in writes):
             self.mail_sent = True
             self.mail_queue.extend(msgs[1:])
@@ -431,8 +446,9 @@ class DWRClient(BizHawkClient):
                 given += 1
                 sender = self._sender(ctx, item.player)
                 arrived.append((name if self.shown == name else f"{self.shown} (for {name})", sender))
-                if not (item.player == ctx.slot and opened_in_game(item.location, block)) or self.shown != name:
-                    mentions.append((item, self.shown, sender))
+                found_here = item.player == ctx.slot and opened_in_game(item.location, block)
+                if not found_here or (not self.lines and self.shown != name):
+                    mentions.append((item, name if self.lines else self.shown, sender))
             n += 1
         if n == received:
             await self._note_waiting(ctx, block, received,
@@ -464,7 +480,7 @@ class DWRClient(BizHawkClient):
         for addr, data, domain in writes:
             if domain == "RAM":
                 guards.append((addr, bytes(ram[addr:addr + len(data)]), "RAM"))
-        ok = await bizhawk.guarded_write(ctx.bizhawk_ctx, writes, guards)
+        ok = await self._guarded_write(ctx.bizhawk_ctx, writes, guards)
         if ok and any(addr == MAIL_FLAG for addr, _data, _domain in writes):
             self.mail_sent = True
             self.mail_queue.extend(msgs[1:])
@@ -480,7 +496,7 @@ class DWRClient(BizHawkClient):
         if self.waiting_noted == received:
             return
         if self.lines:
-            ok = await bizhawk.guarded_write(
+            ok = await self._guarded_write(
                 ctx.bizhawk_ctx,
                 [(MAIL_TEXT, tiles(waiting_line(name)), "System Bus"), (MAIL_FLAG, b"\x01", "System Bus")],
                 [(AP_RECV, bytes(block[0:2]), "System Bus")])

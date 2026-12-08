@@ -145,6 +145,18 @@ BOOL dwr_ap_enabled(void)
     return ap_enabled;
 }
 
+const char *dwr_ap_slot_name(void)
+{
+    return ap_slot_name;
+}
+
+const char *dwr_ap_loc_text(int idx)
+{
+    if (!ap_enabled || !ap_have_text || idx < 0 || idx >= AP_TEXT_LOCS)
+        return "";
+    return ap_text[idx];
+}
+
 BOOL dwr_load_ap_patch(const char *path)
 {
     FILE *f = fopen(path, "r");
@@ -154,6 +166,13 @@ BOOL dwr_load_ap_patch(const char *path)
 
     if (!f)
         return FALSE;
+    ap_enabled = FALSE;
+    ap_slot_name[0] = '\0';
+    ap_have_text = FALSE;
+    ap_flags[0] = '\0';
+    ap_have_seed = FALSE;
+    ap_seed = 0;
+    ap_free_charlock = -1;
     memset(ap_text, 0, sizeof(ap_text));
     while (fgets(line, sizeof(line), f)) {
         line[strcspn(line, "\r\n")] = '\0';
@@ -256,7 +275,7 @@ int dwr_ap_patch_free_charlock(void)
 #define LOAD_PRG_BANK    0xff91  /* store_and_load_prg_bank: A = bank */
 #define FOUND_FRAME      0xab5b  /* message $D9 from its $FD: "<FD>Thou hast found the <F7>.<FC>" */
 #define F9_HANDLER       0x77e8  /* bank 1, $B7E8, 17 bytes */
-_Static_assert(AP_BANK3_NAMES == 0xc000 - AP_TEXT_LOCS * (AP_TEXT_LEN + 1 + 2),
+_Static_assert(AP_BANK3_NAMES == 0xbffa - AP_TEXT_LOCS * (AP_TEXT_LEN + 1 + 2),
         "AP_BANK3_NAMES must be the room for the longest names");
 
 /* $7FEA: 1 when the pack's music has its wait loop, 2 when it runs from the frame only, 3 when the pack was left out. */
@@ -304,13 +323,13 @@ static void ap_chest_and_search(dw_rom *rom)
     /* Names end to end, so short names leave more of bank 3 for music. */
     for (i = 0; i < AP_TEXT_LOCS; i++)
         total += lens[i] = ap_name_tiles(i, names[i]);
-    /* The AP code in bank 3 (AP_B3_CODE bytes) sits just below the names. */
-    ap_bank3_start = (uint16_t)(0xc000 - total - AP_B3_CODE);
+    /* The AP code in bank 3 (AP_B3_CODE bytes) sits just below the names, ending before $BFFA reset vectors. */
+    ap_bank3_start = (uint16_t)(0xbffa - total - AP_B3_CODE);
     name_lo = ap_bank3_start + AP_B3_CODE;
     name_hi = name_lo + AP_TEXT_LOCS;
     at = name_hi + AP_TEXT_LOCS;
-    /* Everything from the AP code up to $BFFF must be free before anything is written there. */
-    for (i = ap_bank3_start - 0x8000; i < 0x4000; i++) {
+    /* Everything from the AP code up to $BFF9 must be free before anything is written there. */
+    for (i = ap_bank3_start - 0x8000; i < 0x3ffa; i++) {
         if (bank3[i] != 0xff)
             dwr_give_up("AP: bank 3 is not empty where the AP code and item names go.");
     }

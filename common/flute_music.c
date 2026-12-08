@@ -4,6 +4,7 @@
 #include "mt64.h"
 #include "dwr.h"
 #include "flute_music.h"
+#include "spoiler.h"
 
 /**
  * Randomizes the Fairy Flute's music
@@ -263,6 +264,7 @@ void randomize_flute_song(dw_rom *rom)
     for(i = 0; i<sizeof(songs[choice]); i++) {
         vpatch(rom, FLUTE_MUSIC_ADDRESS + i, 1, songs[choice][i]);
     }
+    spoiler_record_flute_song(names[choice]);
     dwr_spoiler_note("Flute song: %s\n", names[choice]);
 }
 

@@ -15,7 +15,7 @@
  * @param ... A series of uint8_t bytes, the patch data
  * @return The address of the end of the patch
  */
-uint16_t vpatch(const dw_rom *rom, const uint32_t address, const uint32_t size,
+uint32_t vpatch(const dw_rom *rom, const uint32_t address, const uint32_t size,
         ...);
 /**
  * Patches the rom at the specified address with the specified bytes.
@@ -26,7 +26,7 @@ uint16_t vpatch(const dw_rom *rom, const uint32_t address, const uint32_t size,
  * @param data An array of bytes to use for the patch.
  * @return The address of the end of the patch
  */
-uint16_t patch(const dw_rom *rom, const uint32_t address, const uint32_t size,
+uint32_t patch(const dw_rom *rom, const uint32_t address, const uint32_t size,
         const uint8_t *data);
 
 /**

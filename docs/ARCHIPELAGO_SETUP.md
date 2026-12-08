@@ -30,7 +30,7 @@ dwr_options:
 - If the file is missing or DWR cannot read it, the ROM is built with the game's music and the log says why.
 - The song for each scene is written next to the ROM as `<rom name>.music.txt`. A scene with no song that fits keeps the game's own song, and the log names it.
 - An Archipelago ROM keeps up to 846 bytes at the top of music bank 3: up to 646 for the found-message item names and 200 for AP code. A pack near the limit can lose a song that fits in a normal DWR ROM. See [Custom music and lag](../README.md#custom-music-and-lag) for making packs.
-- The build log can print one of two music warnings. "No room for the music hooks, keeping the original music." means the pack's music was dropped and the game's music stays. "No room for the music wait loop, the music runs from the frame only." means the music plays but can slow on busy frames. These warnings are rare: none showed up in 90 Archipelago seeds with the pack (counted before the bank 6 fallbacks, not repeated). If one appears, a different seed or flag string usually fits.
+- The build log can print one of two music warnings. "No room for the music hooks, keeping the original music." means the pack's music was dropped and the game's music stays. "No room for the music wait loop, the music runs from the frame only." means the music plays but can slow on busy frames. These warnings are rare: none showed up in 90 Archipelago seeds with the pack (counted before the bank 7 fallbacks, not repeated). If one appears, a different seed or flag string usually fits.
 - "The read hook runs from bank 7." is only information. Responsive Controls works the same.
 - "No room for the checksum on the title menu, leaving it out." means there was no room for it in the main program bank or in bank 1, so the title menu shows no checksum line. The game plays the same, and the Archipelago client still checks the seed.
 - When the BizHawk Client connects to a ROM with a pack, it logs "This ROM has custom music, which changes frame timing a little." That is expected.
@@ -39,7 +39,7 @@ dwr_options:
 
 ## 3. Set up your player file
 
-The quickest way is the site: open the Archipelago tab, type a player name and click "Save YAML" (or "Copy YAML"). The tab is hidden in the current site release (the AP_SHOWN switch in site/index.html is off), so until it returns, write the file by hand. To write the file by hand, make one such as `MyName.yaml`:
+The quickest way is the site: open the Archipelago tab, type a player name and click "Save YAML" (or "Copy YAML"). You can also write the file by hand, such as `MyName.yaml`:
 
 ```yaml
 name: MyName
@@ -48,9 +48,9 @@ DWR:
   dwr_flags: IVIAAV2EKADEAMAAAADYKEBWAAAJACAAAAIBQAAM75QA
 ```
 
-Paste your own flag string in place of the example. Use "Copy full code" in the Archipelago tab, once it is shown on the site. Your personal options (such as Disable Music or Disable Red Flashes) stay as you have them on the site, and the full code carries them.
+Paste your own flag string in place of the example. Use "Copy full code" in the Archipelago tab on the site. Your personal options (such as Disable Music or Disable Red Flashes) stay as you have them on the site, and the full code carries them.
 
-The Flags box, Copy and the page link hold gameplay flags only, so they leave out personal options such as Disable Red Flashes, Disable Spell Flashing and Disable Screen Shake, and the Archipelago ROM then has them off. Archipelago rejects these flags when they are on: Random Chest Locations, Stair Shuffle, Cursed Princess, Three's Company, Radish Finish and Disguised Dragonlord. A flag set to Random is turned off instead, with a warning in the generation log. Under the Flags box, a line counts the rejected flags that are on, and the Archipelago tab names them (that line is hidden along with the tab).
+The Flags box, Copy and the page link hold gameplay flags only, so they leave out personal options such as Disable Red Flashes, Disable Spell Flashing and Disable Screen Shake, and the Archipelago ROM then has them off. Archipelago rejects these 7 flags when they are on: Random Chest Locations, Stair Shuffle, Cursed Princess, Three's Company, Radish Finish, Disguised Dragonlord and Zelda II Map. A flag set to Random is turned off instead, with a warning in the generation log. Under the Flags box, a line counts the rejected flags that are on, and the Archipelago tab names them.
 
 When you connect, the BizHawk Client logs which Random flags were turned off, and the generation spoiler log lists them too.
 

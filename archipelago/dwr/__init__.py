@@ -95,6 +95,8 @@ class DWRWorld(World):
                                 f"uses each option's normal setting: {', '.join(unknown)}")
             bad = dwr_flags.unsupported(text)
             self.free_charlock = dwr_flags.free_charlock(text)
+            self.no_armor_in_charlock = dwr_flags.no_armor_in_charlock(text)
+            self.no_sword_in_charlock = dwr_flags.no_sword_in_charlock(text)
         except ValueError as error:
             raise OptionError(f"{self.player_name}: DWR flags: {error}") from error
         if bad:
@@ -131,10 +133,16 @@ class DWRWorld(World):
         for name in CHARLOCK_CHESTS:
             self.get_location(name).access_rule = rainbow_drop
         self.get_location(GOAL).access_rule = rainbow_drop
+        blocked = set()
         if self.free_charlock:
             # Free Charlock skips the castle, so nothing needed to win or to dress for the fight may be in it.
-            blocked = {"Erdrick's Sword", "Erdrick's Armor", "Silver Harp", "Stones of Sunlight",
-                       "Staff of Rain", "Erdrick's Token"}
+            blocked.update({"Erdrick's Sword", "Erdrick's Armor", "Silver Harp", "Stones of Sunlight",
+                            "Staff of Rain", "Erdrick's Token"})
+        if getattr(self, "no_armor_in_charlock", False):
+            blocked.add("Erdrick's Armor")
+        if getattr(self, "no_sword_in_charlock", False):
+            blocked.add("Erdrick's Sword")
+        if blocked:
             for name in CHARLOCK_CHESTS:
                 self.get_location(name).item_rule = lambda item: not (item.player == player and item.name in blocked)
         self.multiworld.completion_condition[player] = lambda state: state.has("Victory", player)

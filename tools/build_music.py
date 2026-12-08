@@ -14,42 +14,46 @@ class Music:
         self.name = name[:name.rfind('.')]
         print(f'Adding music {self.name}...')
         self.asm6 = environ.get('ASM6F') or which('asm6f') or which('asm6')
-        print(self.asm6)
-        self.famistudio = environ['FAMISTUDIO_DLL']  # path to FamiStudio.dll
+        if not self.asm6:
+            raise SystemExit("asm6f not found: add it to PATH or set ASM6F")
+        self.famistudio = environ.get('FAMISTUDIO_DLL')
+        if not self.famistudio:
+            raise SystemExit("FAMISTUDIO_DLL environment variable is not set")
         self.music = self.dmc = b''
         self.addr = None
         self.assemble()
 
     def generate_asm(self):
         print('Generating assembly...')
-        #run([self.famistudio, f'{self.filename}',  'famistudio-asm-export',
-        run(["dotnet", f'{self.famistudio}', f'{self.filename}',  'famistudio-asm-export',
-            f'_{self.name}.asm', '-famistudio-asm-format:asm6'])
+        r = run(["dotnet", f'{self.famistudio}', f'{self.filename}', 'famistudio-asm-export',
+                 f'_{self.name}.asm', '-famistudio-asm-format:asm6'])
+        if r.returncode:
+            raise SystemExit(f"FamiStudio export failed for {self.filename} (exit {r.returncode})")
 
     def cleanup(self):
-        remove('_m.asm')
-        remove(f'_{self.name}.bin')
-        remove(f'_{self.name}.asm')
-        if exists(f'_{self.name}.dmc'):
-            remove(f'_{self.name}.dmc')
+        for tmp in ('_m.asm', f'_{self.name}.bin', f'_{self.name}.asm', f'_{self.name}.dmc'):
+            if exists(tmp):
+                remove(tmp)
 
     def assemble(self):
-        self.generate_asm()
-        with open('_m.asm', 'w') as f:
-            f.write('FAMISTUDIO_DPCM_PTR EQU $00\n')
-            f.write(f'.org ${MUSIC_ADDR:X}\n')
-            f.write(f'include _{self.name}.asm\n')
-        print('Assembling...')
-        if run([self.asm6, '-q', '_m.asm', f'_{self.name}.bin']).returncode:
-            exit(-1);
-        with open(f'_{self.name}.bin', 'rb') as f:
-            self.music = f.read()
-        if len(self.music) > 0x2000:
-            exit(f'{self.name}: {len(self.music)} bytes is over the 8 KB credits song limit')
-        if exists(f'_{self.name}.dmc'):
-            with open(f'_{self.name}.dmc', 'rb') as f:
-                self.dmc = f.read()
-        self.cleanup()
+        try:
+            self.generate_asm()
+            with open('_m.asm', 'w', encoding='utf-8', newline='\n') as f:
+                f.write('FAMISTUDIO_DPCM_PTR EQU $00\n')
+                f.write(f'.org ${MUSIC_ADDR:X}\n')
+                f.write(f'include _{self.name}.asm\n')
+            print('Assembling...')
+            if run([self.asm6, '-q', '_m.asm', f'_{self.name}.bin']).returncode:
+                raise SystemExit(f"asm6 failed for {self.filename}")
+            with open(f'_{self.name}.bin', 'rb') as f:
+                self.music = f.read()
+            if len(self.music) > 0x2000:
+                raise SystemExit(f'{self.name}: {len(self.music)} bytes is over the 8 KB credits song limit')
+            if exists(f'_{self.name}.dmc'):
+                with open(f'_{self.name}.dmc', 'rb') as f:
+                    self.dmc = f.read()
+        finally:
+            self.cleanup()
 
     def set_addr(self, addr):
         self.addr = addr
@@ -163,7 +167,7 @@ def create_c_file(music:list[Music], music_data):
 
 def main():
     chdir(join(dirname(realpath(__file__)), '..', 'expansion', 'music'))
-    music_names = [x for x in glob('*.txt') + glob('*.fms')]
+    music_names = sorted(glob('*.txt') + glob('*.fms'))
     music = [Music(m) for m in music_names]
     music_data = b''.join([bytes(m) for m in music])
 

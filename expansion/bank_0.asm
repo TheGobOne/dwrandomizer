@@ -4,6 +4,16 @@ FILLVALUE $ff
 CURRENT_TILE  EQU $E0
 SELECTED_ITEM EQU $D7
 ITEMS         EQU $C1
+ITEM_TIMES    EQU $6760 ; item discovery timestamps: 10 slots, 3 bytes each ($6760-$677D)
+SPELL_TIMES   EQU $6790 ; spell learn timestamps: 10 slots, 3 bytes each ($6790-$67AD)
+SPELL_STAMP   EQU $67B8 ; level-up frame snapshot, 3 bytes LE ($67B8-$67BA)
+WIN_LEVEL     EQU $67BB ; finishing level, 16-bit LE ($67BB-$67BC)
+KEY_TIME      EQU $67BD ; Magic Key timestamp, 3 bytes LE ($67BD-$67BF)
+ITEM_ADD_ID   EQU $67C0 ; transient item id captured before b3_e01b ($67C0)
+STEP_COUNT    EQU $6804 ; step counter, 16-bit LE ($6804-$6805)
+TIME_BASE     EQU $6C00 ; 23 time-in counters, 3 bytes LE each ($6C00-$6C44)
+IN_BATTLE     EQU $6C45 ; 0=field, 1=normal battle, 2=Dragonlord
+TIMERS_FROZEN EQU $6C46 ; nonzero once snapshot_timer freezes the run
 
 .db "NES", $1a
 .db 8  ; PRG ROM banks of this asm build; the randomizer writes 16 (PRG_BANKS in dwr.h)

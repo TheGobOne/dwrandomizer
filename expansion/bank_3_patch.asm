@@ -84,12 +84,20 @@ exec_expansion_sub:
 inc_enemy_death_ctr:
     brk
     hex 04 17
+    lda #0
+    sta IN_BATTLE
     ldy #4
     bne exec_expansion_sub
 
 count_encounter:
     brk
     hex 04 17
+    ldx #1
+    lda CURRENT_TILE
+    cmp #38
+    bcc +
+    inx
++   stx IN_BATTLE
     ldy #8
     jsr exec_expansion_sub
     jmp exp_load_last_bank
@@ -105,11 +113,17 @@ count_spell_use:
     jmp $c6f0   ; show window
 
 sort_inventory:
+    sta ITEM_ADD_ID ; capture item id before b3_e01b shifts $3e
     jsr b3_e01b ; add the new item
     cpx #$04
     bne + 
     rts
-+   ldy #16
++
+sort_inv_record_hook:
+    nop         ; patched by setup_expansion to 3-byte BRK far call
+    nop
+    nop
+    ldy #16
     bne exec_expansion_sub
 
 torch_in_battle:
@@ -185,6 +199,7 @@ init_save_ram:
     sta $62e8,x
     sta $662c,x
     sta $672c,x
+    sta $6c00,x
     rts
 
 display_deaths:
@@ -208,13 +223,58 @@ count_frame:
     lda $662c      ; continue counting if the timer is greater than zero.
     ora $662d
     ora $662e
-    beq ++
+    beq @done
 +   inc $662c      ; increment the timer
-    bne ++
+    bne +
     inc $662d
-    bne ++
+    bne +
     inc $662e
-++  jmp $fdf4
++   lda TIMERS_FROZEN
+    bne @done
+    lda IN_BATTLE
+    beq @field
+    ldx #15        ; TIME_BATTLES
+    cmp #2
+    bne +
+    ldx #18        ; TIME_DRAGONLORD
++   jsr inc_time_x
+    jmp @done
+@field:
+    ldx MAP_INDEX
+    cpx #30
+    bcs @done
+    lda map_time_table,x
+    bmi @done
+    tax
+    jsr inc_time_x
+    cpx #21        ; < 21: Overworld(0), Towns(3), Hauksness(12)
+    bcc @done
+    ldx #6         ; 21..42: also increment Caves total
+    cmp #45
+    bcc +
+    ldx #9         ; 45..66: also increment Charlock total
++   jsr inc_time_x
+@done:
+    jmp $fdf4
+
+inc_time_x:
+    inc TIME_BASE,x
+    bne +
+    inc TIME_BASE+1,x
+    bne +
+    inc TIME_BASE+2,x
++   rts
+
+; MAP_INDEX (0..29) -> byte offset from TIME_BASE, or $ff if excluded.
+map_time_table:
+    .db $ff,   0,  45,  12, $ff, $ff,  66,   3,   3,   3 ; 0..9  (OW, Charlock 1F, Hauksness, Throne, Towns)
+    .db   3,   3, $ff, $ff, $ff,  48,  51,  54,  57,  60 ; 10..19 (Towns, Shrines, Charlock B1-B5)
+    .db  63,  21,  24,  27,  30,  33,  36,  39,  42,  42 ; 20..29 (Charlock B6, Swamp, Mtn B1-B2, Garin's B1-B4, Erdrick's)
+
+exit_battle:
+    lda #0
+    sta IN_BATTLE
+    jmp $c6bb
 
 snapshot_timer:
     ldx #2
@@ -222,6 +282,12 @@ snapshot_timer:
     sta $6f00,x
     dex
     bpl -
+    lda #1
+    sta TIMERS_FROZEN
+    lda $c7
+    sta WIN_LEVEL
+    lda #0
+    sta WIN_LEVEL+1
     jmp do_dialog_hi
 
 modify_run_rate:

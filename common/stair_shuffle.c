@@ -500,11 +500,19 @@ static void chest_paths(dw_rom *rom)
     mark_chests(rom, 0x40);
 
     clear_all_flags();
-    map_dungeon(get_map(CHARLOCK_THRONE_ROOM), 10, 19, FALSE);
-    mark_chests(rom, 0x8);
-    clear_all_flags();
-    map_dungeon(get_map(CHARLOCK_THRONE_ROOM), 10, 19, TRUE);
-    mark_chests(rom, 0x80);
+    if (SHORT_CHARLOCK(rom)) {
+        map_dungeon(get_map(CHARLOCK_THRONE_ROOM), 10, 29, FALSE);
+        mark_chests(rom, 0x8);
+        clear_all_flags();
+        map_dungeon(get_map(CHARLOCK_THRONE_ROOM), 10, 29, TRUE);
+        mark_chests(rom, 0x80);
+    } else {
+        map_dungeon(get_map(CHARLOCK), 10, 19, FALSE);
+        mark_chests(rom, 0x8);
+        clear_all_flags();
+        map_dungeon(get_map(CHARLOCK), 10, 19, TRUE);
+        mark_chests(rom, 0x80);
+    }
 }
 
 /**

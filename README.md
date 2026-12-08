@@ -15,12 +15,13 @@ New in 1.5.1: Random Map renamed to Generated Map, site changelog and layout fix
 New in 1.5: 6 new map shapes (Highlands, Provinces, Isles, Serpent, Labyrinth, Fjords), Continents (Remix), the Map Style dropdown and 53 more hero sprites. See [docs/release-1.5.md](docs/release-1.5.md).
 
 <details>
-<summary><h3><img src="site/sprites/Slime.png" width="28" alt=""> All remix features (22)</h3></summary>
+<summary><h3><img src="site/sprites/Slime.png" width="28" alt=""> All remix features (25)</h3></summary>
 
 | Feature | In one line |
 |---|---|
+| **Themes** | Visual themes (`Classic`, `Winter`, `DW2/3/4`, `Zelda II` on the site; plus `FF1/2`, `Zelda I`, `Crystalis`, `Castlevania`, `Random` on CLI) with custom NES palettes, tiles, and built-in Theme Music (`DW2/3/4`, `Zelda II`). |
 | **Custom music** | Load a JSON5 pack of FamiTracker modules; tagged scenes and events play your songs. |
-| **Biome** | Generated maps can be a Caldera, a Wasteland, Riverlands, a Lake, Earth or Westeros (needs Generated Map). |
+| **Biome** | 13 generated map shapes: Continents (Remix), Caldera, Wasteland, Riverlands, Lake, Earth, Westeros, Highlands, Provinces, Isles, Serpent, Labyrinth and Fjords (needs Generated Map). |
 | **Safe Start** | Swamp within 3 tiles of Tantegel becomes grass (except within 3 tiles of Charlock). |
 | **Encounter Rate** | Low, Medium or High use a danger meter instead of a roll on every step. |
 | **Run Bank** | Wins earn banked escapes; spend one with the `BANK` battle command. |
@@ -56,11 +57,11 @@ An unmodified US Dragon Warrior (NES) ROM in `.nes` format that you supply yours
 
 ### Website
 
-The generator is the static page in [`site/`](site/) (`index.html` plus `dwrandomizer.js` and `dwrandomizer.wasm`). Choose your ROM, pick options and press generate. The page saves a patched `.nes`. Everything runs in the browser through WebAssembly. Desktop browsers are the only target.
+The generator is the static page in [`site/`](site/) (`index.html` plus `dwrandomizer.js` and `dwrandomizer.wasm`). Choose your ROM, pick options and press Randomize. The page saves a patched `.nes`. Everything runs in the browser through WebAssembly. Desktop browsers are the only target.
 
 Also on the page:
 
-- Spoiler log: writes a `.spoiler.txt` with the sections that apply, in order: Settings (version, seed, flags, checksum, gameplay flags that are on), Places, Chests, Search spots, Vendors (x, y in town), Notes (Dragonlord, Princess, Flute song) and Hints.
+- Spoiler log: builds a self-contained `.spoiler.html` viewer (with Open in New Tab, Download, and Copy Text export) showing Overview, Overworld & Dungeon Floor Maps, Chests & Searches, Shops & Inns, Bestiary & Zones, Hero Growth, Stair Shuffle routes, Hints, and Flags.
 - Search flags (press `/`): finds options by name, description or dropdown choice, and has a "Changed" filter.
 - ROM space line (Status window): once a ROM is loaded, the page runs a quick test build after each change and shows how many bytes are still free in the main program bank, or that the flags will not fit.
 - Copy: copies a link, the gameplay flags, the seed and the checksum. Your personal options (such as Disable Music, Disable Spell Flashing and Disable Red Flashes) are left out, so presets and links keep your own.

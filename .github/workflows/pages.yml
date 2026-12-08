@@ -29,7 +29,10 @@ jobs:
           sparse-checkout-cone-mode: true
       # This remix is not on the official Archipelago servers, so the site serves its world file.
       - name: Build dwr.apworld
-        run: cd archipelago && zip -r ../site/dwr.apworld dwr -x '*__pycache__*'
+        run: rm -f site/dwr.apworld && cd archipelago && zip -r ../site/dwr.apworld dwr -x '*__pycache__*'
+      # spoiler-template.html is a build-time input for tools/build_spoiler_template.py, not served by the site.
+      - name: Exclude build-only template from Pages artifact
+        run: rm -f site/spoiler-template.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

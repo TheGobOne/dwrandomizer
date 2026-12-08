@@ -1,0 +1,3147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DWR Spoiler Log</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#000000;
+  --panel:#0c0e17;
+  --panel2:#141726;
+  --panel3:#1c2138;
+  --fg:#ffffff;
+  --soft:#b9c4ff;
+  --muted:#8b95c4;
+  --gold:#ffd800;
+  --cyan:#5ce4ff;
+  --green:#5ce470;
+  --red:#ff5c5c;
+  --orange:#ffaa44;
+  --purple:#c98cff;
+  --border:#ffffff;
+  --line:#323962;
+  --line-subtle:#202542;
+  --font:"Courier New",Consolas,"Cascadia Mono",ui-monospace,monospace;
+}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);font:15.5px/1.45 var(--font);color-scheme:dark}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--cyan)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+/* Command Window framing */
+.win{background:var(--panel);border:4px double #fff;border-radius:7px;padding:18px 20px;box-shadow:0 0 0 3px #000,0 0 0 5px #fff2;position:relative}
+.win-title{position:absolute;top:-12px;left:16px;background:#000;padding:0 10px;font-size:13.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.win-title .wt-sub{color:var(--soft);font-weight:400;letter-spacing:.04em;text-transform:none;font-size:13px}
+
+/* Top sticky bar — global seed identity & utilities only */
+.topbar{position:sticky;top:0;z-index:50;background:#000;border-bottom:3px double #fff;padding:10px 22px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.hdr-left{display:flex;align-items:center;gap:14px;flex-wrap:wrap;min-width:0}
+.brand{display:flex;align-items:baseline;gap:10px}
+.brand h1{margin:0;font-size:20px;letter-spacing:.13em;text-transform:uppercase;color:#fff;white-space:nowrap}
+.brand .ver{font-size:13px;color:var(--gold);background:var(--panel2);border:1px solid var(--line);padding:1px 7px;border-radius:3px;font-weight:700}
+.hdr-div{width:1px;height:26px;background:var(--line);flex-shrink:0}
+.hdr-id{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border:1px solid var(--line);background:var(--panel2);font-size:14px;border-radius:4px;white-space:nowrap}
+.pill b{color:var(--gold)}
+.pill.warn{border-color:#662828;background:#1e0c0c}
+.pill.warn b{color:var(--red)}
+.pill.ok{border-color:#245a30;background:#0a1f10}
+.pill.ok b{color:var(--green)}
+.pill.cyan{border-color:#205666;background:#091d24}
+.pill.cyan b{color:var(--cyan)}
+.pill.purple{border-color:#542c70;background:#1c0c26}
+.pill.purple b{color:var(--purple)}
+.pill.clickable{cursor:pointer}
+.pill.clickable:hover{border-color:var(--gold);background:var(--panel3)}
+
+.top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.search-wrap{position:relative}
+.search-wrap input{width:300px;background:var(--panel2);border:2px solid var(--soft);padding:5px 11px;border-radius:4px;font-size:14.5px;transition:border-color .15s}
+.search-wrap input::placeholder{color:var(--muted)}
+.search-wrap input:focus{border-color:var(--gold);outline:none}
+.search-pop{position:absolute;right:0;top:100%;margin-top:5px;width:580px;max-height:520px;overflow:auto;background:#090a10;border:3px double #fff;border-radius:5px;z-index:100;box-shadow:0 12px 32px #000d;display:none}
+.search-pop.open{display:block}
+.sr-item{display:flex;justify-content:space-between;gap:12px;padding:8px 12px;border-bottom:1px solid var(--line-subtle);cursor:pointer;font-size:14.5px}
+.sr-item:hover,.sr-item.sel{background:#1e2342}
+.sr-cat{color:var(--gold);font-weight:700;text-transform:uppercase;font-size:12.5px;min-width:86px;padding-top:2px}
+.sr-main{flex:1;color:#fff}
+.sr-sub{color:var(--muted);font-size:13.5px;text-align:right}
+
+.btn{cursor:pointer;padding:5px 12px;background:var(--panel2);color:#fff;border:2px solid #fff;border-radius:4px;font-weight:700;font-size:14px;white-space:nowrap;transition:background .12s,color .12s,border-color .12s}
+.btn:hover{background:#fff;color:#000}
+.btn.gold{border-color:var(--gold);color:var(--gold)}
+.btn.gold:hover{background:var(--gold);color:#000}
+.btn.subtle{border:1px solid var(--line);color:var(--soft);font-weight:700}
+.btn.subtle:hover{border-color:#fff;background:var(--panel3);color:#fff}
+.btn.sm{padding:2px 8px;font-size:13px;border-width:1px}
+.btn.active{background:var(--gold);border-color:var(--gold);color:#000}
+.btn.veil-on{background:#2d2404;border-color:var(--gold);color:var(--gold)}
+.btn.veil-on:hover{background:var(--gold);color:#000}
+
+/* App shell */
+.shell{display:grid;grid-template-columns:272px 1fr;gap:20px;padding:18px 22px 48px;max-width:2400px;margin:0 auto;align-items:start}
+.sidebar{position:sticky;top:76px;display:flex;flex-direction:column;gap:16px;max-height:calc(100vh - 92px);overflow:auto;padding-top:10px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav-group{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);padding:10px 8px 4px;margin-top:2px;border-bottom:1px solid var(--line-subtle)}
+.nav-group:first-child{padding-top:0;margin-top:0}
+.nav button{background:none;border:0;color:#e8ecff;text-align:left;padding:6px 8px 6px 24px;cursor:pointer;font-weight:700;font-size:14.5px;letter-spacing:.03em;position:relative;display:flex;justify-content:space-between;align-items:center;border-radius:4px;gap:8px}
+.nav button:hover{background:var(--panel3);color:#fff}
+.nav button.active{background:#23294d;color:var(--gold)}
+.nav button.active::before{content:"\25B6";position:absolute;left:7px;font-size:11px;color:var(--gold)}
+.nav .badge{font-size:12.5px;padding:1px 6px;border:1px solid var(--line);color:var(--soft);border-radius:3px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nav .badge.hl{border-color:var(--cyan);color:var(--cyan);background:#07222b}
+.nav button.active .badge{border-color:var(--gold);color:var(--gold);background:transparent}
+
+.tracker-box{font-size:14px;color:var(--soft)}
+.tracker-row{display:flex;justify-content:space-between;align-items:baseline;font-size:13.5px;margin-top:4px}
+.tracker-row b{color:#fff;font-variant-numeric:tabular-nums}
+.tracker-row.key b{color:var(--gold)}
+.tracker-bar{height:8px;background:#1b1f36;border:1px solid var(--line);margin:5px 0 8px;border-radius:3px;overflow:hidden}
+.tracker-bar>div{height:100%;background:var(--green);width:0%;transition:width .2s}
+.tracker-bar.gold>div{background:var(--gold)}
+
+.main{display:flex;flex-direction:column;gap:20px;min-width:0;padding-top:10px}
+.tab-pane{display:none;flex-direction:column;gap:22px}
+.tab-pane.active{display:flex}
+
+/* Veil mode */
+.veil-wrap{position:relative}
+.veil-wrap.veiled>.veil-body{filter:blur(10px);user-select:none;pointer-events:none;opacity:.32}
+.veil-cover{display:none;position:absolute;inset:0;z-index:10;align-items:center;justify-content:center;background:rgba(0,0,0,.52);border-radius:5px}
+.veil-wrap.veiled>.veil-cover{display:flex}
+
+/* Grids, Cards & Summary Strips */
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.obj-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.mech-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.kv{background:var(--panel2);border:1px solid var(--line);padding:12px 14px;border-radius:5px;display:flex;flex-direction:column;gap:5px}
+.kv.accent-gold{border-color:#6b5c14;background:#16140c}
+.kv.accent-red{border-color:#6b2626;background:#190d0d}
+.kv.accent-cyan{border-color:#1f586b;background:#0c171d}
+.kv.accent-green{border-color:#225c30;background:#0c1a10}
+.kv .k{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:6px}
+.kv .v{font-size:17px;font-weight:700;color:#fff;line-height:1.3}
+.kv .v.gold{color:var(--gold)}
+.kv .v.red{color:var(--red)}
+.kv .v.cyan{color:var(--cyan)}
+.kv .v.green{color:var(--green)}
+.kv .s{font-size:14px;color:var(--soft);line-height:1.45}
+.kv .actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:4px}
+
+.mech-card{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:12px 14px}
+.mech-card h3{margin:0 0 8px;font-size:13px;color:var(--cyan);text-transform:uppercase;letter-spacing:.1em;border-bottom:1px solid var(--line);padding-bottom:5px;display:flex;justify-content:space-between;align-items:center}
+.mech-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:4px 0;border-bottom:1px dotted var(--line-subtle);font-size:14.5px}
+.mech-row:last-child{border-bottom:0}
+.mech-row .mk{color:var(--muted);white-space:nowrap}
+.mech-row .mv{text-align:right;color:#fff;display:inline-flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;align-items:center}
+.mech-row.mod .mv{color:var(--gold);font-weight:700}
+
+.summary-strip{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;padding:9px 12px;background:var(--panel2);border:1px solid var(--line);border-radius:5px}
+.rolled-strip{margin-top:14px;padding:10px 13px;background:#091a22;border:1px solid #245a70;border-radius:5px;display:flex;flex-wrap:wrap;gap:7px;align-items:center;font-size:14px}
+.rolled-strip .rs-lbl{color:var(--cyan);font-weight:700;text-transform:uppercase;font-size:12.5px;letter-spacing:.08em;margin-right:4px}
+
+.hint-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px;margin:0;padding-left:18px;font-size:14.5px}
+.hint-grid li{padding:2px 0;color:#eef1ff}
+
+/* Segmented filter buttons */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--panel2)}
+.seg button{background:none;border:0;border-right:1px solid var(--line);color:var(--soft);padding:4px 10px;font-size:13.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.seg button:last-child{border-right:0}
+.seg button:hover{background:var(--panel3);color:#fff}
+.seg button.active{background:var(--gold);color:#000}
+
+/* Tables */
+.tbl-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.tbl-tools input[type=text],.tbl-tools select{background:var(--panel2);border:1px solid var(--soft);padding:5px 10px;border-radius:4px;font-size:14.5px}
+.tbl-tools input[type=text]:focus,.tbl-tools select:focus{border-color:var(--gold);outline:none}
+.tbl-tools .count-lbl{margin-left:auto;color:var(--muted);font-size:13.5px}
+.tbl-scroll{overflow:auto;max-width:100%;border:1px solid var(--line-subtle);border-radius:4px}
+.tbl-scroll.tall{max-height:68vh}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line-subtle);text-align:left;vertical-align:middle}
+th{background:#151829;color:var(--gold);font-size:13px;text-transform:uppercase;letter-spacing:.06em;position:sticky;top:0;z-index:2;white-space:nowrap;border-bottom:2px solid var(--line)}
+th.sort{cursor:pointer}
+th.sort:hover{background:#212746}
+th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
+th.sep,td.sep{border-left:2px solid var(--line)}
+tr:hover td{background:#161a2e}
+tr.row-key td{background:#1a170b}
+tr.row-key:hover td{background:#27220f}
+tr.row-done td{opacity:.48;text-decoration:line-through}
+tr.group-row td{background:#181d33;color:var(--cyan);font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:13.5px;padding:9px 10px;border-top:1px solid var(--line)}
+.empty-row td{text-align:center;color:var(--muted);padding:20px;font-style:italic}
+
+.tag{display:inline-block;padding:1px 7px;font-size:12.5px;font-weight:700;border-radius:3px;border:1px solid currentColor;white-space:nowrap;line-height:1.35}
+.tag.key{color:var(--gold);background:#2a2200}
+.tag.guard{color:var(--red);background:#2a0b0b}
+.tag.sale{color:var(--green);background:#0a2a12}
+.tag.rolled{color:var(--cyan);background:#07222b}
+.tag.dl{color:var(--purple);background:#220b2e}
+.tag.muted{color:var(--muted);border-color:var(--line)}
+.tag.diff{color:var(--orange);background:#2a1805}
+.chk{width:18px;height:18px;accent-color:var(--green);cursor:pointer;vertical-align:middle}
+.spr{image-rendering:pixelated;vertical-align:middle;display:inline-block}
+.spr-cell{display:inline-flex;align-items:center;gap:8px}
+
+/* Interactive Maps */
+.map-layout{display:grid;grid-template-columns:1fr 410px;gap:16px;align-items:start}
+.map-stage{position:relative;background:#05060a;border:2px solid var(--soft);border-radius:5px;overflow:hidden;height:clamp(600px,calc(100vh - 220px),920px);cursor:grab;user-select:none}
+.map-stage.dragging{cursor:grabbing}
+.map-stage canvas{position:absolute;top:0;left:0;image-rendering:pixelated;transform-origin:0 0}
+.map-hud{position:absolute;bottom:10px;left:10px;background:rgba(0,0,0,.88);border:1px solid #fff;padding:5px 11px;font-size:14px;color:var(--gold);pointer-events:none;border-radius:4px}
+.map-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.map-controls label{display:inline-flex;align-items:center;gap:6px;font-size:14px;cursor:pointer;padding:4px 9px;background:var(--panel2);border:1px solid var(--line);border-radius:4px}
+.map-controls select{background:var(--panel2);border:1px solid var(--soft);padding:4px 9px;border-radius:4px;font-size:14px}
+.inspector{background:var(--panel2);border:2px solid var(--line);border-radius:5px;padding:14px;max-height:clamp(600px,calc(100vh - 220px),920px);overflow:auto}
+.inspector h3{margin:0 0 10px;font-size:17px;color:var(--gold);border-bottom:1px solid var(--line);padding-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.inspector .sec{margin:12px 0}
+.inspector .sec h4{margin:0 0 6px;font-size:13px;text-transform:uppercase;color:var(--cyan);letter-spacing:.08em}
+.inspector ul{margin:0;padding-left:18px;font-size:14px}
+.inspector li{margin:4px 0}
+
+/* Dungeon Floor Explorer */
+.floor-layout{display:grid;grid-template-columns:280px 1fr 370px;gap:16px;align-items:start}
+.floor-list{max-height:clamp(600px,calc(100vh - 220px),880px);overflow:auto;display:flex;flex-direction:column;gap:2px;padding-right:4px}
+.floor-group{font-size:12px;font-weight:700;text-transform:uppercase;color:var(--cyan);letter-spacing:.09em;padding:9px 6px 4px;border-bottom:1px solid var(--line)}
+.floor-group:first-child{padding-top:0}
+.floor-btn{background:none;border:0;color:#eef1ff;text-align:left;padding:6px 8px;cursor:pointer;font-size:14px;display:flex;justify-content:space-between;align-items:center;border-radius:4px;gap:6px}
+.floor-btn:hover{background:#1e2340}
+.floor-btn.active{background:#29305e;color:var(--gold);font-weight:700}
+.floor-canvas-wrap{background:#05060a;border:2px solid var(--soft);border-radius:5px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:10px;min-height:600px}
+.floor-canvas-wrap canvas{image-rendering:pixelated;max-width:100%;cursor:pointer;border:1px solid #2b3052}
+.legend-row{display:flex;flex-wrap:wrap;gap:12px;font-size:13.5px;color:var(--soft);justify-content:center}
+.lg-dot{display:inline-block;width:11px;height:11px;margin-right:5px;vertical-align:middle;border:1px solid #fff}
+
+/* Zone Grid */
+.zgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;max-width:620px}
+.zcell{background:var(--panel2);border:2px solid var(--line);padding:10px 4px;text-align:center;cursor:pointer;border-radius:4px;font-weight:700;font-size:17px}
+.zcell:hover{border-color:#fff}
+.zcell.z0{border-color:var(--green);color:var(--green);background:#0c2214}
+.zcell.sel{border-color:var(--gold);background:#2e2608;color:var(--gold)}
+.zcell.same{border-color:var(--cyan);background:#0c2233}
+.zcell small{display:block;font-size:11.5px;color:var(--muted);font-weight:400}
+
+/* Stair routes */
+.hop-chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.hop-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;background:#1a1f3b;border:1px solid var(--cyan);color:#fff;font-size:14px;border-radius:4px;cursor:pointer}
+.hop-chip:hover{background:var(--cyan);color:#000}
+.hop-end{padding:3px 9px;background:#262008;border:1px solid var(--gold);color:var(--gold);font-size:14px;border-radius:4px;cursor:pointer}
+.hop-end:hover{background:var(--gold);color:#000}
+.hop-arr{color:var(--muted);font-size:14px}
+.tree-ul{list-style:none;margin:5px 0;padding-left:20px;border-left:1px dashed var(--line)}
+.tree-ul>li{margin:5px 0}
+
+/* Combat calc bar */
+.calc-bar{display:flex;flex-wrap:wrap;gap:11px;align-items:end;background:var(--panel2);border:1px solid var(--line);padding:11px 14px;border-radius:5px;margin-bottom:12px}
+.calc-field{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--soft)}
+.calc-field select,.calc-field input{background:#0b0c14;border:1px solid var(--soft);padding:5px 9px;border-radius:4px;font-size:14.5px}
+.calc-summary{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-left:auto}
+.stat-chip{background:#0b0c14;border:1px solid var(--gold);padding:4px 9px;border-radius:4px;font-size:14px;font-variant-numeric:tabular-nums}
+.stat-chip b{color:var(--gold)}
+
+/* Flags cards */
+.flag-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:14px}
+.flag-card{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:12px 14px}
+.flag-card h3{margin:0 0 8px;font-size:14px;color:var(--gold);text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid var(--line);padding-bottom:5px;display:flex;justify-content:space-between;align-items:center}
+.flag-card h3 small{color:var(--muted);font-size:12px;font-weight:400}
+.flag-row{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:14px;border-bottom:1px dotted var(--line-subtle)}
+.flag-row:last-child{border-bottom:0}
+.flag-row.off{color:var(--muted)}
+.flag-row.on .fname{color:#fff}
+.flag-row.on .fval{color:var(--gold);font-weight:700}
+
+.toast{position:fixed;bottom:20px;right:20px;background:#0e1222;border:2px solid var(--gold);color:var(--gold);padding:9px 16px;border-radius:5px;font-weight:700;font-size:14.5px;z-index:200;display:none}
+.toast.show{display:block}
+
+/* Clickable cross-links & Enemy Card modal */
+.xlink{background:none;border:0;padding:1px 3px;margin:0;color:inherit;cursor:pointer;font:inherit;text-align:left;border-radius:3px;text-decoration:underline dotted rgba(185,196,255,.45);text-underline-offset:3px}
+.xlink:hover{background:#23294d;color:var(--gold);text-decoration:underline solid var(--gold)}
+.zchip{display:inline-block;padding:1px 6px;margin:1px 3px 1px 0;font-size:12.5px;font-weight:700;border-radius:3px;border:1px solid var(--cyan);background:#0c2233;color:var(--cyan);cursor:pointer;white-space:nowrap}
+.zchip:hover{background:var(--cyan);color:#000}
+.zchip.z0{border-color:var(--green);background:#0c2214;color:var(--green)}
+.zchip.z0:hover{background:var(--green);color:#000}
+.zchip.gd{border-color:var(--red);background:#2a0b0b;color:var(--red)}
+.zchip.gd:hover{background:var(--red);color:#000}
+.en-link{background:none;border:0;padding:2px 4px;margin:0;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:7px;text-align:left;border-radius:4px;max-width:100%}
+.en-link:hover{background:#23294d;color:var(--gold)}
+.en-link:hover .en-name{text-decoration:underline;color:var(--gold)}
+.en-link .tag.guard{cursor:pointer}
+.en-link:hover .tag.guard{background:#521313;color:#fff}
+
+dialog.en-dlg{background:var(--panel);color:var(--fg);border:4px double #fff;border-radius:8px;padding:22px 24px;max-width:840px;width:92vw;box-shadow:0 0 0 3px #000,0 16px 48px #000e;overflow:visible}
+dialog.en-dlg[open]{display:flex;flex-direction:column;max-height:88vh}
+.en-body{overflow:auto;min-height:0;padding-right:4px}
+dialog.en-dlg::backdrop{background:rgba(0,0,0,.74)}
+.en-head{display:flex;gap:18px;align-items:center;border-bottom:2px solid var(--line);padding-bottom:14px;margin-bottom:14px}
+.en-art{width:96px;height:96px;background:#05060a;border:2px solid var(--line);border-radius:5px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.en-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+.en-stat{background:var(--panel2);border:1px solid var(--line);padding:7px 10px;border-radius:4px;text-align:center}
+.en-stat .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.en-stat .v{font-size:18px;font-weight:700;color:#fff;margin-top:2px}
+.en-sec{margin:12px 0}
+.en-sec h4{margin:0 0 7px;font-size:13px;text-transform:uppercase;color:var(--cyan);letter-spacing:.08em}
+.en-zones{display:flex;flex-wrap:wrap;gap:7px}
+.en-foot{display:flex;justify-content:flex-end;gap:10px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+
+@media (max-width:1180px){
+  .shell{grid-template-columns:1fr;padding:12px}
+  .sidebar{position:static;top:auto;max-height:none}
+  .nav{flex-direction:row;flex-wrap:wrap}
+  .nav-group{display:none}
+  .map-layout,.floor-layout,.grid2,.mech-grid,.hint-grid{grid-template-columns:1fr}
+  .search-pop{width:min(580px,92vw)}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="hdr-left">
+    <div class="brand">
+      <h1>DWR Spoiler Log</h1>
+      <span class="ver" id="hdr-ver">...</span>
+    </div>
+    <div class="hdr-div"></div>
+    <div class="hdr-id" id="hdr-id"></div>
+  </div>
+  <div class="top-actions">
+    <div class="search-wrap">
+      <input type="text" id="gsearch" placeholder="Search seed... (Ctrl+K)" autocomplete="off">
+      <div class="search-pop" id="gsearch-pop"></div>
+    </div>
+    <button class="btn" id="btn-veil" title="Blur all spoiler panels until individually revealed">Veil: Off</button>
+    <button class="btn sm subtle" id="btn-reveil" style="display:none" title="Re-blur all revealed panels">Hide All</button>
+    <div class="hdr-div"></div>
+    <button class="btn subtle" id="btn-copy-txt" title="Copy full plain-text spoiler log">Copy Text</button>
+    <button class="btn subtle" id="btn-map-png" title="Download annotated 1920x1920 overworld map PNG">Map PNG</button>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="sidebar">
+    <div class="win">
+      <div class="win-title">Command</div>
+      <nav class="nav" id="nav"></nav>
+    </div>
+    <div class="win tracker-box">
+      <div class="win-title">Progress</div>
+      <div id="prog-keys-wrap" style="display:none">
+        <div class="tracker-row key"><span>Key Items</span><b id="prog-keys-text">0 / 0</b></div>
+        <div class="tracker-bar gold"><div id="prog-keys-fill"></div></div>
+      </div>
+      <div class="tracker-row"><span id="prog-label">Treasures</span><b id="prog-text">0 / 0</b></div>
+      <div class="tracker-bar"><div id="prog-fill"></div></div>
+      <div style="display:flex;gap:6px;margin-top:4px">
+        <button class="btn sm subtle" id="btn-reset-prog" style="flex:1">Reset Marks</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main" id="main">
+    <section class="tab-pane active" data-pane="overview"></section>
+    <section class="tab-pane" data-pane="overworld"></section>
+    <section class="tab-pane" data-pane="floors"></section>
+    <section class="tab-pane" data-pane="treasures"></section>
+    <section class="tab-pane" data-pane="places"></section>
+    <section class="tab-pane" data-pane="shops"></section>
+    <section class="tab-pane" data-pane="hero"></section>
+    <section class="tab-pane" data-pane="bestiary"></section>
+    <section class="tab-pane" data-pane="zones"></section>
+    <section class="tab-pane" data-pane="stairs"></section>
+    <section class="tab-pane" data-pane="flags"></section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+<dialog class="en-dlg" id="enemy-dlg"></dialog>
+
+<script>
+/*__DWR_SPOILER_DATA__*/
+</script>
+<script>
+(function(){
+"use strict";
+const D = window.DWR_SPOILER;
+if (!D) { document.body.innerHTML = "<p style='padding:24px;color:#ff5c5c'>Missing DWR_SPOILER data.</p>"; return; }
+
+/* ---------- Utilities ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const b64Bytes = s => { const bin = atob(s); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; };
+const toast = msg => { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2200); };
+const popcount = n => { let c = 0; while (n) { c += n & 1; n >>= 1; } return c; };
+
+const STORE_KEY = "dwr_spoiler_prog_" + D.meta.seed + "_" + D.meta.checksum;
+let prog = {};
+try { prog = JSON.parse(localStorage.getItem(STORE_KEY) || "{}"); } catch(e) { prog = {}; }
+const saveProg = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(prog)); } catch(e) {} updateProgressUI(); };
+const isDone = id => !!prog[id];
+const toggleDone = id => { prog[id] = !prog[id]; if (!prog[id]) delete prog[id]; saveProg(); syncCheckboxes(); };
+
+let veilMode = false;
+const revealedPanes = new Set();
+
+function flagByName(name) { return D.flags.find(f => f.name === name) || null; }
+function isFlagRolled(name) { return !!flagByName(name)?.rolled; }
+const hasAnyRolledFlag = D.flags.some(f => f.rolled);
+
+function keyProgId(k, fallbackIdx) {
+  if (!k.found) return "";
+  if (k.kind === "chest") {
+    const c = D.chests.find(x => x.map === k.map && x.x === k.x && x.y === k.y && x.itemId === k.itemId);
+    return "c_" + (c ? c.idx : fallbackIdx);
+  }
+  if (k.kind === "search") {
+    const s = D.searches.find(x => x.map === k.map && x.x === k.x && x.y === k.y && x.itemId === k.itemId);
+    return "s_" + (s ? s.idx : fallbackIdx);
+  }
+  return "";
+}
+
+/* ---------- NES Graphics Decoders ---------- */
+const NES_RGB = "666666 002a88 1412a7 3b00a4 5c007e 6e0040 6c0600 561d00 333500 0b4800 005200 004f08 00404d 000000 000000 000000 adadad 155fd9 4240ff 7527fe a01acc b71e7b b53120 994e00 6b6d00 388700 0d9300 008f32 007c8d 000000 000000 000000 fffeff 64b0ff 9290ff c676ff f36aff fe6ecc fe8170 ea9e22 bcbe00 88d800 5ce430 45e082 48cdde 4f4f4f 000000 000000 fffeff c0dfff d3d2ff e8c8ff fbc2ff fec4ea feccc5 f7d8a5 e4e594 cfef96 bdf4ab b3f3cc b5ebf2 b8b8b8 000000 000000".split(" ").map(h => parseInt(h, 16));
+const VBRIDGE_TILES = [[0,0x60,0,0x60,0,0x60,0,0x60,0x0f,0x6f,0x0f,0x6f,0x0f,0x6f,0x0f,0x6f],[0,6,0,6,0,6,0,6,0xf0,0xf6,0xf0,0xf6,0xf0,0xf6,0xf0,0xf6]];
+
+const monsterCanvases = [];
+const monsterDataUrls = [];
+function decodeMonsterSprites() {
+  const pal = b64Bytes(D.gfx.monPal);
+  const chr = b64Bytes(D.gfx.monChr);
+  for (let e = 0; e < D.gfx.monSprites.length; e++) {
+    const info = D.gfx.monSprites[e];
+    const mirror = info.m;
+    const raw = info.s;
+    const spr = [];
+    for (let i = 0; i + 2 < raw.length; i += 3) {
+      const t = raw[i], b1 = raw[i+1], b2 = raw[i+2];
+      let x = (b2 >> 2) - 0x1c, hf = b1 & 0x40;
+      if (mirror) { x = -x; hf ^= 0x40; }
+      spr.push({ t, x, y: b1 & 0x3f, hf, vf: b1 & 0x80, pal: b2 & 3 });
+    }
+    const S = 128, idx = new Int16Array(S * S).fill(-1);
+    for (let i = spr.length - 1; i >= 0; i--) {
+      const s = spr[i], o = s.t * 16;
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const rr = s.vf ? 7 - r : r, cc = s.hf ? 7 - c : c;
+        const v = ((chr[o + rr] >> (7 - cc)) & 1) | (((chr[o + 8 + rr] >> (7 - cc)) & 1) << 1);
+        if (v) idx[(s.y + r + 32) * S + s.x + c + 48] = pal[12 * e + 3 * s.pal + v - 1] & 0x3f;
+      }
+    }
+    let x0 = S, y0 = S, x1 = -1, y1 = -1;
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (idx[y*S+x] >= 0) {
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    const w = Math.max(1, x1 - x0 + 1), h = Math.max(1, y1 - y0 + 1);
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    if (x1 >= x0) {
+      const ctx = cv.getContext("2d");
+      const img = ctx.createImageData(w, h);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const c = idx[(y + y0) * S + x + x0];
+        if (c < 0) continue;
+        const rgb = NES_RGB[c], k = (y * w + x) * 4;
+        img.data[k] = rgb >> 16; img.data[k+1] = (rgb >> 8) & 255; img.data[k+2] = rgb & 255; img.data[k+3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+    monsterCanvases.push(cv);
+    monsterDataUrls.push(cv.toDataURL());
+  }
+}
+
+function monsterImg(id, h = 24) {
+  if (id < 0 || id >= monsterDataUrls.length) return `<span class="tag dl">BOSS</span>`;
+  const hh = Math.round(h * 1.25);
+  const cv = monsterCanvases[id];
+  const sc = hh / Math.max(1, cv.height);
+  const w = Math.max(14, Math.round(cv.width * sc));
+  return `<img class="spr" src="${monsterDataUrls[id]}" width="${w}" height="${hh}" alt="${esc(D.enemies[id]?.name||'')}">`;
+}
+
+function enemyAbBadges(e) {
+  const abs = [];
+  if (e.ab1Pct) abs.push(`<span class="tag rolled" style="font-size:12px;padding:1px 5px">${esc(e.ab1Name)} ${e.ab1Pct}%</span>`);
+  if (e.ab2Pct) abs.push(`<span class="tag guard" style="font-size:12px;padding:1px 5px">${esc(e.ab2Name)} ${e.ab2Pct}%</span>`);
+  return abs.join(" ");
+}
+
+function enemyBtn(id, opts = {}) {
+  const e = D.enemies[id];
+  if (!e) return "";
+  const h = opts.h ?? 22;
+  const img = opts.noImg ? "" : monsterImg(id, h);
+  const label = opts.guard
+    ? `<span class="tag guard">${esc(e.name)}</span>`
+    : `<span class="en-name">${opts.bold ? `<b>${esc(e.name)}</b>` : esc(e.name)}</span>`;
+  const extra = opts.extra ? ` <span style="color:var(--muted);font-size:13.5px">${opts.extra}</span>` : "";
+  const body = opts.sub
+    ? `<span style="display:inline-flex;flex-direction:column;gap:2px;align-items:flex-start;min-width:0"><span style="line-height:1.25">${label}${extra}</span><span style="display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center">${opts.sub}</span></span>`
+    : `<span style="min-width:0;line-height:1.25">${label}${extra}</span>`;
+  return `<button type="button" class="en-link" data-enemy-card="${id}" title="Click for ${esc(e.name)} stats, abilities &amp; zones">${img}${body}</button>`;
+}
+
+async function copyTextSafe(text, okMsg) {
+  let ok = false;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {}
+  }
+  if (!ok) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus(); ta.select();
+      ok = document.execCommand("copy");
+      ta.remove();
+    } catch (e) { ok = false; }
+  }
+  toast(ok ? okMsg : "Clipboard copy failed — copy manually");
+}
+
+function getHeroCalcState() {
+  const builds = activeBuilds();
+  const lvlSel = $("#cc-lvl"), bldSel = $("#cc-bld");
+  const lvlIdx = lvlSel ? Number(lvlSel.value) - 1 : 0;
+  const bIdx = bldSel ? Number(bldSel.value) : 0;
+  const lv = D.levels[Math.max(0, Math.min(29, lvlIdx))];
+  const b = builds[Math.max(0, Math.min(builds.length - 1, bIdx))];
+  let hp = calcBuildStat(lv, b, "hp");
+  const mp = calcBuildStat(lv, b, "mp");
+  const str = calcBuildStat(lv, b, "str");
+  const agi = calcBuildStat(lv, b, "agi");
+  const dn = !!($("#cc-dn")?.checked);
+  if (dn) hp = Math.floor(hp * 3 / 4);
+  const wpn = $("#cc-wpn") ? (WEAPONS[Number($("#cc-wpn").value)]?.[1] || 0) : 0;
+  const arm = $("#cc-arm") ? (ARMORS[Number($("#cc-arm").value)]?.[1] || 0) : 0;
+  const shd = $("#cc-shd") ? (SHIELDS[Number($("#cc-shd").value)]?.[1] || 0) : 0;
+  const atk = str + wpn + ($("#cc-ring")?.checked ? 2 : 0) + (dn ? 10 : 0);
+  const def = Math.floor(agi / 2) + arm + shd + ($("#cc-scale")?.checked ? 2 : 0);
+  return { lv: lv.lvl, buildName: b.name, hp, mp, str, agi, atk, def };
+}
+
+function calcEnemyMatchup(e, hero) {
+  /* Exact DW1 physical damage formulas ($EFF4-$F04F) */
+  const diff = hero.atk - Math.floor(e.agi / 2);
+  const yMin = diff <= 1 ? 0 : Math.floor(diff / 4);
+  const yMax = diff <= 1 ? 1 : Math.floor(diff / 2);
+  const yAvg = (yMin + yMax) / 2;
+  const htk = yAvg > 0 ? Math.ceil(e.hp / yAvg) : 999;
+
+  let eMin, eMax;
+  if (Math.floor(hero.def / 2) >= Math.ceil(e.str / 2)) {
+    eMin = 0;
+    eMax = Math.floor((e.str + 4) / 6);
+  } else {
+    const ed = e.str - Math.floor(hero.def / 2);
+    eMin = Math.floor(ed / 4);
+    eMax = Math.floor(ed / 2);
+  }
+
+  /* Exact DW1 Repel check ($CF28-$CF41): floor(DEF/2) >= ceil(repelStr/2); DL1/DL2 immune */
+  const isBoss = e.id >= 38;
+  const repelDef = e.repelStr + (e.repelStr & 1);
+  const repelled = !isBoss && hero.def >= repelDef;
+
+  /* Exact DW1 / DWR Run formula ($EE91-$EEFB) */
+  let runPct, runLabel, runTitle = "";
+  if (isBoss) {
+    runPct = 0; runLabel = "No"; runTitle = "Cannot run from Dragonlord";
+  } else if (D.meta.runMechanics === 1) {
+    runPct = 67; runLabel = "67%"; runTitle = "DW2 flat 2/3 chance";
+  } else if (D.meta.runMechanics === 2) {
+    runPct = 50; runLabel = "50%"; runTitle = "DW4: 50% / 50% / 75% / 100%";
+  } else if (D.meta.runMechanics === 4) {
+    const xpCost = Math.floor(e.xp / 8);
+    runPct = 100; runLabel = `${xpCost} XP`; runTitle = `Running costs ${xpCost} XP (1/8 enemy XP)`;
+  } else {
+    const grpMult = e.id < 20 ? 0.25 : e.id < 30 ? 0.375 : e.id < 35 ? 0.5 : (D.meta.easyCharlock ? 0.75 : 1.0);
+    const thresh = e.agi * grpMult;
+    let p;
+    if (thresh <= 0) p = 1;
+    else if (hero.agi <= 0) p = 0;
+    else {
+      const r = thresh / hero.agi;
+      p = r <= 1 ? (1 - r / 2) : (1 / (2 * r));
+    }
+    runPct = Math.max(0, Math.min(100, Math.round(p * 100)));
+    runLabel = `${runPct}%${D.meta.altRunning ? "*" : ""}`;
+    if (D.meta.altRunning) runTitle = "Alternate Running uses map-based tier instead of enemy ID";
+    else if (D.meta.runMechanics === 3) runTitle = "Safer Vanilla: 100% on 4th attempt";
+  }
+  return { yMin, yMax, yAvg, htk, eMin, eMax, isBoss, repelDef, repelled, runPct, runLabel, runTitle };
+}
+
+function openEnemyCard(id) {
+  const e = D.enemies[id];
+  const dlg = $("#enemy-dlg");
+  if (!e || !dlg) return;
+  const hero = getHeroCalcState();
+  const m = calcEnemyMatchup(e, hero);
+  const mapById = Object.fromEntries(D.floors.map(f => [f.map, f.name]));
+
+  const abs = [];
+  if (e.ab1Pct) abs.push(`<span class="tag rolled">${esc(e.ab1Name)} ${e.ab1Pct}%</span>`);
+  if (e.ab2Pct) abs.push(`<span class="tag guard">${esc(e.ab2Name)} ${e.ab2Pct}%</span>`);
+  const abHtml = abs.length ? abs.join(" ") : `<span style="color:var(--muted)">Physical attacks only</span>`;
+
+  /* Zones containing this enemy */
+  const zHits = [];
+  for (const g of D.zones.groups) {
+    const slots = g.enemies.filter(x => x === id).length;
+    if (!slots) continue;
+    const owCells = D.zones.grid.filter(z => z === g.zone).length;
+    zHits.push({ zone: g.zone, slots, owCells, dungeonMaps: g.dungeonMaps });
+  }
+  const zonesHtml = zHits.length ? zHits.map(zh => {
+    const parts = [];
+    if (zh.owCells) parts.push(`${zh.owCells} OW ${zh.owCells === 1 ? 'cell' : 'cells'}`);
+    if (zh.dungeonMaps.length) parts.push(zh.dungeonMaps.map(mid => mapById[mid] || mid).join(", "));
+    return `<div style="display:flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);padding:5px 8px;border-radius:3px;width:100%;flex-wrap:wrap">
+      <button type="button" class="btn sm gold" data-jump-zone="${zh.zone}">Zone ${zh.zone}</button>
+      ${zh.owCells ? `<button type="button" class="btn sm" data-jump-ow-zone="${zh.zone}" title="Highlight Zone ${zh.zone} on World Map">OW Map</button>` : ''}
+      <span class="tag rolled">${zh.slots}/5 (${zh.slots * 20}%)</span>
+      <span style="font-size:14px;color:var(--soft);flex:1">${esc(parts.join(" | ") || "Unused in this seed")}</span>
+      ${zh.dungeonMaps.slice(0, 3).map(mid => `<button type="button" class="btn sm" data-jump-floor="${mid}">${esc(mapById[mid] || mid)}</button>`).join("")}
+    </div>`;
+  }).join("") : `<div style="color:var(--muted);font-size:14.5px">Does not spawn in any random encounter zone in this seed.</div>`;
+
+  /* Fixed spikes & treasure guards */
+  const encHits = D.encounters.filter(enc => enc.enemyId === id);
+  const encHtml = encHits.length ? `<div class="en-sec"><h4>Fixed Spikes &amp; Treasure Guards (${encHits.length})</h4><div style="display:flex;flex-direction:column;gap:5px">` +
+    encHits.map(enc => `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--panel2);border:1px solid var(--line);padding:5px 8px;border-radius:3px;font-size:14.5px">
+      <span>${enc.fixed ? '<span class="tag diff">Spike</span>' : '<span class="tag guard">Guard</span>'} <b>${esc(enc.place)}</b> (${enc.x}, ${enc.y}) &mdash; ${esc(enc.guardsItem)}</span>
+      ${enc.map === 1 ? `<button type="button" class="btn sm" data-jump-ow="${enc.x},${enc.y},${esc(enc.enemy)}">Map</button>` : `<button type="button" class="btn sm" data-jump-floor="${enc.map},${enc.x},${enc.y}">Floor</button>`}
+    </div>`).join("") + `</div></div>` : "";
+
+  dlg.innerHTML = `
+    <div class="win-title">Enemy #${e.id}</div>
+    <div class="en-body">
+    <div class="en-head">
+      <div class="en-art">${monsterImg(e.id, 58)}</div>
+      <div style="flex:1">
+        <div style="font-size:22px;font-weight:700;color:var(--gold)">${esc(e.name)}</div>
+        <div style="margin-top:5px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">${abHtml}</div>
+        <div style="margin-top:6px;font-size:14px;color:var(--soft)">
+          Dodge: <b>${e.dodge}/64</b> &nbsp;|&nbsp;
+          Resists (/16): Sleep <b>${e.sleepRes}</b>, Stop <b>${e.stopRes}</b>, Hurt <b>${e.hurtRes}</b> &nbsp;|&nbsp;
+          Repel: <b>${m.isBoss ? 'Immune' : `Def ${m.repelDef}+`}</b>
+        </div>
+      </div>
+    </div>
+    <div class="en-stats">
+      <div class="en-stat"><div class="k">HP</div><div class="v">${e.hp}</div></div>
+      <div class="en-stat"><div class="k">Str (Atk)</div><div class="v">${e.str}</div></div>
+      <div class="en-stat"><div class="k">Def (Agi)</div><div class="v">${e.agi}</div></div>
+      <div class="en-stat"><div class="k">XP</div><div class="v" style="color:var(--cyan)">${e.xp}</div></div>
+      <div class="en-stat"><div class="k">Gold</div><div class="v" style="color:var(--gold)">${e.gold}</div></div>
+    </div>
+    <div class="en-sec">
+      <h4>Combat Preview (Lv ${hero.lv} ${esc(hero.buildName)}, ATK ${hero.atk}, DEF ${hero.def})</h4>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;font-size:14.5px">
+        <span class="pill">You Deal <b>${m.yMin}-${m.yMax}</b> (${m.htk > 99 ? '99+' : m.htk} ${m.htk === 1 ? 'hit' : 'hits'})</span>
+        <span class="pill warn">Takes <b>${m.eMin}-${m.eMax}</b></span>
+        <span class="pill ${m.repelled ? 'ok' : ''}">Repel <b>${m.isBoss ? 'Boss' : m.repelled ? 'YES' : 'No'}</b></span>
+        <span class="pill cyan" title="${esc(m.runTitle)}">Run <b>${esc(m.runLabel)}</b></span>
+      </div>
+    </div>
+    <div class="en-sec">
+      <h4>Found in Zones (${zHits.length})</h4>
+      <div class="en-zones">${zonesHtml}</div>
+    </div>
+    ${encHtml}
+    </div>
+    <div class="en-foot">
+      <button type="button" class="btn" data-jump-bestiary="${esc(e.name)}">Filter in Bestiary</button>
+      <button type="button" class="btn gold" id="en-dlg-close">Close</button>
+    </div>`;
+  $("#en-dlg-close", dlg).onclick = () => dlg.close();
+  if (!dlg.open) dlg.showModal();
+}
+
+let owBaseCanvas = null;
+function buildOverworldBase() {
+  if (owBaseCanvas) return owBaseCanvas;
+  const packed = b64Bytes(D.gfx.owNibbles);
+  const nib = new Uint8Array(120 * 120);
+  for (let i = 0; i < 120 * 60; i++) {
+    nib[i * 2] = packed[i] >> 4;
+    nib[i * 2 + 1] = packed[i] & 15;
+  }
+  const meta = b64Bytes(D.gfx.owMeta);
+  const chr = b64Bytes(D.gfx.owChr);
+  const look = D.gfx.owLook;
+  const groups = [0,1,2,3].map(a => [0x0f, D.gfx.owPal[3*a], D.gfx.owPal[3*a+1], D.gfx.owPal[3*a+2]]);
+  const W = 1920, px = new Uint8ClampedArray(W * W * 4);
+  const put = (bx, by, tiles, attr, custom) => {
+    for (let k = 0; k < 4; k++) {
+      const t = tiles[k], tx = bx * 16 + (k & 1) * 8, ty = by * 16 + (k >> 1) * 8;
+      for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+        const lo = custom ? custom[t][y] : chr[t * 16 + y];
+        const hi = custom ? custom[t][8 + y] : chr[t * 16 + 8 + y];
+        const rgb = NES_RGB[groups[attr & 3][((lo >> (7 - x)) & 1) | (((hi >> (7 - x)) & 1) << 1)] & 63];
+        const o = ((ty + y) * W + tx + x) * 4;
+        px[o] = rgb >> 16; px[o+1] = (rgb >> 8) & 255; px[o+2] = rgb & 255; px[o+3] = 255;
+      }
+    }
+  };
+  const wet = (x, y) => { if (x < 0 || y < 0 || x > 119 || y > 119) return true; const n = nib[y * 120 + x]; return n === 4 || n === 0xb || n === 0xd; };
+  for (let y = 0; y < 120; y++) for (let x = 0; x < 120; x++) {
+    const n = nib[y * 120 + x];
+    if (n === 0xd) {
+      if (D.meta.verticalBridges) put(x, y, [0x55, 0x56, 0x79, 0x78], meta[look[0xb] * 5 + 4]);
+      else put(x, y, [0, 1, 0, 1], 0, VBRIDGE_TILES);
+      continue;
+    }
+    let b = look[n];
+    if (n === 4) { const m = (!wet(x, y-1)?1:0) + (!wet(x-1, y)?2:0) + (!wet(x+1, y)?4:0) + (!wet(x, y+1)?8:0); b = m ? 23 + m : 15; }
+    const e = b * 5;
+    put(x, y, [meta[e], meta[e+1], meta[e+2], meta[e+3]], meta[e+4]);
+  }
+  owBaseCanvas = document.createElement("canvas");
+  owBaseCanvas.width = owBaseCanvas.height = W;
+  owBaseCanvas.getContext("2d").putImageData(new ImageData(px, W, W), 0, 0);
+  return owBaseCanvas;
+}
+
+/* ---------- Helper formatters ---------- */
+function critDesc() {
+  const m = D.meta.critMode;
+  if (m === 0) return "Never (0%)";
+  if (m === 1) return "Vanilla (1/32 = 3.1%)";
+  if (m === 2) return "Double (1/16 = 6.3%)";
+  if (m === 3) return "Always (100%)";
+  if (m === 5) return "AG/256";
+  const bits = popcount(D.meta.critMask & 0x1f);
+  const denom = 1 << bits;
+  const pct = (100 / denom).toFixed(denom >= 8 ? 1 : 0);
+  return `Random: 1/${denom} (${pct}%, mask $${D.meta.critMask.toString(16).toUpperCase().padStart(2,"0")})`;
+}
+function bonkDesc() {
+  if (D.meta.damageBonks === 5 && D.meta.bonkDamage >= 0) return `Random (${D.meta.bonkDamage} HP)`;
+  return BONK_NAMES[D.meta.damageBonks] || "Off";
+}
+const FLUTE_SCOPE = ["Golem only", "All except DL2", "All enemies"];
+const BUILD_MODE = ["Original (Name)", "Free Selection (4)", "Unified (No Penalty)", "Free Selection Plus (6)"];
+const RUN_MECH = ["Vanilla", "DW2 (66.7%)", "DW4 (50/50/75/100%)", "Safer Vanilla (4th=100%)", "Costs XP"];
+const RUN_BANK_LVL = ["Normal", "Easy", "Strict", "Very Strict"];
+const ENC_RATE = ["Default", "Low", "Medium", "High"];
+const LEVEL_SPEED = ["Normal", "Fast (75% XP)", "Very Fast (50% XP)"];
+const BONK_NAMES = ["Off", "1 HP", "2 HP", "20 HP", "Instakill", "Random (0-80 HP)", "Current HP / 2"];
+
+const ALL_BUILDS = [
+  { id: 0, name: "HP / MP",   pen: ["str", "agi"] },
+  { id: 1, name: "Str / HP",  pen: ["agi", "mp"]  },
+  { id: 2, name: "Agi / MP",  pen: ["str", "hp"]  },
+  { id: 3, name: "Str / Agi", pen: ["hp",  "mp"]  },
+  { id: 4, name: "Str / MP",  pen: ["agi", "hp"]  },
+  { id: 5, name: "Agi / HP",  pen: ["str", "mp"]  },
+];
+
+function activeBuilds() {
+  if (D.meta.buildMode === 2) return [{ id: -1, name: "Unified (100% All)", pen: [] }];
+  if (D.meta.buildMode === 3) return ALL_BUILDS;
+  return ALL_BUILDS.slice(0, 4);
+}
+
+function calcBuildStat(lvlObj, build, stat) {
+  let v = lvlObj[stat];
+  if (build.pen.includes(stat) && (stat !== "mp" || v > 0)) {
+    v = Math.floor(v * 9 / 10) + D.meta.buildBonus;
+  }
+  return v;
+}
+
+/* ---------- Header & Grouped Navigation ---------- */
+const NAV_GROUPS = [
+  {
+    title: "Run",
+    tabs: [
+      {
+        id: "overview", label: "Overview",
+        badge: () => {
+          if (D.meta.apMode) return { text: "AP", hl: true };
+          if (veilMode) return { text: "\u2022" };
+          const foundKeys = D.keyItems.filter(k => k.found);
+          const got = foundKeys.filter((k, i) => isDone(keyProgId(k, i))).length;
+          return { text: `${got}/${foundKeys.length}` };
+        }
+      },
+    ],
+  },
+  {
+    title: "World & Maps",
+    tabs: [
+      { id: "overworld", label: "World Map",  badge: () => ({ text: "120x120" }) },
+      { id: "floors",    label: "Floor Maps", badge: () => ({ text: String(D.floors.length) }) },
+      { id: "places",    label: "Places",     badge: () => ({ text: String(D.places.length) }) },
+      {
+        id: "stairs", label: "Dungeons",
+        badge: () => (!veilMode && D.stairs.shuffled) ? { text: "SHUFFLED", hl: true } : { text: "4" }
+      },
+    ],
+  },
+  {
+    title: "Loot & Towns",
+    tabs: [
+      {
+        id: "treasures", label: "Chests & Searches",
+        badge: () => {
+          if (veilMode) return { text: "\u2022" };
+          const activeS = D.searches.filter(s => s.itemId);
+          const total = D.chests.length + activeS.length;
+          let done = 0;
+          for (const c of D.chests) if (isDone("c_" + c.idx)) done++;
+          for (const s of activeS) if (isDone("s_" + s.idx)) done++;
+          return { text: `${done}/${total}` };
+        }
+      },
+      { id: "shops", label: "Shops & Inns", badge: () => ({ text: String(D.shops.length) }) },
+    ],
+  },
+  {
+    title: "Combat & Hero",
+    tabs: [
+      { id: "hero",     label: "Hero & Spells",  badge: () => ({ text: String(D.spells.length) }) },
+      { id: "bestiary", label: "Bestiary",       badge: () => ({ text: String(D.enemies.length) }) },
+      { id: "zones",    label: "Zones & Spikes", badge: () => ({ text: "20" }) },
+    ],
+  },
+  {
+    title: "Seed Rules",
+    tabs: [
+      {
+        id: "flags", label: "Flags & Audio",
+        badge: () => (veilMode && hasAnyRolledFlag) ? { text: "\u2022" } : { text: D.flags.filter(f => f.on).length + " on" }
+      },
+    ],
+  },
+];
+
+let currentTab = "overview";
+function switchTab(id) {
+  currentTab = id;
+  $$("#nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === id));
+  $$(".tab-pane").forEach(p => p.classList.toggle("active", p.dataset.pane === id));
+  if (id === "overworld") initOverworldView();
+  if (id === "floors") renderFloorCanvas();
+}
+
+function updateNavBadges() {
+  for (const g of NAV_GROUPS) {
+    for (const t of g.tabs) {
+      const btn = $(`#nav button[data-tab="${t.id}"]`);
+      if (!btn) continue;
+      const b = t.badge();
+      const span = $(".badge", btn);
+      if (span) {
+        span.textContent = b.text;
+        span.classList.toggle("hl", !!b.hl);
+      }
+    }
+  }
+}
+
+function renderHeader() {
+  document.title = `DWR Spoiler - Seed ${D.meta.seed}`;
+  $("#hdr-ver").textContent = D.meta.version;
+
+  /* Persistent seed identity ONLY — zero spoiler leaks, zero arbitrary mechanic pills */
+  const idParts = [];
+  idParts.push(`<span class="pill">Seed <b>${esc(D.meta.seed)}</b></span>`);
+  idParts.push(`<button type="button" class="pill clickable" id="btn-copy-crc" title="Full checksum: ${esc(D.meta.checksum)} (click to copy)">CRC <b>${esc(D.meta.checksum.slice(0, 6))}</b></button>`);
+  if (D.meta.titleChecksumShown === false) {
+    idParts.push(`<span class="pill warn" title="ROM had no room to display CRC on the title screen"><b>No Title CRC</b></span>`);
+  }
+  if (D.meta.apMode) {
+    idParts.push(`<span class="pill cyan">Archipelago${D.meta.apSlot ? ` <b>${esc(D.meta.apSlot)}</b>` : ""}</span>`);
+  }
+  idParts.push(`<button type="button" class="btn sm subtle" id="btn-copy-flags" title="${esc(D.meta.flags)}">Copy Flags</button>`);
+  $("#hdr-id").innerHTML = idParts.join("");
+  $("#btn-copy-flags").onclick = () => copyTextSafe(D.meta.flags, "Flags copied");
+  $("#btn-copy-crc").onclick = () => copyTextSafe(D.meta.checksum, "Checksum copied");
+
+  $("#nav").innerHTML = NAV_GROUPS.map(g => {
+    const btns = g.tabs.map(t => {
+      const b = t.badge();
+      return `<button data-tab="${t.id}" class="${t.id === currentTab ? 'active' : ''}"><span>${esc(t.label)}</span><span class="badge ${b.hl ? 'hl' : ''}">${esc(b.text)}</span></button>`;
+    }).join("");
+    return `<div class="nav-group">${esc(g.title)}</div>${btns}`;
+  }).join("");
+  $$("#nav button").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+}
+
+function wrapVeil(id, title, bodyHtml, titleSubHtml = "") {
+  const veiled = veilMode && !revealedPanes.has(id);
+  const sub = titleSubHtml ? `<span class="wt-sub">${titleSubHtml}</span>` : "";
+  return `<div class="win veil-wrap ${veiled ? 'veiled' : ''}" data-veil="${id}">
+    <div class="win-title">${esc(title)}${sub}</div>
+    <div class="veil-cover"><button class="btn gold" data-unveil="${id}">Reveal ${esc(title)}</button></div>
+    <div class="veil-body">${bodyHtml}</div>
+  </div>`;
+}
+
+function refreshVeils() {
+  $$(".veil-wrap").forEach(w => {
+    const id = w.dataset.veil;
+    w.classList.toggle("veiled", veilMode && !revealedPanes.has(id));
+  });
+  const revBtn = $("#btn-reveil");
+  if (revBtn) revBtn.style.display = (veilMode && revealedPanes.size > 0) ? "" : "none";
+  updateNavBadges();
+}
+
+function updateProgressUI() {
+  const activeSearches = D.searches.filter(s => s.itemId);
+  const total = D.chests.length + activeSearches.length;
+  let done = 0;
+  for (const c of D.chests) if (isDone("c_" + c.idx)) done++;
+  for (const s of activeSearches) if (isDone("s_" + s.idx)) done++;
+  const pct = total ? Math.round(done * 100 / total) : 0;
+  $("#prog-label").textContent = D.meta.apMode ? "AP Checks" : "All Treasures";
+  $("#prog-text").textContent = `${done} / ${total} (${pct}%)`;
+  $("#prog-fill").style.width = pct + "%";
+
+  const kw = $("#prog-keys-wrap");
+  if (!D.meta.apMode && D.keyItems.length) {
+    const foundKeys = D.keyItems.filter(k => k.found);
+    const gotKeys = foundKeys.filter((k, i) => isDone(keyProgId(k, i))).length;
+    const kpct = foundKeys.length ? Math.round(gotKeys * 100 / foundKeys.length) : 0;
+    kw.style.display = "";
+    $("#prog-keys-text").textContent = `${gotKeys} / ${foundKeys.length}`;
+    $("#prog-keys-fill").style.width = kpct + "%";
+    const ovPill = $("#ov-keys-prog");
+    if (ovPill) ovPill.textContent = `${gotKeys} / ${foundKeys.length} found`;
+  } else {
+    kw.style.display = "none";
+  }
+
+  const trProg = $("#tr-prog-pill");
+  if (trProg) trProg.innerHTML = `Found <b>${done} / ${total}</b>`;
+  updateNavBadges();
+}
+
+function syncCheckboxes() {
+  $$("input.chk[data-prog]").forEach(cb => {
+    const on = isDone(cb.dataset.prog);
+    cb.checked = on;
+    const tr = cb.closest("tr");
+    if (tr) tr.classList.toggle("row-done", on);
+  });
+}
+
+/* ---------- 1. OVERVIEW TAB ---------- */
+let drawOverviewKeysFn = null;
+function renderOverview() {
+  const dl = D.special.dragonlord;
+  const pr = D.special.princess;
+  const owSearch = D.searches.find(s => s.map === 1);
+  const townInns = D.inns.filter(n => !n.inCharlock);
+  const cheapestInn = (townInns.length ? townInns : D.inns).reduce((a, b) => a.price <= b.price ? a : b);
+  const cheapestKey = D.keys.prices.reduce((a, b) => a.price <= b.price ? a : b);
+
+  /* 1. Key & Notable Items section */
+  const keysSection = D.meta.apMode
+    ? wrapVeil("ov_keys", "Archipelago Multiworld Mode", `
+        <div class="summary-strip" style="margin-bottom:0">
+          <span class="pill cyan">Slot <b>${esc(D.meta.apSlot || "(unspecified)")}</b></span>
+          <span class="pill">Checks <b>${D.chests.length} chests + ${D.searches.length} search spots</b></span>
+          <span style="color:var(--soft);flex:1">Items are distributed by the Archipelago multiworld.</span>
+          <button type="button" class="btn sm gold" data-jump-tab="treasures">View All Checks</button>
+        </div>
+      `)
+    : wrapVeil("ov_keys", "Key & Notable Items", `
+        <div class="tbl-tools">
+          <div class="seg" id="ov-key-filt">
+            <button type="button" data-kf="all" class="active">All (${D.keyItems.filter(k => k.found).length})</button>
+            <button type="button" data-kf="open">Remaining</button>
+            <button type="button" data-kf="missing">Include Absent</button>
+          </div>
+          <span class="pill ok" style="margin-left:auto"><b id="ov-keys-prog">0 / 0 found</b></span>
+        </div>
+        <div class="tbl-scroll"><table>
+          <thead><tr><th style="width:30px"></th><th>Item</th><th>Location</th><th>Guard</th><th style="width:76px">Jump</th></tr></thead>
+          <tbody id="ov-keys-body"></tbody>
+        </table></div>
+      `);
+
+  /* 2. Endgame Objectives & Special Spots */
+  const dlRouteIdx = D.stairs.keyPaths.findIndex(kp => kp.itemId === -1);
+  const prRouteIdx = D.stairs.keyPaths.findIndex(kp => kp.itemId === -2);
+  const rotCount = D.special.rotations.filter(r => r.mask).length;
+  const mapLabel = D.meta.biome ? `${D.meta.biome} (${D.meta.mapSize})` : D.meta.mapMode;
+
+  const objectivesHtml = `
+    <div class="obj-grid">
+      <div class="kv ${D.meta.freeCharlock ? 'accent-green' : dl.disguised ? 'accent-red' : 'accent-gold'}">
+        <div class="k"><span>Dragonlord</span>${dl.disguised ? '<span class="tag dl">DISGUISED</span>' : D.meta.freeCharlock ? '<span class="tag sale">FREE</span>' : ''}</div>
+        <div class="v ${D.meta.freeCharlock ? 'green' : dl.disguised ? 'red' : 'gold'}">${D.meta.freeCharlock ? 'Free Charlock' : dl.disguised ? esc(dl.disguise) : 'Charlock Throne'}</div>
+        <div class="s">${D.meta.freeCharlock
+          ? 'Charlock entrance warps beside Dragonlord'
+          : dl.disguised
+            ? `${esc(dl.location)} (${dl.x}, ${dl.y})${dl.isGwaelin ? ' &mdash; <b style="color:var(--red)">IS GWAELIN!</b>' : ''}`
+            : `Charlock Bottom (${dl.x}, ${dl.y})`}</div>
+        <div class="actions">
+          <button type="button" class="btn sm" data-jump-floor="${dl.map},${dl.x},${dl.y}">Floor Map</button>
+          ${dlRouteIdx >= 0 ? `<button type="button" class="btn sm" data-jump-tab="stairs">Dungeon Route</button>` : ''}
+        </div>
+      </div>
+
+      <div class="kv accent-cyan">
+        <div class="k"><span>Princess Gwaelin</span>${pr.randomized ? '<span class="tag rolled">MOVED</span>' : '<span class="tag muted">Vanilla</span>'}</div>
+        <div class="v cyan">${esc(pr.mapName)} (${pr.x}, ${pr.y})</div>
+        <div class="s">Guard: ${enemyBtn(pr.guardEnemyId, { h: 20, guard: true })} at (${pr.guardX}, ${pr.guardY})</div>
+        <div class="actions">
+          <button type="button" class="btn sm" data-jump-floor="${pr.map},${pr.x},${pr.y}">Floor Map</button>
+          ${prRouteIdx >= 0 ? `<button type="button" class="btn sm" data-jump-tab="stairs">Dungeon Route</button>` : ''}
+        </div>
+      </div>
+
+      <div class="kv">
+        <div class="k"><span>Overworld Search Spot</span>${owSearch && owSearch.isKey ? '<span class="tag key">KEY ITEM</span>' : ''}</div>
+        <div class="v ${owSearch && owSearch.itemId ? 'gold' : ''}">${owSearch ? esc(owSearch.item) : 'None'}</div>
+        <div class="s">${owSearch ? (owSearch.itemId ? `Tile (${owSearch.x}, ${owSearch.y}) &mdash; ${esc(owSearch.tokenHint)}` : esc(owSearch.tokenHint)) : ''}</div>
+        <div class="actions">
+          ${owSearch && owSearch.itemId ? `<button type="button" class="btn sm" data-jump-ow="${owSearch.x},${owSearch.y},OW Search">World Map</button>` : ''}
+          ${owSearch && owSearch.guard ? enemyBtn(owSearch.guardId, { h: 18, guard: true }) : ''}
+        </div>
+      </div>
+
+      <div class="kv">
+        <div class="k"><span>World &amp; Landmarks</span><span class="tag muted">${esc(mapLabel)}</span></div>
+        <div class="v"><button type="button" class="xlink" data-jump-ow="${D.meta.rainbowBridge.x},${D.meta.rainbowBridge.y},Rainbow Bridge">Bridge (${D.meta.rainbowBridge.x}, ${D.meta.rainbowBridge.y})</button></div>
+        <div class="s">
+          <button type="button" class="xlink" data-jump-ow="${D.meta.rainbowDrop.x},${D.meta.rainbowDrop.y},Rainbow Drop">Drop (${D.meta.rainbowDrop.x}, ${D.meta.rainbowDrop.y})</button>
+          &nbsp;|&nbsp;
+          <button type="button" class="xlink" data-jump-ow="${D.meta.returnPoint.x},${D.meta.returnPoint.y},Return Spot">Return (${D.meta.returnPoint.x}, ${D.meta.returnPoint.y})</button>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn sm" data-jump-tab="overworld">World Map</button>
+          <button type="button" class="btn sm" data-jump-tab="places">All Places</button>
+          ${D.stairs.shuffled || rotCount ? `<button type="button" class="btn sm" data-jump-tab="stairs">Dungeons</button>` : ''}
+        </div>
+      </div>
+    </div>`;
+
+  /* 3. Run Mechanics & Modifiers (the dedicated home for Gold, Carry caps, Crit, Flute, Run, Bonk, Build, Charlock) */
+  const rolledTag = name => isFlagRolled(name) ? `<span class="tag rolled">ROLLED</span>` : "";
+  const mechRow = (label, valHtml, isMod = false) =>
+    `<div class="mech-row ${isMod ? 'mod' : ''}"><span class="mk">${esc(label)}</span><span class="mv">${valHtml}</span></div>`;
+
+  const critExtras = [
+    D.meta.critDl1 ? `<span class="tag dl">DL1</span>` : "",
+    D.meta.critDl2 ? `<span class="tag dl">DL2</span>` : "",
+    rolledTag("Crit Chance"),
+  ].filter(Boolean).join("");
+
+  const runExtras = [
+    D.meta.altRunning ? `<span class="tag diff">Alt Run</span>` : "",
+    D.meta.runBank ? `<span class="tag rolled">Bank ${D.meta.runBankCap} (${RUN_BANK_LVL[D.meta.runBankLevel] || "?"})</span>` : "",
+    rolledTag("Run Mechanics"),
+  ].filter(Boolean).join("");
+
+  const carryText = D.meta.noKeys
+    ? `No Keys / ${D.meta.maxHerbs} Herbs`
+    : `${D.meta.maxKeys} Keys / ${D.meta.maxHerbs} Herbs`;
+  const carryExtras = [
+    D.meta.unbreakableKeys ? `<span class="tag sale">Unbreakable</span>` : "",
+    D.meta.hurtmoreDoors ? `<span class="tag diff">Hurtmore Doors</span>` : "",
+    (isFlagRolled("Random Key Carry") || isFlagRolled("Random Herb Carry")) ? `<span class="tag rolled">ROLLED</span>` : "",
+  ].filter(Boolean).join("");
+
+  const repelTags = [
+    D.meta.repelInDungeons ? `<span class="tag rolled">In Dungeons</span>` : "",
+    D.meta.permanentRepel ? `<span class="tag sale">Permanent</span>` : "",
+  ].filter(Boolean);
+
+  const charlockTags = [
+    D.meta.freeCharlock ? `<span class="tag sale">Free</span>` : "",
+    D.meta.openCharlock ? `<span class="tag sale">Open</span>` : "",
+    D.meta.shortCharlock ? `<span class="tag rolled">Short</span>` : "",
+    D.meta.easyCharlock ? `<span class="tag rolled">Easy</span>` : "",
+  ].filter(Boolean);
+
+  const worldExtras = [
+    D.meta.mapShuffle && D.meta.mapShuffle !== "Off" ? `<span class="tag rolled">${esc(D.meta.mapShuffle)} Shuffle</span>` : "",
+    D.meta.maskedOW ? `<span class="tag diff">Masked OW</span>` : "",
+    D.meta.verticalBridges ? `<span class="tag muted">V-Bridges</span>` : "",
+    rolledTag("Biome"),
+  ].filter(Boolean).join("");
+
+  const townRemix = [
+    D.vendors.length ? `<span class="tag rolled">Vendor Shuffle (${D.vendors.length})</span>` : "",
+    D.sales.length ? `<span class="tag sale">Summer Sale (${D.sales.length})</span>` : "",
+    D.inns.some(n => n.inCharlock) ? `<span class="tag rolled">Charlock Inn</span>` : "",
+    D.townEntrances.some(t => !t.isVanilla) ? `<span class="tag diff">Moved Spawns</span>` : "",
+  ].filter(Boolean);
+
+  const rolledFlags = D.flags.filter(f => f.rolled);
+  const rolledStrip = rolledFlags.length ? `
+    <div class="rolled-strip">
+      <span class="rs-lbl">Seed-Rolled (${rolledFlags.length})</span>
+      ${rolledFlags.map(f => `<span class="tag ${f.on ? 'rolled' : 'muted'}">${esc(f.name)}: ${esc(f.value)}</span>`).join("")}
+      <button type="button" class="btn sm subtle" style="margin-left:auto" data-jump-tab="flags">All Flags &rarr;</button>
+    </div>` : "";
+
+  const mechanicsHtml = `
+    <div class="mech-grid">
+      <div class="mech-card">
+        <h3><span>Combat &amp; Movement</span><button type="button" class="xlink" style="font-size:12px;color:var(--soft)" data-jump-tab="bestiary">Bestiary &rarr;</button></h3>
+        ${mechRow("Crit Rate", `${esc(critDesc())} ${critExtras}`, D.meta.critMode !== 1 || D.meta.critDl1 || D.meta.critDl2)}
+        ${mechRow("Run Mechanics", `${esc(RUN_MECH[D.meta.runMechanics] || "?")} ${runExtras}`, D.meta.runMechanics !== 0 || D.meta.altRunning || D.meta.runBank)}
+        ${mechRow("Flute Scope", `${esc(FLUTE_SCOPE[D.meta.fluteScope] || "?")} ${rolledTag("Flute Is For")}`, D.meta.fluteScope !== 0)}
+        ${mechRow("Bonk Damage", `${esc(bonkDesc())} ${rolledTag("Bonk Damage")}`, D.meta.damageBonks !== 0)}
+        ${mechRow("Encounter Rate", esc(ENC_RATE[D.meta.encounterRate] || "Default"), D.meta.encounterRate !== 0)}
+      </div>
+
+      <div class="mech-card">
+        <h3><span>Inventory &amp; Economy</span><button type="button" class="xlink" style="font-size:12px;color:var(--soft)" data-jump-tab="shops">Shops &amp; Inns &rarr;</button></h3>
+        ${mechRow("Carry Limits", `${esc(carryText)} ${carryExtras}`, D.meta.noKeys || D.meta.maxKeys !== 6 || D.meta.maxHerbs !== 6 || D.meta.unbreakableKeys || D.meta.hurtmoreDoors)}
+        ${mechRow("Gold Chests", `${D.meta.goldMin}-${D.meta.goldMax} G ${rolledTag("Gold Chest Contents")}`, D.meta.goldMin !== 500 || D.meta.goldMax !== 755)}
+        ${mechRow("Cheapest Inn", `<button type="button" class="xlink" data-jump-floor="${cheapestInn.map}"><b style="color:var(--green)">${cheapestInn.price} G</b> (${esc(cheapestInn.name)})</button>`, false)}
+        ${mechRow("Cheapest Key", D.meta.noKeys
+          ? `<span style="color:var(--muted)">Keys not required</span>`
+          : `<button type="button" class="xlink" data-jump-floor="${cheapestKey.map}"><b>${cheapestKey.price} G</b> (${esc(cheapestKey.name)})</button> <span class="tag muted">Resell ${D.keys.resale} G</span>`, false)}
+      </div>
+
+      <div class="mech-card">
+        <h3><span>Hero &amp; Growth</span><button type="button" class="xlink" style="font-size:12px;color:var(--soft)" data-jump-tab="hero">Hero &amp; Spells &rarr;</button></h3>
+        ${mechRow("Build Mode", `<button type="button" class="xlink" data-jump-tab="hero">${esc(BUILD_MODE[D.meta.buildMode] || "?")}${D.meta.buildMode !== 2 ? ` (+${D.meta.buildBonus})` : ""}</button> ${rolledTag("Build Options")}`, D.meta.buildMode !== 0)}
+        ${mechRow("Leveling Speed", esc(LEVEL_SPEED[D.meta.levelingSpeed] || "Normal"), D.meta.levelingSpeed !== 0)}
+        ${mechRow("Death Necklace", D.meta.deathNecklace ? `<span class="tag diff">+10 ATK / -25% HP</span>` : `<span style="color:var(--muted)">Vanilla</span>`, D.meta.deathNecklace)}
+        ${mechRow("Repel Rules", repelTags.length ? repelTags.join("") : `<span style="color:var(--muted)">Vanilla</span>`, repelTags.length > 0)}
+      </div>
+
+      <div class="mech-card">
+        <h3><span>World &amp; Dungeons</span><button type="button" class="xlink" style="font-size:12px;color:var(--soft)" data-jump-tab="flags">All Flags &rarr;</button></h3>
+        ${mechRow("Map Layout", `${esc(mapLabel)} ${worldExtras}`, D.meta.mapMode !== "Vanilla")}
+        ${mechRow("Charlock", charlockTags.length ? charlockTags.join("") : `<span style="color:var(--muted)">Vanilla</span>`, charlockTags.length > 0)}
+        ${mechRow("Dungeons", `${D.stairs.shuffled ? '<span class="tag rolled">Stair Shuffle</span>' : '<span style="color:var(--muted)">Vanilla Stairs</span>'}${D.meta.rotateDungeons ? ` <span class="tag diff">${rotCount} Rotated</span>` : ''}`, D.stairs.shuffled || D.meta.rotateDungeons)}
+        ${mechRow("Town Remixes", townRemix.length ? townRemix.join("") : `<span style="color:var(--muted)">Standard</span>`, townRemix.length > 0)}
+      </div>
+    </div>
+    ${rolledStrip}`;
+
+  /* 4. Geography Hints — single status note instead of repeating 7 tags */
+  const hintsCorrected = D.special.hints.length ? D.special.hints[0].corrected : true;
+  const hintsSub = hintsCorrected
+    ? `<span class="tag sale">ROM Dialog Corrected</span>`
+    : `<span class="tag muted">Vanilla ROM Text (true seed directions shown)</span>`;
+  const hintsHtml = D.special.hints.length
+    ? `<ul class="hint-grid">${D.special.hints.map(h => `<li>${esc(h.text)}</li>`).join("")}</ul>`
+    : `<div style="color:var(--muted)">No geography hints recorded.</div>`;
+
+  const pane = $('[data-pane="overview"]');
+  pane.innerHTML =
+    keysSection +
+    wrapVeil("ov_obj", "Endgame Objectives & Special Spots", objectivesHtml) +
+    wrapVeil("ov_mech", "Run Mechanics & Modifiers", mechanicsHtml) +
+    wrapVeil("ov_hints", "Geography Hints", hintsHtml, hintsSub);
+
+  if (!D.meta.apMode) {
+    let kfMode = "all";
+    const drawKeys = () => {
+      const body = $("#ov-keys-body");
+      if (!body) return;
+      const rows = D.keyItems.map((k, idx) => ({ k, idx, pid: keyProgId(k, idx) })).filter(({ k, pid }) => {
+        if (kfMode === "all") return k.found;
+        if (kfMode === "open") return k.found && !(pid && isDone(pid));
+        return true;
+      });
+      if (!rows.length) {
+        body.innerHTML = `<tr class="empty-row"><td colspan="5">${kfMode === "open" ? "All key items marked as found!" : "No key items to display."}</td></tr>`;
+        return;
+      }
+      body.innerHTML = rows.map(({ k, pid }) => {
+        const jump = !k.found ? "" : k.map === 1
+          ? `<button class="btn sm" data-jump-ow="${k.x},${k.y},${esc(k.item)}">Map</button>`
+          : `<button class="btn sm" data-jump-floor="${k.map},${k.x},${k.y}">Floor</button>`;
+        return `<tr class="${k.found ? 'row-key' : ''} ${pid && isDone(pid) ? 'row-done' : ''}">
+          <td>${pid ? `<input type="checkbox" class="chk" data-prog="${pid}" ${isDone(pid)?'checked':''}>` : ''}</td>
+          <td><b>${esc(k.item)}</b></td>
+          <td>${k.found
+            ? `<button type="button" class="xlink" ${k.map === 1 ? `data-jump-ow="${k.x},${k.y},${esc(k.item)}"` : `data-jump-floor="${k.map},${k.x},${k.y}"`}>${esc(k.place)}</button> <span class="tag muted">(${k.x}, ${k.y})</span> ${k.kind === 'search' ? '<span class="tag rolled">SEARCH</span>' : ''}`
+            : '<span class="tag muted">Not in this seed</span>'}</td>
+          <td>${k.guard ? enemyBtn(k.guardId, { h: 20, guard: true }) : '<span style="color:var(--muted)">-</span>'}</td>
+          <td>${jump}</td>
+        </tr>`;
+      }).join("");
+    };
+    drawOverviewKeysFn = drawKeys;
+    $$("#ov-key-filt button").forEach(btn => btn.onclick = () => {
+      kfMode = btn.dataset.kf;
+      $$("#ov-key-filt button").forEach(b => b.classList.toggle("active", b === btn));
+      drawKeys();
+    });
+    drawKeys();
+  }
+}
+
+/* ---------- 2. INTERACTIVE OVERWORLD MAP ---------- */
+let owInited = false;
+let owState = { scale: 0.35, ox: 0, oy: 0, showPlaces: true, showZones: true, showSpecial: true, highlight: null, highlightZone: null };
+let owCanvas = null;
+
+function updateOwClearBtn() {
+  const b = $("#ow-clear");
+  if (b) b.style.display = (owState.highlight || owState.highlightZone !== null) ? "" : "none";
+}
+
+function drawOverworldCanvas() {
+  if (!owCanvas) return;
+  updateOwClearBtn();
+  const base = buildOverworldBase();
+  const g = owCanvas.getContext("2d");
+  g.clearRect(0, 0, 1920, 1920);
+  g.drawImage(base, 0, 0);
+  const T = 16, Z = 240;
+
+  if (owState.showZones) {
+    for (const [col, lw] of [["rgba(0,0,0,.65)", 4], ["rgba(255,255,255,.75)", 1.5]]) {
+      g.strokeStyle = col; g.lineWidth = lw;
+      for (let i = 0; i < 64; i++) g.strokeRect((i % 8) * Z + 1, Math.floor(i / 8) * Z + 1, Z - 2, Z - 2);
+    }
+    g.font = "bold 18px 'Courier New', monospace";
+    g.textAlign = "center"; g.textBaseline = "top";
+    for (let i = 0; i < 64; i++) {
+      const z = D.zones.grid[i];
+      const bx = (i % 8) * Z, by = Math.floor(i / 8) * Z;
+      const mons = [...new Set(D.zones.groups[z]?.enemies || [])].filter(m => m < monsterCanvases.length);
+      g.lineWidth = 4; g.strokeStyle = "#000"; g.strokeText("Z" + z, bx + 26, by + 6);
+      g.fillStyle = z === 0 ? "#5ce470" : "#ffffff"; g.fillText("Z" + z, bx + 26, by + 6);
+      const gap = 5, maxW = Z - 16;
+      const sum = mons.reduce((n, m) => n + monsterCanvases[m].width, 0) || 1;
+      const sc = Math.min(2.2, (maxW - gap * (mons.length - 1)) / sum);
+      const totW = sum * sc + gap * Math.max(0, mons.length - 1);
+      let sx = bx + (Z - totW) / 2;
+      g.imageSmoothingEnabled = false;
+      for (const m of mons) {
+        const cv = monsterCanvases[m], iw = cv.width * sc, ih = cv.height * sc;
+        g.shadowColor = "#000"; g.shadowBlur = 8;
+        g.drawImage(cv, sx, by + Z - 6 - ih, iw, ih);
+        g.drawImage(cv, sx, by + Z - 6 - ih, iw, ih);
+        g.shadowBlur = 0;
+        sx += iw + gap;
+      }
+    }
+    g.textAlign = "left";
+  }
+
+  if (owState.showSpecial) {
+    const pairColors = ["#5ce4ff", "#ffaa44"];
+    for (let p = 1; p <= 2; p++) {
+      const pair = D.rafts.filter(r => r.pair === p);
+      if (pair.length === 2) {
+        g.strokeStyle = pairColors[p - 1]; g.lineWidth = 4; g.setLineDash([10, 6]);
+        g.beginPath();
+        g.moveTo(pair[0].x * T + 8, pair[0].y * T + 8);
+        g.lineTo(pair[1].x * T + 8, pair[1].y * T + 8);
+        g.stroke(); g.setLineDash([]);
+      }
+    }
+    for (const r of D.rafts) {
+      drawOwPin(g, r.x, r.y, r.name, "#5ce4ff");
+    }
+    const ows = D.searches.find(s => s.map === 1 && s.itemId);
+    if (ows) drawOwPin(g, ows.x, ows.y, "SEARCH: " + ows.item, "#ff5c5c");
+    if (D.meta.rainbowBridge.map === 1) drawOwPin(g, D.meta.rainbowBridge.x, D.meta.rainbowBridge.y, "Rainbow Bridge", "#c98cff");
+    if (D.meta.rainbowDrop.map === 1) drawOwPin(g, D.meta.rainbowDrop.x, D.meta.rainbowDrop.y, "Rainbow Drop", "#a970ff");
+    if (D.meta.returnPoint.map === 1) drawOwPin(g, D.meta.returnPoint.x, D.meta.returnPoint.y, "Return", "#5ce470");
+  }
+
+  if (owState.showPlaces) {
+    g.font = "bold 20px 'Courier New', monospace";
+    g.textBaseline = "top";
+    for (const p of D.places) {
+      if (p.fromMap !== 1) continue;
+      const px = p.x * T, py = p.y * T;
+      g.strokeStyle = "#fff"; g.lineWidth = 3; g.strokeRect(px - 2, py - 2, T + 4, T + 4);
+      const lbl = p.name;
+      const lw = g.measureText(lbl).width;
+      const lx = Math.max(4, Math.min(1916 - lw, px + 22));
+      const ly = Math.max(4, Math.min(1892, py - 4));
+      g.lineWidth = 5; g.strokeStyle = "#000"; g.strokeText(lbl, lx, ly);
+      g.fillStyle = "#ffd800"; g.fillText(lbl, lx, ly);
+    }
+  }
+
+  if (owState.highlightZone !== null) {
+    for (let i = 0; i < 64; i++) {
+      if (D.zones.grid[i] !== owState.highlightZone) continue;
+      const bx = (i % 8) * Z, by = Math.floor(i / 8) * Z;
+      g.fillStyle = "rgba(255, 216, 0, 0.24)";
+      g.fillRect(bx + 2, by + 2, Z - 4, Z - 4);
+      g.strokeStyle = "#ffd800"; g.lineWidth = 6;
+      g.strokeRect(bx + 3, by + 3, Z - 6, Z - 6);
+    }
+  }
+
+  if (owState.highlight) {
+    const { x, y, label } = owState.highlight;
+    const cx = x * T + 8, cy = y * T + 8;
+    g.strokeStyle = "#ff5c5c"; g.lineWidth = 5;
+    g.beginPath(); g.arc(cx, cy, 26, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = "#ffd800"; g.lineWidth = 3;
+    g.beginPath(); g.arc(cx, cy, 16, 0, Math.PI * 2); g.stroke();
+    if (label) {
+      g.font = "bold 22px 'Courier New', monospace";
+      const lw = g.measureText(label).width;
+      const lx = Math.max(4, Math.min(1916 - lw, cx + 30));
+      const ly = Math.max(20, Math.min(1910, cy - 10));
+      g.lineWidth = 6; g.strokeStyle = "#000"; g.strokeText(label, lx, ly);
+      g.fillStyle = "#fff"; g.fillText(label, lx, ly);
+    }
+  }
+}
+
+function drawOwPin(g, x, y, text, color) {
+  const T = 16, cx = x * T + 8, cy = y * T + 8;
+  g.fillStyle = color; g.strokeStyle = "#000"; g.lineWidth = 3;
+  g.beginPath(); g.arc(cx, cy, 9, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.font = "bold 17px 'Courier New', monospace";
+  const lw = g.measureText(text).width;
+  const lx = Math.max(4, Math.min(1916 - lw, cx + 14));
+  const ly = Math.max(16, Math.min(1910, cy - 8));
+  g.lineWidth = 4; g.strokeStyle = "#000"; g.strokeText(text, lx, ly);
+  g.fillStyle = color; g.fillText(text, lx, ly);
+}
+
+function applyOwTransform() {
+  if (!owCanvas) return;
+  owCanvas.style.transform = `translate(${owState.ox}px, ${owState.oy}px) scale(${owState.scale})`;
+}
+
+function fitOverworld() {
+  const stage = $("#ow-stage");
+  if (!stage) return;
+  const s = Math.min(stage.clientWidth / 1920, stage.clientHeight / 1920);
+  owState.scale = s;
+  owState.ox = (stage.clientWidth - 1920 * s) / 2;
+  owState.oy = (stage.clientHeight - 1920 * s) / 2;
+  applyOwTransform();
+}
+
+let owFitRaf = 0;
+function focusOverworldTile(tx, ty, label) {
+  switchTab("overworld");
+  if (owFitRaf) { cancelAnimationFrame(owFitRaf); owFitRaf = 0; }
+  owState.highlightZone = null;
+  owState.highlight = { x: tx, y: ty, label };
+  drawOverworldCanvas();
+  const stage = $("#ow-stage");
+  owState.scale = Math.max(owState.scale, 1.15);
+  owState.ox = stage.clientWidth / 2 - (tx * 16 + 8) * owState.scale;
+  owState.oy = stage.clientHeight / 2 - (ty * 16 + 8) * owState.scale;
+  applyOwTransform();
+  inspectOverworldAt(tx, ty);
+}
+
+function focusOverworldZone(z) {
+  switchTab("overworld");
+  if (owFitRaf) { cancelAnimationFrame(owFitRaf); owFitRaf = 0; }
+  owState.showZones = true;
+  if ($("#ow-zones")) $("#ow-zones").checked = true;
+  owState.highlight = null;
+  owState.highlightZone = z;
+  drawOverworldCanvas();
+  fitOverworld();
+  const idx = D.zones.grid.indexOf(z);
+  if (idx >= 0) {
+    const tx = (idx % 8) * 15 + 7, ty = Math.floor(idx / 8) * 15 + 7;
+    inspectOverworldAt(tx, ty);
+  }
+  toast(`Highlighting Zone ${z} on World Map`);
+}
+
+function inspectOverworldAt(tx, ty) {
+  const box = $("#ow-inspector");
+  if (!box) return;
+  const near = D.places.filter(p => p.fromMap === 1).map(p => ({ p, d: Math.hypot(p.x - tx, p.y - ty) })).sort((a, b) => a.d - b.d)[0];
+  const zx = Math.min(7, Math.max(0, Math.floor(tx / 15)));
+  const zy = Math.min(7, Math.max(0, Math.floor(ty / 15)));
+  const z = D.zones.grid[zy * 8 + zx];
+  const grp = D.zones.groups[z];
+  let html = `<h3><span>Tile (${tx}, ${ty})</span><button type="button" class="zchip ${z===0?'z0':''}" data-jump-zone="${z}">Zone ${z}</button></h3>`;
+
+  if (near && near.d <= 4) {
+    const p = near.p;
+    const mapId = p.toMap;
+    const chests = D.chests.filter(c => c.map === mapId);
+    const searches = D.searches.filter(s => s.map === mapId);
+    const townShops = D.shops.filter(s => s.map === mapId);
+    const inn = D.inns.find(n => n.map === mapId);
+    const vends = D.vendors.filter(v => v.toMap === mapId);
+    const nested = D.places.filter(x => x.parentWarp === p.warp);
+    html += `<div class="sec"><h4>${esc(p.name)} (${p.x}, ${p.y})</h4>`;
+    if (p.origName) html += `<div style="font-size:13.5px;color:var(--soft)">Original spot: ${esc(p.origName)}</div>`;
+    html += `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"><button class="btn sm gold" data-jump-floor="${mapId},${p.toX},${p.toY}">Open ${esc(p.toMapName)}</button>`;
+    if (townShops.length) html += `<button class="btn sm" data-filter-shop="${esc(p.toMapName)}">Town Shops</button>`;
+    html += `</div>`;
+    if (nested.length) html += `<div style="margin-top:6px;font-size:14px">Contains: ${nested.map(n => `<button type="button" class="xlink" data-jump-floor="${n.toMap},${n.toX},${n.toY}"><b>${esc(n.name)}</b></button>`).join(", ")}</div>`;
+    if (inn) html += `<div style="margin-top:4px;font-size:14px">Inn: <b style="color:var(--green)">${inn.price} G</b> <span style="color:var(--muted)">(vanilla ${inn.vanilla} G)</span></div>`;
+    if (chests.length) {
+      html += `</div><div class="sec"><h4>Chests (${chests.length})</h4><ul>` +
+        chests.map(c => `<li>${c.isKey ? `<b style="color:var(--gold)">${esc(c.item)}</b>` : esc(c.item)} <span style="color:var(--muted)">(${c.x},${c.y})</span>${c.guard ? ` ${enemyBtn(c.guardId, { noImg: true, guard: true })}` : ''}</li>`).join("") + `</ul>`;
+    }
+    if (searches.length) {
+      html += `</div><div class="sec"><h4>Search Spots (${searches.length})</h4><ul>` +
+        searches.map(s => `<li>${s.isKey ? `<b style="color:var(--gold)">${esc(s.item)}</b>` : esc(s.item)} <span style="color:var(--muted)">(${s.x},${s.y})</span>${s.guard ? ` ${enemyBtn(s.guardId, { noImg: true, guard: true })}` : ''}</li>`).join("") + `</ul>`;
+    }
+    if (townShops.length) {
+      html += `</div><div class="sec"><h4>Shops (${townShops.length})</h4><ul>` +
+        townShops.map(s => `<li><b>${esc(s.kind)}${s.label ? ' ('+esc(s.label)+')' : ''}</b>: ${s.present ? s.items.map(it => `${esc(it.name)} (${it.price}G)`).join(", ") : 'none'}</li>`).join("") + `</ul>`;
+    }
+    if (vends.length) {
+      html += `</div><div class="sec"><h4>Shuffled Vendors (${vends.length})</h4><ul>` +
+        vends.map(v => `<li>(${v.toX},${v.toY}) ${esc(v.kind)} from ${esc(v.fromMapName)}${v.isDragonlord ? ' <span class="tag dl">DRAGONLORD</span>' : ''}</li>`).join("") + `</ul>`;
+    }
+    html += `</div>`;
+  }
+
+  if (grp) {
+    const uniq = [...new Set(grp.enemies)];
+    const avgXp = (grp.enemies.reduce((s, id) => s + D.enemies[id].xp, 0) / 5).toFixed(1);
+    const avgG = (grp.enemies.reduce((s, id) => s + D.enemies[id].gold, 0) / 5).toFixed(1);
+    html += `<div class="sec">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <h4 style="margin:0"><button type="button" class="xlink" data-jump-zone="${z}">Zone ${z}</button> (Cell ${zx}, ${zy})</h4>
+        <button type="button" class="btn sm" data-jump-ow-zone="${z}">Highlight Zone</button>
+      </div>
+      <div style="font-size:13px;color:var(--soft);margin-bottom:6px">Avg XP <b style="color:var(--cyan)">${avgXp}</b> | Avg Gold <b style="color:var(--gold)">${avgG} G</b></div>
+      <div style="display:flex;flex-direction:column;gap:6px">` +
+      uniq.map(eid => {
+        const e = D.enemies[eid];
+        return `<div>${enemyBtn(eid, { h: 22, bold: true, extra: `HP ${e.hp} | XP ${e.xp} | ${e.gold}G`, sub: enemyAbBadges(e) })}</div>`;
+      }).join("") + `</div></div>`;
+  }
+  box.innerHTML = html;
+}
+
+function initOverworldView() {
+  if (owInited) return;
+  owInited = true;
+
+  const jumpOpts = [
+    `<option value="">Jump to location...</option>`,
+    ...D.places.filter(p => p.fromMap === 1).map(p => `<option value="${p.x},${p.y},${esc(p.name)}">${esc(p.name)} (${p.x}, ${p.y})</option>`),
+    ...(D.searches.filter(s => s.map === 1 && s.itemId).map(s => `<option value="${s.x},${s.y},OW Search">Search: ${esc(s.item)} (${s.x}, ${s.y})</option>`)),
+    `<option value="${D.meta.rainbowBridge.x},${D.meta.rainbowBridge.y},Rainbow Bridge">Rainbow Bridge (${D.meta.rainbowBridge.x}, ${D.meta.rainbowBridge.y})</option>`,
+    `<option value="${D.meta.rainbowDrop.x},${D.meta.rainbowDrop.y},Rainbow Drop">Rainbow Drop (${D.meta.rainbowDrop.x}, ${D.meta.rainbowDrop.y})</option>`,
+    `<option value="${D.meta.returnPoint.x},${D.meta.returnPoint.y},Return Spot">Return Spot (${D.meta.returnPoint.x}, ${D.meta.returnPoint.y})</option>`,
+  ].join("");
+
+  const mapSub = esc(D.meta.biome ? `${D.meta.biome} (${D.meta.mapSize})` : D.meta.mapMode);
+  const pane = $('[data-pane="overworld"]');
+  pane.innerHTML = wrapVeil("ow_map", "Interactive Overworld Map", `
+    <div class="map-controls">
+      <select id="ow-jump">${jumpOpts}</select>
+      <label><input type="checkbox" id="ow-places" checked> Places</label>
+      <label><input type="checkbox" id="ow-zones" checked> 8x8 Zones</label>
+      <label><input type="checkbox" id="ow-special" checked> Search / Bridge / Rafts</label>
+      <button class="btn sm" id="ow-fit">Fit</button>
+      <button class="btn sm" id="ow-1x">100%</button>
+      <button class="btn sm" id="ow-2x">200%</button>
+      <button class="btn sm subtle" id="ow-clear" style="display:none">Clear Pin</button>
+      <button class="btn sm gold" id="ow-dl" style="margin-left:auto">Download PNG</button>
+    </div>
+    <div class="map-layout">
+      <div class="map-stage" id="ow-stage">
+        <canvas id="ow-canvas" width="1920" height="1920"></canvas>
+        <div class="map-hud" id="ow-hud">Scroll to zoom, drag to pan, click to inspect</div>
+      </div>
+      <div class="inspector" id="ow-inspector">
+        <h3>Map Inspector</h3>
+        <p style="color:var(--soft);font-size:14.5px;margin:4px 0">Click any town, castle, cave, or zone cell on the map — or pick a destination from <b>Jump to location</b> — to inspect its chests, shops, inn price, vendors, and monsters.</p>
+      </div>
+    </div>
+  `, `<span class="tag muted">${mapSub}</span>`);
+  owCanvas = $("#ow-canvas");
+  drawOverworldCanvas();
+  owFitRaf = requestAnimationFrame(() => { owFitRaf = 0; fitOverworld(); });
+
+  $("#ow-jump").onchange = e => {
+    if (!e.target.value) return;
+    const [x, y, ...rest] = e.target.value.split(",");
+    focusOverworldTile(Number(x), Number(y), rest.join(","));
+  };
+  $("#ow-places").onchange = e => { owState.showPlaces = e.target.checked; drawOverworldCanvas(); };
+  $("#ow-zones").onchange = e => { owState.showZones = e.target.checked; drawOverworldCanvas(); };
+  $("#ow-special").onchange = e => { owState.showSpecial = e.target.checked; drawOverworldCanvas(); };
+  const zoomOverworldTo = next => {
+    const st = $("#ow-stage");
+    if (!st) return;
+    const vx = st.clientWidth / 2, vy = st.clientHeight / 2;
+    const wx = (vx - owState.ox) / owState.scale, wy = (vy - owState.oy) / owState.scale;
+    owState.scale = next;
+    owState.ox = vx - wx * next;
+    owState.oy = vy - wy * next;
+    applyOwTransform();
+  };
+  $("#ow-fit").onclick = fitOverworld;
+  $("#ow-1x").onclick = () => zoomOverworldTo(1);
+  $("#ow-2x").onclick = () => zoomOverworldTo(2);
+  $("#ow-clear").onclick = () => { owState.highlight = null; owState.highlightZone = null; $("#ow-jump").value = ""; drawOverworldCanvas(); };
+  $("#ow-dl").onclick = downloadAnnotatedMapPng;
+
+  const stage = $("#ow-stage");
+  let dragging = false, moved = false, sx = 0, sy = 0, sox = 0, soy = 0;
+  stage.onmousedown = e => { dragging = true; moved = false; sx = e.clientX; sy = e.clientY; sox = owState.ox; soy = owState.oy; stage.classList.add("dragging"); };
+  window.addEventListener("mousemove", e => {
+    if (!dragging) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
+    owState.ox = sox + dx; owState.oy = soy + dy;
+    applyOwTransform();
+  });
+  window.addEventListener("mouseup", () => { dragging = false; stage.classList.remove("dragging"); });
+  stage.onwheel = e => {
+    e.preventDefault();
+    const r = stage.getBoundingClientRect();
+    const mx = e.clientX - r.left, my = e.clientY - r.top;
+    const f = e.deltaY < 0 ? 1.2 : 1 / 1.2;
+    const ns = Math.max(0.25, Math.min(4.5, owState.scale * f));
+    owState.ox = mx - (mx - owState.ox) * (ns / owState.scale);
+    owState.oy = my - (my - owState.oy) * (ns / owState.scale);
+    owState.scale = ns;
+    applyOwTransform();
+  };
+  const coordsFromEvt = e => {
+    const r = stage.getBoundingClientRect();
+    const px = (e.clientX - r.left - owState.ox) / owState.scale;
+    const py = (e.clientY - r.top - owState.oy) / owState.scale;
+    return [Math.floor(px / 16), Math.floor(py / 16)];
+  };
+  stage.onmousemove = e => {
+    const [tx, ty] = coordsFromEvt(e);
+    if (tx >= 0 && tx < 120 && ty >= 0 && ty < 120) {
+      const z = D.zones.grid[Math.floor(ty / 15) * 8 + Math.floor(tx / 15)];
+      $("#ow-hud").textContent = `Tile (${tx}, ${ty})  |  Zone ${z}  |  Zoom ${Math.round(owState.scale * 100)}%`;
+    }
+  };
+  stage.onclick = e => {
+    if (moved) return;
+    const [tx, ty] = coordsFromEvt(e);
+    if (tx >= 0 && tx < 120 && ty >= 0 && ty < 120) {
+      owState.highlightZone = null;
+      owState.highlight = { x: tx, y: ty, label: "" };
+      drawOverworldCanvas();
+      inspectOverworldAt(tx, ty);
+    }
+  };
+}
+
+function downloadAnnotatedMapPng() {
+  const c = document.createElement("canvas"); c.width = c.height = 1920;
+  const prev = owCanvas;
+  const prevState = { ...owState };
+  owCanvas = c;
+  owState.showPlaces = true; owState.showZones = true; owState.showSpecial = true; owState.highlight = null; owState.highlightZone = null;
+  drawOverworldCanvas();
+  owCanvas = prev; owState = prevState;
+  c.toBlob(b => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(b);
+    a.download = `DWR.${D.meta.seed}.map.png`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast("Map PNG downloaded");
+  }, "image/png");
+}
+
+/* ---------- 3. INTERACTIVE DUNGEON & TOWN FLOOR MAPS ---------- */
+let curFloorMap = 22;
+let floorHighlight = null;
+let activeRouteHops = null;
+let activeRouteLabel = "";
+
+const TOWN_COLORS = {
+  0:"#2d7a36", 1:"#d6b96b", 2:"#1c4ec4", 3:"#ffd800", 4:"#363b52",
+  5:"#5ce4ff", 6:"#686f88", 7:"#ff9a3d", 8:"#155220", 9:"#6a3a82",
+  10:"#c93a3a", 11:"#b87828", 12:"#4a90ff", 13:"#5ce470", 14:"#b58c52", 15:"#8c582b"
+};
+const DUNG_COLORS = {
+  0:"#282d42", 1:"#5ce4ff", 2:"#5d6480", 3:"#ff9a3d", 4:"#ffd800", 5:"#c47f2a", 6:"#ff66cc", 7:"#07080d"
+};
+
+function renderFloorsTab() {
+  const groups = [
+    { name: "Towns & Castles", ids: [4, 5, 8, 9, 7, 11, 10, 3] },
+    { name: "Shrines & Swamp", ids: [12, 13, 14, 21] },
+    { name: "Mountain Cave",   ids: [22, 23] },
+    { name: "Garin's Grave",   ids: [24, 25, 26, 27] },
+    { name: "Erdrick's Cave",  ids: [28, 29] },
+    { name: "Charlock Castle", ids: [2, 15, 16, 17, 18, 19, 20, 6] },
+  ];
+  const byId = Object.fromEntries(D.floors.map(f => [f.map, f]));
+  const listHtml = groups.map(gr => {
+    const btns = gr.ids.filter(id => byId[id]).map(id => {
+      const f = byId[id];
+      const cc = D.chests.filter(c => c.map === id);
+      const hasKey = cc.some(c => c.isKey);
+      const hasPr = D.special.princess.map === id;
+      const hasDl = D.special.dragonlord.disguised && D.special.dragonlord.map === id;
+      let tags = "";
+      if (f.rotMask) tags += `<span class="tag diff" title="${esc(f.rotLabel)}">ROT</span> `;
+      if (hasKey) tags += `<span class="tag key">KEY</span>`;
+      else if (cc.length) tags += `<span class="tag muted">${cc.length}</span>`;
+      if (hasPr) tags += ` <span class="tag dl">PR</span>`;
+      if (hasDl) tags += ` <span class="tag guard">DL</span>`;
+      return `<button class="floor-btn ${id === curFloorMap ? 'active' : ''}" data-fl="${id}"><span>${esc(f.name)}</span><span style="display:inline-flex;gap:3px;align-items:center">${tags}</span></button>`;
+    }).join("");
+    return `<div class="floor-group">${esc(gr.name)}</div>${btns}`;
+  }).join("");
+
+  const pane = $('[data-pane="floors"]');
+  pane.innerHTML = wrapVeil("fl_maps", "Interactive Dungeon & Town Floor Maps", `
+    <div class="floor-layout">
+      <div class="floor-list" id="floor-list">${listHtml}</div>
+      <div class="floor-canvas-wrap">
+        <div style="display:flex;justify-content:space-between;width:100%;align-items:center;flex-wrap:wrap;gap:8px">
+          <div>
+            <b id="fl-title" style="color:var(--gold);font-size:18px"></b>
+            <span id="fl-meta" style="font-size:13.5px;color:var(--soft);margin-left:10px"></span>
+          </div>
+          <div id="fl-route-bar" style="display:none;align-items:center;gap:8px">
+            <span class="tag diff" id="fl-route-lbl"></span>
+            <button class="btn sm" id="fl-clear-route">Clear Route</button>
+          </div>
+        </div>
+        <canvas id="fl-canvas" width="600" height="600"></canvas>
+        <div class="legend-row">
+          <span><i class="lg-dot" style="background:#5ce4ff"></i>Stairs Up</span>
+          <span><i class="lg-dot" style="background:#ff9a3d"></i>Stairs Down</span>
+          <span><i class="lg-dot" style="background:#ffd800"></i>Chest / Key</span>
+          <span><i class="lg-dot" style="background:#c47f2a"></i>Locked Door</span>
+          <span><i class="lg-dot" style="background:#ff5c5c"></i>Guard / Spike</span>
+          <span><i class="lg-dot" style="background:#ff66cc"></i>Princess / DL</span>
+        </div>
+      </div>
+      <div class="inspector" id="fl-inspector"></div>
+    </div>
+  `, `<span class="tag muted">Click any stair tile to traverse</span>`);
+
+  $$("#floor-list .floor-btn").forEach(b => b.onclick = () => {
+    curFloorMap = Number(b.dataset.fl);
+    floorHighlight = null;
+    renderFloorCanvas();
+  });
+  $("#fl-clear-route").onclick = () => { activeRouteHops = null; activeRouteLabel = ""; renderFloorCanvas(); };
+  $("#fl-canvas").onclick = onFloorCanvasClick;
+  renderFloorCanvas();
+}
+
+function jumpToFloor(mapId, x, y) {
+  curFloorMap = mapId;
+  floorHighlight = (x !== undefined && y !== undefined) ? { map: mapId, x, y } : null;
+  switchTab("floors");
+}
+
+function renderFloorCanvas() {
+  const fl = D.floors.find(f => f.map === curFloorMap);
+  const cv = $("#fl-canvas");
+  if (!fl || !cv) return;
+  $$("#floor-list .floor-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.fl) === curFloorMap));
+  $("#fl-title").textContent = fl.name;
+  $("#fl-meta").textContent = `${fl.width}x${fl.height} | ${fl.zone >= 0 ? 'Zone ' + fl.zone : 'Safe (No Encounters)'}${fl.rotMask ? ' | ' + fl.rotLabel : ''}`;
+  const rbar = $("#fl-route-bar");
+  if (rbar) {
+    rbar.style.display = activeRouteHops ? "inline-flex" : "none";
+    if (activeRouteHops) $("#fl-route-lbl").textContent = activeRouteLabel || "Active Route";
+  }
+
+  const tiles = b64Bytes(fl.tiles);
+  const cell = Math.max(18, Math.min(34, Math.floor(720 / Math.max(fl.width, fl.height))));
+  cv.width = fl.width * cell;
+  cv.height = fl.height * cell;
+  cv._cell = cell;
+  cv._fl = fl;
+  const g = cv.getContext("2d");
+  const pal = fl.isTownTiles ? TOWN_COLORS : DUNG_COLORS;
+
+  for (let y = 0; y < fl.height; y++) {
+    for (let x = 0; x < fl.width; x++) {
+      const t = tiles[y * fl.width + x];
+      g.fillStyle = pal[t] || "#222";
+      g.fillRect(x * cell, y * cell, cell, cell);
+      g.strokeStyle = "rgba(0,0,0,.28)";
+      g.strokeRect(x * cell + 0.5, y * cell + 0.5, cell - 1, cell - 1);
+      if ((!fl.isTownTiles && (t === 1 || t === 3)) || (fl.isTownTiles && (t === 5 || t === 7))) {
+        g.fillStyle = "#000"; g.font = `bold ${Math.floor(cell * 0.6)}px monospace`;
+        g.textAlign = "center"; g.textBaseline = "middle";
+        const up = (!fl.isTownTiles && t === 1) || (fl.isTownTiles && t === 5);
+        g.fillText(up ? "\u25B2" : "\u25BC", x * cell + cell / 2, y * cell + cell / 2);
+      }
+    }
+  }
+
+  for (const w of fl.warps) {
+    g.strokeStyle = "#5ce4ff"; g.lineWidth = 2;
+    g.strokeRect(w.x * cell + 1, w.y * cell + 1, cell - 2, cell - 2);
+  }
+
+  const flChests = D.chests.filter(c => c.map === curFloorMap);
+  for (const c of flChests) {
+    g.fillStyle = c.isKey ? "#ffd800" : "#e5a93c";
+    g.fillRect(c.x * cell + 3, c.y * cell + 3, cell - 6, cell - 6);
+    g.strokeStyle = c.isKey ? "#fff" : "#000"; g.lineWidth = 2;
+    g.strokeRect(c.x * cell + 2, c.y * cell + 2, cell - 4, cell - 4);
+    g.fillStyle = "#000"; g.font = `bold ${Math.floor(cell * 0.58)}px monospace`;
+    g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(c.isKey ? "K" : "C", c.x * cell + cell / 2, c.y * cell + cell / 2);
+  }
+
+  for (const s of D.searches.filter(x => x.map === curFloorMap)) {
+    g.strokeStyle = "#5ce470"; g.lineWidth = 2.5;
+    g.beginPath(); g.arc(s.x * cell + cell / 2, s.y * cell + cell / 2, cell * 0.38, 0, Math.PI * 2); g.stroke();
+  }
+
+  for (const enc of D.encounters.filter(e => e.map === curFloorMap)) {
+    g.strokeStyle = "#ff5c5c"; g.lineWidth = 2.5;
+    g.beginPath();
+    g.moveTo(enc.x * cell + 3, enc.y * cell + 3); g.lineTo((enc.x + 1) * cell - 3, (enc.y + 1) * cell - 3);
+    g.moveTo((enc.x + 1) * cell - 3, enc.y * cell + 3); g.lineTo(enc.x * cell + 3, (enc.y + 1) * cell - 3);
+    g.stroke();
+  }
+
+  if (D.special.princess.map === curFloorMap) {
+    const px = D.special.princess.x, py = D.special.princess.y;
+    g.fillStyle = "#ff66cc"; g.fillRect(px * cell + 2, py * cell + 2, cell - 4, cell - 4);
+    g.fillStyle = "#000"; g.font = `bold ${Math.floor(cell * 0.6)}px monospace`;
+    g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText("P", px * cell + cell / 2, py * cell + cell / 2);
+  }
+
+  if ((D.special.dragonlord.disguised || !D.meta.freeCharlock) && D.special.dragonlord.map === curFloorMap) {
+    const dx = D.special.dragonlord.x, dy = D.special.dragonlord.y;
+    g.fillStyle = "#c98cff"; g.fillRect(dx * cell + 2, dy * cell + 2, cell - 4, cell - 4);
+    g.strokeStyle = "#ff5c5c"; g.lineWidth = 2; g.strokeRect(dx * cell + 1, dy * cell + 1, cell - 2, cell - 2);
+    g.fillStyle = "#000"; g.font = `bold ${Math.floor(cell * 0.55)}px monospace`;
+    g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText("DL", dx * cell + cell / 2, dy * cell + cell / 2);
+  }
+
+  for (const v of D.vendors.filter(v => v.toMap === curFloorMap)) {
+    g.strokeStyle = "#5ce470"; g.lineWidth = 2;
+    g.strokeRect(v.toX * cell + 2, v.toY * cell + 2, cell - 4, cell - 4);
+  }
+
+  const te = D.townEntrances.find(t => t.map === curFloorMap);
+  if (te) {
+    g.fillStyle = "#5ce470";
+    g.beginPath(); g.arc(te.x * cell + cell / 2, te.y * cell + cell / 2, cell * 0.34, 0, Math.PI * 2); g.fill();
+  }
+
+  if (activeRouteHops) {
+    activeRouteHops.forEach((h, i) => {
+      if (h.map === curFloorMap) {
+        g.fillStyle = "#ff5c5c";
+        g.beginPath(); g.arc(h.x * cell + cell / 2, h.y * cell + cell / 2, cell * 0.44, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke();
+        g.fillStyle = "#fff"; g.font = `bold ${Math.floor(cell * 0.58)}px monospace`;
+        g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillText(String(i + 1), h.x * cell + cell / 2, h.y * cell + cell / 2);
+      }
+    });
+  }
+
+  if (floorHighlight && floorHighlight.map === curFloorMap) {
+    const hx = floorHighlight.x * cell + cell / 2, hy = floorHighlight.y * cell + cell / 2;
+    g.strokeStyle = "#ff5c5c"; g.lineWidth = 3;
+    g.beginPath(); g.arc(hx, hy, cell * 0.65, 0, Math.PI * 2); g.stroke();
+  }
+
+  renderFloorInspector(fl);
+}
+
+function renderFloorInspector(fl) {
+  const box = $("#fl-inspector");
+  if (!box) return;
+  const chests = D.chests.filter(c => c.map === fl.map);
+  const searches = D.searches.filter(s => s.map === fl.map);
+  const encs = D.encounters.filter(e => e.map === fl.map);
+  const vends = D.vendors.filter(v => v.toMap === fl.map);
+  const te = D.townEntrances.find(t => t.map === fl.map);
+  const inn = D.inns.find(n => n.map === fl.map);
+  const flShops = D.shops.filter(s => s.map === fl.map && s.present);
+
+  let html = `<h3><span>${esc(fl.name)}</span>${fl.rotMask ? `<span class="tag diff">${esc(fl.rotLabel)}</span>` : ''}</h3>`;
+  if (te) html += `<div style="font-size:14px;margin-bottom:6px">Town Spawn: <b>(${te.x}, ${te.y})</b> facing <b>${esc(te.facing)}</b>${te.isVanilla ? '' : ' <span class="tag rolled">MOVED</span>'}</div>`;
+  if (inn) html += `<div style="font-size:14px;margin-bottom:6px">Inn: <b style="color:var(--green)">${inn.price} G</b> <span style="color:var(--muted)">(vanilla ${inn.vanilla} G)</span></div>`;
+  if (D.special.princess.map === fl.map) html += `<div style="font-size:14px;margin-bottom:6px;color:#ff66cc"><b>Princess Gwaelin</b> at (${D.special.princess.x}, ${D.special.princess.y})</div>`;
+  if (D.special.dragonlord.disguised && D.special.dragonlord.map === fl.map) html += `<div style="font-size:14px;margin-bottom:6px;color:var(--purple)"><b>Disguised Dragonlord</b> (${esc(D.special.dragonlord.disguise)}) at (${D.special.dragonlord.x}, ${D.special.dragonlord.y})</div>`;
+
+  if (chests.length) {
+    html += `<div class="sec"><h4>Chests (${chests.length})</h4><ul>` +
+      chests.map(c => `<li><input type="checkbox" class="chk" data-prog="c_${c.idx}" ${isDone("c_"+c.idx)?'checked':''}> <button type="button" class="xlink" data-jump-floor="${c.map},${c.x},${c.y}">${c.isKey ? `<b style="color:var(--gold)">${esc(c.item)}</b>` : esc(c.item)}</button> <span style="color:var(--muted)">(${c.x},${c.y})</span>${c.guard ? ` ${enemyBtn(c.guardId, { noImg: true, guard: true })}` : ''}</li>`).join("") + `</ul></div>`;
+  }
+  if (searches.length) {
+    html += `<div class="sec"><h4>Search Spots (${searches.length})</h4><ul>` +
+      searches.map(s => `<li>${s.itemId ? `<input type="checkbox" class="chk" data-prog="s_${s.idx}" ${isDone("s_"+s.idx)?'checked':''}> ` : ''}<button type="button" class="xlink" data-jump-floor="${s.map},${s.x},${s.y}">${s.isKey ? `<b style="color:var(--gold)">${esc(s.item)}</b>` : `<b>${esc(s.item)}</b>`}</button> <span style="color:var(--muted)">(${s.x}, ${s.y})</span>${s.guard ? ` ${enemyBtn(s.guardId, { noImg: true, guard: true })}` : ''}</li>`).join("") + `</ul></div>`;
+  }
+  if (flShops.length) {
+    html += `<div class="sec"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px"><h4 style="margin:0">Shops (${flShops.length})</h4><button type="button" class="btn sm" data-filter-shop="${esc(fl.name)}">View in Shops</button></div><ul>` +
+      flShops.map(s => `<li><b>${esc(s.kind)}${s.label ? ' ('+esc(s.label)+')' : ''}</b>: ${s.items.map(it => `${esc(it.name)} (${it.price}G)`).join(", ")}</li>`).join("") + `</ul></div>`;
+  }
+  if (fl.warps.length) {
+    html += `<div class="sec"><h4>Stairs &amp; Warps</h4><ul>` +
+      fl.warps.map(w => `<li>(${w.x},${w.y}) &rarr; ${w.toMap === 1
+        ? `<button class="btn sm" data-jump-ow="${w.toX},${w.toY},${esc(fl.name)}">Overworld (${w.toX},${w.toY})</button>`
+        : `<button class="btn sm" data-jump-floor="${w.toMap},${w.toX},${w.toY}">${esc(w.toName)} (${w.toX},${w.toY})</button>`
+      }</li>`).join("") + `</ul></div>`;
+  }
+  if (encs.length) {
+    html += `<div class="sec"><h4>Fixed Spikes &amp; Guards (${encs.length})</h4><ul>` +
+      encs.map(e => `<li>(${e.x},${e.y}) ${enemyBtn(e.enemyId, { noImg: true, guard: true })} &mdash; ${esc(e.guardsItem)}</li>`).join("") + `</ul></div>`;
+  }
+  if (vends.length) {
+    html += `<div class="sec"><h4>Shuffled Vendors (${vends.length})</h4><ul>` +
+      vends.map(v => `<li>(${v.toX},${v.toY}) <b>${esc(v.kind)}</b> from ${esc(v.fromMapName)} (${v.fromX},${v.fromY})${v.isDragonlord ? ' <span class="tag dl">DL</span>' : ''}</li>`).join("") + `</ul></div>`;
+  }
+  if (fl.zone >= 0) {
+    const grp = D.zones.groups[fl.zone];
+    const uniq = [...new Set(grp.enemies)];
+    const avgXp = (grp.enemies.reduce((s, id) => s + D.enemies[id].xp, 0) / 5).toFixed(1);
+    const avgG = (grp.enemies.reduce((s, id) => s + D.enemies[id].gold, 0) / 5).toFixed(1);
+    html += `<div class="sec"><h4><button type="button" class="xlink" data-jump-zone="${fl.zone}">Zone ${fl.zone} Monsters</button></h4>
+      <div style="font-size:13px;color:var(--soft);margin-bottom:6px">Avg XP <b style="color:var(--cyan)">${avgXp}</b> | Avg Gold <b style="color:var(--gold)">${avgG} G</b></div>
+      <div style="display:flex;flex-direction:column;gap:5px">` +
+      uniq.map(eid => {
+        const e = D.enemies[eid];
+        return `<div>${enemyBtn(eid, { h: 20, bold: true, extra: `HP ${e.hp} | XP ${e.xp} | ${e.gold}G`, sub: enemyAbBadges(e) })}</div>`;
+      }).join("") + `</div></div>`;
+  }
+  box.innerHTML = html;
+}
+
+function onFloorCanvasClick(e) {
+  const cv = e.currentTarget;
+  const r = cv.getBoundingClientRect();
+  const x = Math.floor((e.clientX - r.left) * (cv.width / r.width) / cv._cell);
+  const y = Math.floor((e.clientY - r.top) * (cv.height / r.height) / cv._cell);
+  const w = cv._fl.warps.find(w => w.x === x && w.y === y);
+  if (w) {
+    if (w.toMap === 1) focusOverworldTile(w.toX, w.toY, cv._fl.name);
+    else jumpToFloor(w.toMap, w.toX, w.toY);
+    return;
+  }
+  floorHighlight = { map: curFloorMap, x, y };
+  renderFloorCanvas();
+}
+
+/* ---------- 4. CHESTS & SEARCHES TAB ---------- */
+function renderTreasures() {
+  const keyCount = D.chests.filter(c => c.isKey).length + D.searches.filter(s => s.isKey).length;
+  const guardCount = D.chests.filter(c => c.guard).length + D.searches.filter(s => s.guard).length;
+  const activeSearches = D.searches.filter(s => s.itemId).length;
+  const totalCount = D.chests.length + D.searches.length;
+
+  const pane = $('[data-pane="treasures"]');
+  pane.innerHTML = wrapVeil("tr_all", `Chests (${D.chests.length}) & Search Spots (${D.searches.length})`, `
+    <div class="summary-strip">
+      <span class="pill">Chests <b>${D.chests.length}</b></span>
+      <span class="pill">Search Spots <b>${activeSearches}/${D.searches.length}</b></span>
+      ${!D.meta.apMode ? `<span class="pill">Key Items <b>${keyCount}</b></span>` : ''}
+      <span class="pill ${guardCount ? 'warn' : ''}">Guarded <b>${guardCount}</b></span>
+      <span class="pill">Gold Chests <b>${D.meta.goldMin}-${D.meta.goldMax} G</b></span>
+      <span class="pill ok" id="tr-prog-pill" style="margin-left:auto">Found <b>0 / 0</b></span>
+    </div>
+    <div class="tbl-tools">
+      <input type="text" id="tr-q" placeholder="Filter item, room, guard..." style="width:260px">
+      <select id="tr-mode">
+        <option value="all">All Treasures</option>
+        ${!D.meta.apMode ? '<option value="key">Key Items Only</option>' : ''}
+        <option value="guard">Guarded Only</option>
+        <option value="search">Search Spots Only</option>
+        <option value="open">Not Found Yet</option>
+      </select>
+      <span class="count-lbl" id="tr-count"></span>
+    </div>
+    <div class="tbl-scroll tall"><table>
+      <thead><tr><th style="width:30px"></th><th>Contents</th><th>Room / Notes</th><th>Coords</th><th>Guard</th><th style="width:76px">Jump</th></tr></thead>
+      <tbody id="tr-body"></tbody>
+    </table></div>
+  `);
+
+  const draw = () => {
+    const q = ($("#tr-q").value || "").toLowerCase();
+    const mode = $("#tr-mode").value;
+    let html = "";
+    let shown = 0;
+
+    if (mode !== "search") {
+      const matchedChests = D.chests.filter(c => {
+        const pid = "c_" + c.idx;
+        if (mode === "key" && !c.isKey) return false;
+        if (mode === "guard" && !c.guard) return false;
+        if (mode === "open" && isDone(pid)) return false;
+        if (q && !(c.place + " " + c.item + " " + c.guard).toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      /* Group matched chests by room while preserving canonical order */
+      const groups = [];
+      for (const c of matchedChests) {
+        if (!groups.length || groups[groups.length - 1].place !== c.place) {
+          groups.push({ place: c.place, map: c.map, items: [] });
+        }
+        groups[groups.length - 1].items.push(c);
+      }
+
+      for (const grp of groups) {
+        html += `<tr class="group-row"><td colspan="6"><div style="display:flex;justify-content:space-between;align-items:center">
+          <button type="button" class="xlink" data-jump-floor="${grp.map}">${esc(grp.place)} <span style="color:var(--muted);font-weight:400">(${grp.items.length})</span></button>
+          <button type="button" class="btn sm subtle" data-jump-floor="${grp.map}">Open Floor</button>
+        </div></td></tr>`;
+        for (const c of grp.items) {
+          const pid = "c_" + c.idx;
+          shown++;
+          html += `<tr class="${c.isKey ? 'row-key' : ''} ${isDone(pid) ? 'row-done' : ''}">
+            <td><input type="checkbox" class="chk" data-prog="${pid}" ${isDone(pid)?'checked':''}></td>
+            <td>${c.isKey ? `<b style="color:var(--gold)">${esc(c.item)}</b>` : esc(c.item)}</td>
+            <td style="color:var(--soft)"><button type="button" class="xlink" data-jump-floor="${c.map},${c.x},${c.y}">${esc(c.place)}</button></td>
+            <td style="white-space:nowrap">(${c.x}, ${c.y})</td>
+            <td>${c.guard ? enemyBtn(c.guardId, { h: 20, guard: true }) : '<span style="color:var(--muted)">-</span>'}</td>
+            <td><button class="btn sm" data-jump-floor="${c.map},${c.x},${c.y}">Floor</button></td>
+          </tr>`;
+        }
+      }
+    }
+
+    const matchedSearches = D.searches.filter(s => {
+      const pid = "s_" + s.idx;
+      if (mode === "key" && !s.isKey) return false;
+      if (mode === "guard" && !s.guard) return false;
+      if (mode === "open" && (!s.itemId || isDone(pid))) return false;
+      if (q && !(s.mapName + " " + s.item + " " + s.guard + " " + s.tokenHint).toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    if (matchedSearches.length) {
+      html += `<tr class="group-row"><td colspan="6">Search Spots (${matchedSearches.length})</td></tr>`;
+      for (const s of matchedSearches) {
+        const pid = "s_" + s.idx;
+        shown++;
+        html += `<tr class="${s.isKey ? 'row-key' : ''} ${s.itemId && isDone(pid) ? 'row-done' : ''}">
+          <td>${s.itemId ? `<input type="checkbox" class="chk" data-prog="${pid}" ${isDone(pid)?'checked':''}>` : ''}</td>
+          <td>${s.isKey ? `<b style="color:var(--gold)">${esc(s.item)}</b>` : esc(s.item)} <span class="tag rolled">SEARCH</span></td>
+          <td>${esc(s.mapName)}${s.tokenHint ? ` <span style="color:var(--muted);font-size:13.5px">&mdash; ${esc(s.tokenHint)}</span>` : ''}</td>
+          <td style="white-space:nowrap">${s.map === 1 && !s.itemId ? '-' : `(${s.x}, ${s.y})`}</td>
+          <td>${s.guard ? enemyBtn(s.guardId, { h: 20, guard: true }) : '<span style="color:var(--muted)">-</span>'}</td>
+          <td>${s.map === 1 ? (s.itemId ? `<button class="btn sm" data-jump-ow="${s.x},${s.y},Search Spot">Map</button>` : '') : `<button class="btn sm" data-jump-floor="${s.map},${s.x},${s.y}">Floor</button>`}</td>
+        </tr>`;
+      }
+    }
+
+    if (!shown) {
+      html = `<tr class="empty-row"><td colspan="6">No treasures match your filter.</td></tr>`;
+    }
+    $("#tr-body").innerHTML = html;
+    $("#tr-count").textContent = `Showing ${shown} of ${totalCount}`;
+  };
+  $("#tr-q").oninput = draw;
+  $("#tr-mode").onchange = draw;
+  draw();
+}
+
+/* ---------- 5. PLACES & ENTRANCES TAB ---------- */
+function renderPlaces() {
+  const movedSpawns = D.townEntrances.filter(t => !t.isVanilla).length;
+  const mapLabel = D.meta.biome ? `${D.meta.biome} (${D.meta.mapSize})` : D.meta.mapMode;
+
+  const summaryHtml = `
+    <div class="summary-strip">
+      <span class="pill">Map <b>${esc(mapLabel)}</b></span>
+      ${D.meta.mapShuffle && D.meta.mapShuffle !== "Off" ? `<span class="pill cyan">Shuffle <b>${esc(D.meta.mapShuffle)}</b></span>` : ''}
+      ${D.meta.maskedOW ? `<span class="pill warn"><b>Masked Overworld</b></span>` : ''}
+      <button type="button" class="pill clickable" data-jump-ow="${D.meta.rainbowBridge.x},${D.meta.rainbowBridge.y},Rainbow Bridge">Bridge <b>(${D.meta.rainbowBridge.x}, ${D.meta.rainbowBridge.y})</b></button>
+      <button type="button" class="pill clickable" data-jump-ow="${D.meta.rainbowDrop.x},${D.meta.rainbowDrop.y},Rainbow Drop">Drop <b>(${D.meta.rainbowDrop.x}, ${D.meta.rainbowDrop.y})</b></button>
+      <button type="button" class="pill clickable" data-jump-ow="${D.meta.returnPoint.x},${D.meta.returnPoint.y},Return Spot">Return <b>(${D.meta.returnPoint.x}, ${D.meta.returnPoint.y})</b></button>
+    </div>`;
+
+  const teRows = D.townEntrances.map(t => `<tr>
+    <td><button type="button" class="xlink" data-jump-floor="${t.map},${t.x},${t.y}"><b>${esc(t.name)}</b></button></td>
+    <td>(${t.x}, ${t.y})</td>
+    <td>${esc(t.facing)}</td>
+    <td>${t.isVanilla ? '<span class="tag muted">Vanilla</span>' : '<span class="tag rolled">Randomized</span>'}</td>
+    <td><button class="btn sm" data-jump-floor="${t.map},${t.x},${t.y}">Floor</button></td>
+  </tr>`).join("");
+
+  const raftHtml = D.rafts.length ? wrapVeil("pl_rafts", "Earth Biome Raft Docks", `<div class="tbl-scroll"><table>
+    <thead><tr><th>Dock</th><th>Pair</th><th>Coords</th><th>Leads To</th><th style="width:76px">Jump</th></tr></thead>
+    <tbody>${D.rafts.map(r => `<tr><td><b>${esc(r.name)}</b></td><td>Raft ${r.pair}</td><td>(${r.x}, ${r.y})</td><td>(${r.toX}, ${r.toY})</td><td><button class="btn sm" data-jump-ow="${r.x},${r.y},${esc(r.name)}">Map</button></td></tr>`).join("")}</tbody>
+  </table></div>`) : "";
+
+  $('[data-pane="places"]').innerHTML =
+    wrapVeil("pl_main", `Overworld Places & Entrances (${D.places.length})`, `
+      ${summaryHtml}
+      <div class="tbl-tools">
+        <input type="text" id="pl-q" placeholder="Filter place or original spot..." style="width:260px">
+        <select id="pl-mode">
+          <option value="all">All Places (${D.places.length})</option>
+          <option value="ow">Overworld Only</option>
+          <option value="nested">Nested Inside Another Place</option>
+        </select>
+        <span class="count-lbl" id="pl-count"></span>
+      </div>
+      <div class="tbl-scroll"><table>
+        <thead><tr><th>Place</th><th>Entrance Coords</th><th class="num">OW Zone</th><th>Lands At</th><th style="width:120px">Jump</th></tr></thead>
+        <tbody id="pl-body"></tbody>
+      </table></div>
+    `) +
+    raftHtml +
+    wrapVeil("pl_town", "Town Spawn Entrances", `<div class="tbl-scroll"><table>
+      <thead><tr><th>Town</th><th>Spawn Tile</th><th>Facing</th><th>Status</th><th style="width:76px">Jump</th></tr></thead>
+      <tbody>${teRows}</tbody>
+    </table></div>`, movedSpawns ? `<span class="tag rolled">${movedSpawns} randomized</span>` : `<span class="tag muted">All vanilla</span>`);
+
+  const drawPlaces = () => {
+    const q = ($("#pl-q").value || "").toLowerCase();
+    const mode = $("#pl-mode").value;
+    const list = D.places.filter(p => {
+      if (mode === "ow" && p.fromMap !== 1) return false;
+      if (mode === "nested" && p.fromMap === 1) return false;
+      if (q && !(p.name + " " + p.fromMapName + " " + p.toMapName + " " + p.origName).toLowerCase().includes(q)) return false;
+      return true;
+    });
+    $("#pl-count").textContent = `Showing ${list.length} of ${D.places.length}`;
+    if (!list.length) {
+      $("#pl-body").innerHTML = `<tr class="empty-row"><td colspan="5">No places match your filter.</td></tr>`;
+      return;
+    }
+    $("#pl-body").innerHTML = list.map(p => {
+      const inside = p.fromMap !== 1 ? `<span class="tag rolled">Inside ${esc(p.fromMapName)}</span>` : "";
+      const orig = p.origName ? `<span class="tag muted">Orig: ${esc(p.origName)}</span>` : "";
+      const z = p.fromMap === 1 ? D.zones.grid[Math.floor(p.y / 15) * 8 + Math.floor(p.x / 15)] : "-";
+      return `<tr>
+        <td><button type="button" class="xlink" ${p.fromMap === 1 ? `data-jump-ow="${p.x},${p.y},${esc(p.name)}"` : `data-jump-floor="${p.toMap},${p.toX},${p.toY}"`}><b>${esc(p.name)}</b></button> ${inside} ${orig}</td>
+        <td>${p.fromMap === 1 ? `(${p.x}, ${p.y})` : `${esc(p.fromMapName)} (${p.x}, ${p.y})`}</td>
+        <td class="num">${z !== "-" ? `<button type="button" class="zchip ${z===0?'z0':''}" data-jump-zone="${z}">Z${z}</button>` : "-"}</td>
+        <td><button type="button" class="xlink" data-jump-floor="${p.toMap},${p.toX},${p.toY}">${esc(p.toMapName)} (${p.toX}, ${p.toY})</button></td>
+        <td style="white-space:nowrap">
+          ${p.fromMap === 1 ? `<button class="btn sm" data-jump-ow="${p.x},${p.y},${esc(p.name)}">Map</button> ` : ''}
+          <button class="btn sm" data-jump-floor="${p.toMap},${p.toX},${p.toY}">Floor</button>
+        </td>
+      </tr>`;
+    }).join("");
+  };
+  $("#pl-q").oninput = drawPlaces;
+  $("#pl-mode").onchange = drawPlaces;
+  drawPlaces();
+}
+
+/* ---------- 6. SHOPS, INNS & ECONOMY TAB ---------- */
+function renderShops() {
+  const townInns = D.inns.filter(n => !n.inCharlock);
+  const minInnPrice = Math.min(...(townInns.length ? townInns : D.inns).map(n => n.price));
+  const minKeyPrice = Math.min(...D.keys.prices.map(k => k.price));
+  const deltaBadge = (p, v) => {
+    const d = p - v;
+    if (d === 0) return `<span style="color:var(--muted)">0</span>`;
+    return d < 0 ? `<span style="color:var(--green)">${d} G</span>` : `<span style="color:var(--orange)">+${d} G</span>`;
+  };
+
+  const dealsHtml = `<div class="grid2">
+    <div>
+      <h3 style="margin:0 0 8px;color:var(--gold);font-size:14px;text-transform:uppercase;letter-spacing:.08em">Inn Prices (${D.inns.length})</h3>
+      <div class="tbl-scroll"><table><thead><tr><th>Town</th><th class="num">Price</th><th class="num">Vanilla</th><th class="num">Diff</th></tr></thead><tbody>
+        ${D.inns.map(n => {
+          const best = !n.inCharlock && n.price === minInnPrice;
+          return `<tr>
+            <td><button type="button" class="xlink" data-jump-floor="${n.map}"><b>${esc(n.name)}</b></button> ${best ? '<span class="tag sale">BEST</span>' : ''}${n.inCharlock ? ' <span class="tag rolled">CHARLOCK</span>' : ''}</td>
+            <td class="num"><b style="${best ? 'color:var(--green)' : ''}">${n.price} G</b></td>
+            <td class="num" style="color:var(--muted)">${n.vanilla} G</td>
+            <td class="num">${deltaBadge(n.price, n.vanilla)}</td>
+          </tr>`;
+        }).join("")}
+      </tbody></table></div>
+    </div>
+    <div>
+      <h3 style="margin:0 0 8px;color:var(--gold);font-size:14px;text-transform:uppercase;letter-spacing:.08em">${D.meta.noKeys ? 'Key Shops (No Keys Mode)' : `Key Shops (Resale: ${D.keys.resale} G)`}</h3>
+      <div class="tbl-scroll"><table><thead><tr><th>Town</th><th class="num">Price</th><th class="num">Vanilla</th><th class="num">Diff</th></tr></thead><tbody>
+        ${D.keys.prices.map(k => {
+          const best = !D.meta.noKeys && k.price === minKeyPrice;
+          return `<tr>
+            <td><button type="button" class="xlink" data-jump-floor="${k.map}"><b>${esc(k.name)}</b></button> ${best ? '<span class="tag sale">BEST</span>' : ''}</td>
+            <td class="num"><b style="${best ? 'color:var(--green)' : ''}">${D.meta.noKeys ? 'Removed' : k.price + ' G'}</b></td>
+            <td class="num" style="color:var(--muted)">${k.vanilla} G</td>
+            <td class="num">${D.meta.noKeys ? '-' : deltaBadge(k.price, k.vanilla)}</td>
+          </tr>`;
+        }).join("")}
+      </tbody></table></div>
+    </div>
+  </div>`;
+
+  const salesHtml = D.sales.length ? wrapVeil("sh_sale", `Summer Sale Discounts (${D.sales.length})`, `<div class="tbl-scroll"><table>
+    <thead><tr><th>Item</th><th class="num">Original</th><th class="num">Sale Price</th><th class="num">Discount</th><th>Sold In</th></tr></thead>
+    <tbody>${D.sales.map(s => {
+      const locs = D.shops.filter(sh => sh.present && sh.items.some(i => i.id === s.id));
+      const whereHtml = locs.length
+        ? locs.map(sh => `<button type="button" class="xlink" data-jump-floor="${sh.map}">${esc(sh.mapName + (sh.label ? ` (${sh.label})` : ""))}</button>`).join(", ")
+        : `<span style="color:var(--muted)">Not stocked</span>`;
+      return `<tr>
+        <td><button type="button" class="xlink" data-filter-shop="${esc(s.name)}"><b>${esc(s.name)}</b></button></td>
+        <td class="num" style="color:var(--muted);text-decoration:line-through">${s.origPrice} G</td>
+        <td class="num"><b style="color:var(--green)">${s.salePrice} G</b></td>
+        <td class="num"><span class="tag sale">-${s.pctOff}%</span></td>
+        <td>${whereHtml}</td>
+      </tr>`;
+    }).join("")}</tbody>
+  </table></div>`) : "";
+
+  const vendorHtml = D.vendors.length ? wrapVeil("sh_vend", `Vendor Shuffle (${D.vendors.length})`, `<div class="tbl-scroll"><table>
+    <thead><tr><th>New Town &amp; Spot</th><th>Sells</th><th>Original Stock From</th><th>Wares</th><th style="width:76px">Jump</th></tr></thead>
+    <tbody>${D.vendors.map(v => {
+      const sh = D.shops.find(s => s.dialog === v.dialog);
+      const wares = v.isDragonlord ? "Dragonlord (disguised)" : v.kind === "radishes" ? "Radishes" : (sh && sh.items.length) ? sh.items.map(i => `${i.name} (${i.price}G)`).join(", ") : "-";
+      return `<tr class="${v.isDragonlord ? 'row-key' : ''}">
+        <td><button type="button" class="xlink" data-jump-floor="${v.toMap},${v.toX},${v.toY}"><b>${esc(v.toMapName)}</b> (${v.toX}, ${v.toY})</button> ${v.isDragonlord ? '<span class="tag dl">DRAGONLORD</span>' : ''}</td>
+        <td><span class="tag rolled">${esc(v.kind)}</span></td>
+        <td><button type="button" class="xlink" data-jump-floor="${v.fromMap},${v.fromX},${v.fromY}">${esc(v.fromMapName)} (${v.fromX}, ${v.fromY})</button></td>
+        <td style="font-size:14px">${esc(wares)}</td>
+        <td><button class="btn sm" data-jump-floor="${v.toMap},${v.toX},${v.toY}">Floor</button></td>
+      </tr>`;
+    }).join("")}</tbody>
+  </table></div>`) : "";
+
+  const pane = $('[data-pane="shops"]');
+  pane.innerHTML =
+    wrapVeil("sh_econ", "Inns & Magic Keys", dealsHtml) +
+    salesHtml +
+    vendorHtml +
+    wrapVeil("sh_all", `All Town Shops (${D.shops.length})`, `
+      <div class="tbl-tools">
+        <input type="text" id="sh-q" placeholder="Search item or town (e.g. Broad Sword, Silver Shield)..." style="width:340px">
+        <select id="sh-kind">
+          <option value="all">All Shop Types</option>
+          <option value="Equipment">Equipment</option>
+          <option value="Items">Items</option>
+          <option value="Keys">Keys</option>
+          <option value="Fairy Water">Fairy Water</option>
+          ${D.sales.length ? '<option value="sale">On Sale Only</option>' : ''}
+        </select>
+        <span class="count-lbl" id="sh-count"></span>
+      </div>
+      <div class="tbl-scroll tall"><table>
+        <thead><tr><th>Town</th><th>Shop</th><th>Item</th><th class="num">Price</th></tr></thead>
+        <tbody id="sh-body"></tbody>
+      </table></div>
+    `);
+
+  const drawShops = () => {
+    const q = ($("#sh-q").value || "").toLowerCase();
+    const kind = $("#sh-kind").value;
+    let html = "", lastTown = null, shownShops = 0;
+    const sortedShops = [...D.shops].sort((a, b) => a.map - b.map || a.dialog - b.dialog);
+    for (const s of sortedShops) {
+      if (kind !== "all" && kind !== "sale" && s.kind !== kind) continue;
+      const moved = s.origMap && s.origMap !== s.map;
+      const items = s.present ? s.items : [{ name: "None in this seed", price: null, salePct: 0 }];
+      const matched = items.filter(it => {
+        if (kind === "sale" && !(it.salePct > 0)) return false;
+        if (q && !(s.mapName + " " + (s.origMapName || "") + " " + s.kind + " " + s.label + " " + it.name).toLowerCase().includes(q)) return false;
+        return true;
+      });
+      if (!matched.length) continue;
+      shownShops++;
+      if (s.mapName !== lastTown) {
+        html += `<tr class="group-row"><td colspan="4"><button type="button" class="xlink" data-jump-floor="${s.map}">${esc(s.mapName)}</button></td></tr>`;
+        lastTown = s.mapName;
+      }
+      matched.forEach((it, idx) => {
+        const eqTag = (it.id >= 0 && it.id <= 16) ? ` <button type="button" class="btn sm subtle" data-equip-calc="${it.id}" title="Test ${esc(it.name)} in Bestiary Combat Calculator">Test</button>` : "";
+        const movedTag = moved ? ` <span class="tag rolled" title="Vendor shuffled from ${esc(s.origMapName)}">from ${esc(s.origMapName)}</span>` : "";
+        html += `<tr>
+          <td>${idx === 0 ? `<button type="button" class="xlink" data-jump-floor="${s.map}">${esc(s.mapName)}</button>` : ''}</td>
+          <td>${idx === 0 ? `<b>${esc(s.kind)}</b>${s.label ? ` <span class="tag muted">${esc(s.label)}</span>` : ''}${movedTag}` : ''}</td>
+          <td>${esc(it.name)} ${it.salePct > 0 ? `<span class="tag sale">-${it.salePct}%</span>` : ''}${eqTag}</td>
+          <td class="num">${it.price !== null ? `<b>${it.price} G</b>` + (it.salePct > 0 ? ` <span style="color:var(--muted);text-decoration:line-through;font-size:13px">${it.origPrice}</span>` : '') : '-'}</td>
+        </tr>`;
+      });
+    }
+    if (!shownShops) {
+      html = `<tr class="empty-row"><td colspan="4">No shops or items match your filter.</td></tr>`;
+    }
+    $("#sh-body").innerHTML = html;
+    $("#sh-count").textContent = `Showing ${shownShops} of ${D.shops.length} shops`;
+  };
+  $("#sh-q").oninput = drawShops;
+  $("#sh-kind").onchange = drawShops;
+  drawShops();
+}
+
+/* ---------- 7. HERO, SPELLS & BUILDS TAB ---------- */
+const DW_ALPHA = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ[]'*>_:=_.,-_?!;)(``/'";
+function nameToBuild(name) {
+  let sum = 0;
+  for (let i = 0; i < 4; i++) {
+    const ch = name[i];
+    if (!ch || ch === " ") sum += 0x5f;
+    else {
+      const idx = DW_ALPHA.indexOf(ch);
+      sum += (idx >= 0 && ch !== "_") ? idx : 0x5f;
+    }
+  }
+  return ALL_BUILDS[sum & 3];
+}
+
+const WEAPONS = [["None",0],["Bamboo Pole",2],["Club",4],["Copper Sword",10],["Hand Axe",15],["Broad Sword",20],["Flame Sword",28],["Erdrick's Sword",40]];
+const ARMORS  = [["None",0],["Clothes",2],["Leather Armor",4],["Chain Mail",10],["Half Plate",16],["Full Plate",24],["Magic Armor",24],["Erdrick's Armor",28]];
+const SHIELDS = [["None",0],["Small Shield",4],["Large Shield",10],["Silver Shield",20]];
+
+let drawHeroGrowthFn = null;
+function renderHero() {
+  const spRows = D.spells.map(s => {
+    const mpDiff = s.mp !== s.vanillaMp;
+    return `<tr>
+      <td><b>${esc(s.name)}</b>${s.name !== s.vanillaName ? ` <span class="tag muted">${esc(s.vanillaName)}</span>` : ''}</td>
+      <td class="num"><b>${s.level ? 'Lv ' + s.level : 'Never'}</b></td>
+      <td class="num">${mpDiff ? `<b style="color:var(--orange)">${s.mp} MP</b> <span class="tag diff">van ${s.vanillaMp}</span>` : `${s.mp} MP`}</td>
+    </tr>`;
+  }).join("");
+
+  const builds = activeBuilds();
+  const buildOpts = builds.map((b, i) => `<option value="${i}">${esc(b.name)}</option>`).join("");
+
+  const heroMods = [
+    "Random Growth", "Random Spell Learning", "Random Spell Costs", "Random XP Requirements",
+    "Level-Up Refill", "Level 1 Radiant", "Level 1 Repel", "Only Healmore", "No Hurtmore", "Quick Spell"
+  ].map(n => flagByName(n)).filter(f => f && f.on);
+
+  const nameChecker = D.meta.buildMode === 0 ? `
+    <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
+      <div style="font-size:12.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--cyan);margin-bottom:6px;font-weight:700">Name-to-Build Checker (Original Mode)</div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <input type="text" id="hero-name" placeholder="Type 1-4 letters..." maxlength="8" style="background:#0b0c14;border:1px solid var(--soft);padding:5px 10px;border-radius:4px;width:190px">
+        <span id="hero-name-out" style="color:var(--gold);font-weight:700;font-size:14px"></span>
+      </div>
+    </div>` : "";
+
+  const rulesCard = `
+    <div class="mech-card" style="height:100%">
+      <h3><span>Build &amp; Progression Rules</span></h3>
+      <div class="mech-row ${D.meta.buildMode !== 0 ? 'mod' : ''}"><span class="mk">Build Mode</span><span class="mv">${esc(BUILD_MODE[D.meta.buildMode] || "?")}</span></div>
+      <div class="mech-row"><span class="mk">Penalty Stat Bonus</span><span class="mv">${D.meta.buildMode === 2 ? 'None (100% all stats)' : `90% + ${D.meta.buildBonus}`}</span></div>
+      <div class="mech-row ${D.meta.levelingSpeed !== 0 ? 'mod' : ''}"><span class="mk">Leveling Speed</span><span class="mv">${esc(LEVEL_SPEED[D.meta.levelingSpeed] || "Normal")}</span></div>
+      <div class="mech-row ${D.meta.deathNecklace ? 'mod' : ''}"><span class="mk">Death Necklace</span><span class="mv">${D.meta.deathNecklace ? '+10 ATK / -25% HP' : 'Vanilla'}</span></div>
+      <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px">
+        ${heroMods.length ? heroMods.map(f => `<span class="tag ${f.rolled ? 'rolled' : 'key'}">${esc(f.name)}${f.value !== 'On' ? ': ' + esc(f.value) : ''}</span>`).join("") : '<span class="tag muted">Standard growth &amp; spell rules</span>'}
+      </div>
+      ${nameChecker}
+    </div>`;
+
+  $('[data-pane="hero"]').innerHTML =
+    wrapVeil("hr_spells", "Spells & Build Rules", `
+      <div class="grid2" style="align-items:start">
+        <div class="tbl-scroll"><table>
+          <thead><tr><th>Spell</th><th class="num">Level</th><th class="num">MP Cost</th></tr></thead>
+          <tbody>${spRows}</tbody>
+        </table></div>
+        ${rulesCard}
+      </div>
+    `) +
+    wrapVeil("hr_growth", D.meta.buildMode === 2 ? `30-Level Growth & XP Table (${BUILD_MODE[D.meta.buildMode]})` : `30-Level Growth & XP Table (${BUILD_MODE[D.meta.buildMode]}, Bonus +${D.meta.buildBonus})`, `
+      <div class="tbl-tools">
+        <label>View:
+          <select id="hr-view">
+            ${builds.length > 1 ? '<option value="all">All Builds Side-by-Side</option>' : ''}
+            ${buildOpts}
+          </select>
+        </label>
+        <label>Weapon:
+          <select id="hr-wpn">${WEAPONS.map((w, i) => `<option value="${i}" ${i===0?'selected':''}>${w[0]} (+${w[1]})</option>`).join("")}</select>
+        </label>
+        <label>Armor:
+          <select id="hr-arm">${ARMORS.map((a, i) => `<option value="${i}" ${i===0?'selected':''}>${a[0]} (+${a[1]})</option>`).join("")}</select>
+        </label>
+        <label>Shield:
+          <select id="hr-shd">${SHIELDS.map((s, i) => `<option value="${i}" ${i===0?'selected':''}>${s[0]} (+${s[1]})</option>`).join("")}</select>
+        </label>
+        <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="hr-ring"> Ring (+2)</label>
+        <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="hr-scale"> Scale (+2)</label>
+        ${D.meta.deathNecklace ? '<label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="hr-dn"> Death Neck (+10/-25%HP)</label>' : ''}
+        <span class="count-lbl">Click any Lv to test in Bestiary</span>
+      </div>
+      <div class="tbl-scroll tall" id="hr-tbl"></div>
+    `);
+
+  if ($("#hero-name")) {
+    const upd = () => {
+      const v = $("#hero-name").value;
+      if (!v) { $("#hero-name-out").textContent = "Exact DW1 NES name hash (mod 4)"; return; }
+      const b = nameToBuild(v);
+      $("#hero-name-out").textContent = `"${v}" \u2192 ${b.name} (penalizes ${b.pen.join(" & ").toUpperCase()})`;
+    };
+    $("#hero-name").oninput = upd;
+    upd();
+  }
+
+  const syncToBestiary = () => {
+    if ($("#cc-wpn")) $("#cc-wpn").value = $("#hr-wpn").value;
+    if ($("#cc-arm")) $("#cc-arm").value = $("#hr-arm").value;
+    if ($("#cc-shd")) $("#cc-shd").value = $("#hr-shd").value;
+    if ($("#cc-ring")) $("#cc-ring").checked = $("#hr-ring").checked;
+    if ($("#cc-scale")) $("#cc-scale").checked = $("#hr-scale").checked;
+    if ($("#cc-dn") && $("#hr-dn")) $("#cc-dn").checked = $("#hr-dn").checked;
+    if (drawBestiaryFn) drawBestiaryFn();
+  };
+
+  const drawGrowth = () => {
+    const mode = $("#hr-view").value;
+    const wpn = WEAPONS[Number($("#hr-wpn").value)]?.[1] || 0;
+    const arm = ARMORS[Number($("#hr-arm").value)]?.[1] || 0;
+    const shd = SHIELDS[Number($("#hr-shd").value)]?.[1] || 0;
+    const ring = $("#hr-ring").checked ? 2 : 0;
+    const scale = $("#hr-scale").checked ? 2 : 0;
+    const dn = !!($("#hr-dn")?.checked);
+    const atkBonus = wpn + ring + (dn ? 10 : 0);
+    const defBonus = arm + shd + scale;
+    const hasGear = atkBonus > 0 || defBonus > 0 || dn;
+
+    if (mode === "all") {
+      const span = hasGear ? 6 : 4;
+      const headB = builds.map(b => `<th colspan="${span}" class="sep" style="text-align:center">${esc(b.name)}</th>`).join("");
+      const subB = builds.map(() =>
+        `<th class="num sep">HP</th><th class="num">MP</th><th class="num">Str</th><th class="num">Agi</th>` +
+        (hasGear ? `<th class="num" style="color:var(--gold)">ATK</th><th class="num" style="color:var(--cyan)">DEF</th>` : "")
+      ).join("");
+      const body = D.levels.map(lv => {
+        const sp = lv.spells.map(id => D.spells[id].name).join(", ");
+        const cols = builds.map(b => {
+          let hp = calcBuildStat(lv, b, "hp");
+          if (dn) hp = Math.floor(hp * 3 / 4);
+          const mp = calcBuildStat(lv, b, "mp");
+          const str = calcBuildStat(lv, b, "str");
+          const agi = calcBuildStat(lv, b, "agi");
+          const atk = str + atkBonus;
+          const def = Math.floor(agi / 2) + defBonus;
+          return `<td class="num sep">${hp}</td>` +
+            `<td class="num">${mp}</td>` +
+            `<td class="num">${str}</td>` +
+            `<td class="num">${agi}</td>` +
+            (hasGear ? `<td class="num" style="color:var(--gold)"><b>${atk}</b></td><td class="num" style="color:var(--cyan)"><b>${def}</b></td>` : "");
+        }).join("");
+        return `<tr><td class="num"><button type="button" class="xlink" data-calc-lvl="${lv.lvl}" title="Test Lv ${lv.lvl} in Bestiary Combat Calculator"><b>${lv.lvl}</b></button></td><td class="num">${lv.xp}</td><td>${sp ? `<span class="tag rolled">${esc(sp)}</span>` : ''}</td>${cols}</tr>`;
+      }).join("");
+      $("#hr-tbl").innerHTML = `<table><thead><tr><th rowspan="2" class="num">Lv</th><th rowspan="2" class="num">Total XP</th><th rowspan="2">Spells</th>${headB}</tr><tr>${subB}</tr></thead><tbody>${body}</tbody></table>`;
+    } else {
+      const b = builds[Number(mode)];
+      const body = D.levels.map((lv, idx) => {
+        const prev = idx > 0 ? D.levels[idx - 1] : null;
+        const dxp = prev ? lv.xp - prev.xp : 0;
+        const sp = lv.spells.map(id => `${D.spells[id].name} (${D.spells[id].mp} MP)`).join(", ");
+        const getVal = (l, k) => {
+          let v = calcBuildStat(l, b, k);
+          if (k === "hp" && dn) v = Math.floor(v * 3 / 4);
+          return v;
+        };
+        const statCell = k => {
+          const val = getVal(lv, k);
+          const pv = prev ? getVal(prev, k) : val;
+          const d = val - pv;
+          return `<td class="num"><b>${val}</b>${d > 0 ? ` <span style="color:var(--green);font-size:12.5px">+${d}</span>` : ''}</td>`;
+        };
+        const str = getVal(lv, "str"), agi = getVal(lv, "agi");
+        const atk = str + atkBonus;
+        const def = Math.floor(agi / 2) + defBonus;
+        return `<tr><td class="num"><button type="button" class="xlink" data-calc-lvl="${lv.lvl}" title="Test Lv ${lv.lvl} in Bestiary Combat Calculator"><b>${lv.lvl}</b></button></td><td class="num">${lv.xp}</td><td class="num" style="color:var(--muted)">${idx ? '+' + dxp : '-'}</td>${statCell("hp")}${statCell("mp")}${statCell("str")}${statCell("agi")}<td class="num sep" style="color:var(--gold)"><b>${atk}</b></td><td class="num" style="color:var(--cyan)"><b>${def}</b></td><td>${sp ? `<span class="tag rolled">${esc(sp)}</span>` : ''}</td></tr>`;
+      }).join("");
+      $("#hr-tbl").innerHTML = `<table><thead><tr><th class="num">Lv</th><th class="num">Total XP</th><th class="num">Next XP</th><th class="num">HP</th><th class="num">MP</th><th class="num">Str</th><th class="num">Agi</th><th class="num sep" style="color:var(--gold)">ATK</th><th class="num" style="color:var(--cyan)">DEF</th><th>Spells Learned</th></tr></thead><tbody>${body}</tbody></table>`;
+    }
+  };
+  drawHeroGrowthFn = drawGrowth;
+  $("#hr-view").onchange = drawGrowth;
+  $$("#hr-wpn,#hr-arm,#hr-shd,#hr-ring,#hr-scale,#hr-dn").forEach(el => {
+    if (el) el.onchange = () => { drawGrowth(); syncToBestiary(); };
+  });
+  drawGrowth();
+}
+
+/* ---------- 8. BESTIARY & LIVE COMBAT CALCULATOR ---------- */
+let bestSort = { col: "id", dir: 1 };
+let drawBestiaryFn = null;
+function renderBestiary() {
+  const builds = activeBuilds();
+  const pane = $('[data-pane="bestiary"]');
+  pane.innerHTML = wrapVeil("bs_all", "Bestiary (40 Enemies) & Live Combat Calculator", `
+    <div class="calc-bar">
+      <div class="calc-field">Hero Level<select id="cc-lvl">${D.levels.map(l => `<option value="${l.lvl}" ${l.lvl===1?'selected':''}>Lv ${l.lvl}</option>`).join("")}</select></div>
+      <div class="calc-field">Build<select id="cc-bld">${builds.map((b, i) => `<option value="${i}">${esc(b.name)}</option>`).join("")}</select></div>
+      <div class="calc-field">Weapon<select id="cc-wpn">${WEAPONS.map((w, i) => `<option value="${i}" ${i===0?'selected':''}>${w[0]} (+${w[1]})</option>`).join("")}</select></div>
+      <div class="calc-field">Armor<select id="cc-arm">${ARMORS.map((a, i) => `<option value="${i}" ${i===0?'selected':''}>${a[0]} (+${a[1]})</option>`).join("")}</select></div>
+      <div class="calc-field">Shield<select id="cc-shd">${SHIELDS.map((s, i) => `<option value="${i}" ${i===0?'selected':''}>${s[0]} (+${s[1]})</option>`).join("")}</select></div>
+      <div class="calc-field" style="flex-direction:row;gap:10px;align-items:center;padding-bottom:4px">
+        <label><input type="checkbox" id="cc-ring"> Ring (+2)</label>
+        <label><input type="checkbox" id="cc-scale"> Scale (+2)</label>
+        ${D.meta.deathNecklace ? '<label><input type="checkbox" id="cc-dn"> Death Neck</label>' : ''}
+      </div>
+      <div class="calc-summary" id="cc-sum"></div>
+    </div>
+    <div class="tbl-tools">
+      <input type="text" id="bs-q" placeholder="Filter enemy or ability..." style="width:240px">
+      <select id="bs-filt">
+        <option value="all">All 40 Enemies</option>
+        <option value="grind">Best Grinding (2-shot or less)</option>
+        <option value="repel">Repelled at Current Def</option>
+        <option value="casters">Has Spell / Breath</option>
+      </select>
+      <button type="button" class="btn sm subtle" id="bs-reset">Reset Filter</button>
+      <span class="pill" style="font-size:13px">Crit <b>${esc(critDesc().split("(")[0].trim())}</b></span>
+      <span class="pill" style="font-size:13px">Run <b>${esc(RUN_MECH[D.meta.runMechanics] || "Vanilla")}</b></span>
+      <span class="pill" style="font-size:13px">Flute <b>${esc(FLUTE_SCOPE[D.meta.fluteScope] || "Golem only")}</b></span>
+      <span class="count-lbl" id="bs-count"></span>
+    </div>
+    <div class="tbl-scroll tall"><table>
+      <thead><tr>
+        <th class="sort" data-sc="id">Enemy</th>
+        <th class="sort num" data-sc="str">Str</th>
+        <th class="sort num" data-sc="agi">Def</th>
+        <th class="sort num" data-sc="hp">HP</th>
+        <th class="sort num" data-sc="xp">XP</th>
+        <th class="sort num" data-sc="gold">Gold</th>
+        <th class="sort num" data-sc="xphp">XP/HP</th>
+        <th class="num" title="Dodge / 64">Ddg</th>
+        <th class="num" title="Sleep / Stopspell / Hurt resist out of 16">Res (S/St/H)</th>
+        <th>Abilities</th>
+        <th>Zones / Spikes</th>
+        <th class="sort num sep" data-sc="youDmg">You Deal</th>
+        <th class="sort num" data-sc="htk">Hits</th>
+        <th class="sort num" data-sc="enDmg">Takes</th>
+        <th class="num">Repel</th>
+        <th class="num">${D.meta.runMechanics === 4 ? 'Run Cost' : 'Run%'}</th>
+      </tr></thead>
+      <tbody id="bs-body"></tbody>
+    </table></div>
+  `);
+
+  const draw = () => {
+    const lv = D.levels[Number($("#cc-lvl").value) - 1];
+    const b = builds[Number($("#cc-bld").value)];
+    let hp = calcBuildStat(lv, b, "hp");
+    const mp = calcBuildStat(lv, b, "mp");
+    const str = calcBuildStat(lv, b, "str");
+    const agi = calcBuildStat(lv, b, "agi");
+    const dn = $("#cc-dn")?.checked;
+    if (dn) hp = Math.floor(hp * 3 / 4);
+    const atk = str + (WEAPONS[Number($("#cc-wpn").value)]?.[1] || 0) + ($("#cc-ring").checked ? 2 : 0) + (dn ? 10 : 0);
+    const def = Math.floor(agi / 2) + (ARMORS[Number($("#cc-arm").value)]?.[1] || 0) + (SHIELDS[Number($("#cc-shd").value)]?.[1] || 0) + ($("#cc-scale").checked ? 2 : 0);
+    $("#cc-sum").innerHTML = `<span class="stat-chip">HP <b>${hp}</b></span><span class="stat-chip">MP <b>${mp}</b></span><span class="stat-chip">ATK <b>${atk}</b></span><span class="stat-chip">DEF <b>${def}</b></span><span class="stat-chip">STR <b>${str}</b></span><span class="stat-chip">AGI <b>${agi}</b></span>`;
+
+    const q = ($("#bs-q").value || "").toLowerCase();
+    const filt = $("#bs-filt").value;
+    const hero = { lv: lv.lvl, buildName: b.name, hp, mp, str, agi, atk, def };
+    const rows = D.enemies.map(e => {
+      const m = calcEnemyMatchup(e, hero);
+      const xphp = e.hp > 0 ? e.xp / e.hp : 0;
+      return { e, ...m, xphp };
+    }).filter(r => {
+      const ab = (r.e.ab1Name + " " + r.e.ab2Name).toLowerCase();
+      if (q && !(r.e.name.toLowerCase().includes(q) || ab.includes(q))) return false;
+      if (filt === "grind" && (r.htk > 2 || r.e.xp === 0)) return false;
+      if (filt === "repel" && !r.repelled) return false;
+      if (filt === "casters" && !r.e.ab1Pct && !r.e.ab2Pct) return false;
+      return true;
+    });
+
+    const k = bestSort.col, dir = bestSort.dir;
+    $$('[data-pane="bestiary"] th.sort').forEach(th => {
+      if (!th.dataset.lbl) th.dataset.lbl = th.textContent;
+      th.textContent = th.dataset.lbl + (th.dataset.sc === k ? (dir > 0 ? " \u25B2" : " \u25BC") : "");
+    });
+    rows.sort((a, b) => {
+      const va = k in a.e ? a.e[k] : (k === "youDmg" ? a.yAvg : k === "enDmg" ? a.eMax : a[k]);
+      const vb = k in b.e ? b.e[k] : (k === "youDmg" ? b.yAvg : k === "enDmg" ? b.eMax : b[k]);
+      return (va < vb ? -1 : va > vb ? 1 : 0) * dir;
+    });
+
+    $("#bs-count").textContent = `Showing ${rows.length} of ${D.enemies.length}`;
+    if (!rows.length) {
+      $("#bs-body").innerHTML = `<tr class="empty-row"><td colspan="16">No enemies match your filter.</td></tr>`;
+      return;
+    }
+
+    $("#bs-body").innerHTML = rows.map(r => {
+      const e = r.e;
+      const abs = [];
+      if (e.ab1Pct) abs.push(`${e.ab1Name} ${e.ab1Pct}%`);
+      if (e.ab2Pct) abs.push(`${e.ab2Name} ${e.ab2Pct}%`);
+      const zChips = [];
+      for (const g of D.zones.groups) {
+        const cnt = g.enemies.filter(x => x === e.id).length;
+        if (!cnt) continue;
+        const onOw = D.zones.grid.includes(g.zone);
+        const title = `Zone ${g.zone} (${cnt}/5)${onOw ? ' - click to view zone' : ' - dungeon zone'}`;
+        zChips.push(`<button type="button" class="zchip ${g.zone===0?'z0':''}" data-jump-zone="${g.zone}" title="${esc(title)}">Z${g.zone}${cnt>1?'x'+cnt:''}</button>`);
+      }
+      for (const enc of D.encounters) {
+        if (enc.enemyId !== e.id) continue;
+        const attr = enc.map === 1 ? `data-jump-ow="${enc.x},${enc.y},${esc(enc.enemy)}"` : `data-jump-floor="${enc.map},${enc.x},${enc.y}"`;
+        zChips.push(`<button type="button" class="zchip gd" ${attr} title="${esc(enc.place + ' (' + enc.x + ',' + enc.y + ') - ' + enc.guardsItem)}">${enc.fixed ? 'Spike' : 'Guard'}</button>`);
+      }
+      const htkCol = r.htk <= 1 ? "var(--green)" : r.htk <= 2 ? "var(--gold)" : r.htk >= 8 ? "var(--red)" : "#fff";
+      return `<tr>
+        <td>${enemyBtn(e.id, { h: 24, bold: true })}</td>
+        <td class="num">${e.str}</td>
+        <td class="num">${e.agi}</td>
+        <td class="num">${e.hp}</td>
+        <td class="num"><b style="color:var(--cyan)">${e.xp}</b></td>
+        <td class="num"><b style="color:var(--gold)">${e.gold}</b></td>
+        <td class="num" style="color:var(--soft)">${r.xphp.toFixed(2)}</td>
+        <td class="num">${e.dodge}</td>
+        <td class="num" style="color:var(--soft)">${e.sleepRes}/${e.stopRes}/${e.hurtRes}</td>
+        <td style="font-size:13.5px">${abs.length ? esc(abs.join(", ")) : '<span style="color:var(--muted)">-</span>'}</td>
+        <td>${zChips.length ? zChips.join("") : '<span style="color:var(--muted)">-</span>'}</td>
+        <td class="num sep">${r.yMin}-${r.yMax}</td>
+        <td class="num" style="color:${htkCol}"><b>${r.htk > 99 ? '99+' : r.htk}</b></td>
+        <td class="num" style="color:${r.eMax >= hp * 0.4 ? 'var(--red)' : 'var(--soft)'}">${r.eMin}-${r.eMax}</td>
+        <td class="num">${r.isBoss ? '<span style="color:var(--muted)">Boss</span>' : r.repelled ? '<span class="tag sale">YES</span>' : `<span style="color:var(--muted)">Def ${r.repelDef}+</span>`}</td>
+        <td class="num" title="${esc(r.runTitle)}">${esc(r.runLabel)}</td>
+      </tr>`;
+    }).join("");
+  };
+
+  drawBestiaryFn = draw;
+  const syncFromBestiary = () => {
+    if ($("#hr-wpn") && $("#cc-wpn")) $("#hr-wpn").value = $("#cc-wpn").value;
+    if ($("#hr-arm") && $("#cc-arm")) $("#hr-arm").value = $("#cc-arm").value;
+    if ($("#hr-shd") && $("#cc-shd")) $("#hr-shd").value = $("#cc-shd").value;
+    if ($("#hr-ring") && $("#cc-ring")) $("#hr-ring").checked = $("#cc-ring").checked;
+    if ($("#hr-scale") && $("#cc-scale")) $("#hr-scale").checked = $("#cc-scale").checked;
+    if ($("#hr-dn") && $("#cc-dn")) $("#hr-dn").checked = $("#cc-dn").checked;
+    if (drawHeroGrowthFn) drawHeroGrowthFn();
+  };
+  $$("#cc-lvl,#cc-bld,#bs-filt").forEach(el => { if (el) el.onchange = draw; });
+  $$("#cc-wpn,#cc-arm,#cc-shd,#cc-ring,#cc-scale,#cc-dn").forEach(el => { if (el) el.onchange = () => { draw(); syncFromBestiary(); }; });
+  $("#bs-q").oninput = draw;
+  $("#bs-reset").onclick = () => { $("#bs-q").value = ""; $("#bs-filt").value = "all"; bestSort = { col: "id", dir: 1 }; draw(); };
+  $$('[data-pane="bestiary"] th.sort').forEach(th => th.onclick = () => {
+    const c = th.dataset.sc;
+    if (bestSort.col === c) bestSort.dir *= -1; else { bestSort.col = c; bestSort.dir = c === "id" ? 1 : -1; }
+    draw();
+  });
+  draw();
+}
+
+/* ---------- 9. ZONES & ENCOUNTERS TAB ---------- */
+let selZone = 0;
+let drawZoneGridFn = null;
+function selectZone(z) {
+  selZone = z;
+  if (drawZoneGridFn) drawZoneGridFn();
+}
+function renderZones() {
+  const mapById = Object.fromEntries(D.floors.map(f => [f.map, f.name]));
+  const pane = $('[data-pane="zones"]');
+  pane.innerHTML =
+    wrapVeil("zn_grid", "8x8 Overworld Zone Grid", `
+      <div class="grid2" style="align-items:start">
+        <div>
+          <div class="zgrid" id="zgrid"></div>
+          <div class="legend-row" style="justify-content:flex-start;margin-top:10px">
+            <span><i class="lg-dot" style="background:#0c2214;border-color:var(--green)"></i>Zone 0 (Start)</span>
+            <span><i class="lg-dot" style="background:#0c2233;border-color:var(--cyan)"></i>Selected Zone</span>
+            <span style="color:var(--muted)">Click any cell to inspect</span>
+          </div>
+        </div>
+        <div class="inspector" id="zn-inspect"></div>
+      </div>
+    `) +
+    wrapVeil("zn_groups", "All 20 Enemy Zones", `
+      <div class="tbl-tools">
+        <span style="font-size:13.5px;color:var(--soft)">Sort by:</span>
+        <div class="seg" id="zn-sort">
+          <button type="button" data-zs="zone" class="active">Zone #</button>
+          <button type="button" data-zs="xp">Avg XP</button>
+          <button type="button" data-zs="gold">Avg Gold</button>
+        </div>
+      </div>
+      <div class="tbl-scroll tall"><table>
+        <thead><tr><th class="num">Zone</th><th>Enemies (5 Slots)</th><th class="num">OW Cells</th><th class="num">Avg XP</th><th class="num">Avg Gold</th><th>Dungeon Floors</th></tr></thead>
+        <tbody id="zn-groups-body"></tbody>
+      </table></div>
+    `) +
+    wrapVeil("zn_enc", `Fixed Encounter Spikes & Treasure Guards (${D.encounters.length})`, `<div class="tbl-scroll"><table>
+      <thead><tr><th>Type</th><th>Place</th><th>Coords</th><th>Enemy</th><th>Guards</th><th style="width:76px">Jump</th></tr></thead>
+      <tbody>${D.encounters.length ? D.encounters.map(e => `<tr>
+        <td>${e.fixed ? '<span class="tag diff">Fixed Spike</span>' : '<span class="tag guard">Treasure Guard</span>'}</td>
+        <td><b>${esc(e.place)}</b></td>
+        <td style="white-space:nowrap">(${e.x}, ${e.y})</td>
+        <td>${enemyBtn(e.enemyId, { h: 22, bold: true, sub: enemyAbBadges(D.enemies[e.enemyId]) })}</td>
+        <td>${esc(e.guardsItem)}</td>
+        <td>${e.map === 1 ? `<button class="btn sm" data-jump-ow="${e.x},${e.y},${esc(e.enemy)}">Map</button>` : `<button class="btn sm" data-jump-floor="${e.map},${e.x},${e.y}">Floor</button>`}</td>
+      </tr>`).join("") : '<tr class="empty-row"><td colspan="6">No fixed spikes or treasure guards in this seed.</td></tr>'}</tbody>
+    </table></div>`);
+
+  let znSort = "zone";
+  const drawGroups = () => {
+    const list = D.zones.groups.map(g => {
+      const avgXp = g.enemies.reduce((s, id) => s + D.enemies[id].xp, 0) / 5;
+      const avgG  = g.enemies.reduce((s, id) => s + D.enemies[id].gold, 0) / 5;
+      const owCells = D.zones.grid.filter(z => z === g.zone).length;
+      return { g, avgXp, avgG, owCells };
+    });
+    if (znSort === "xp") list.sort((a, b) => b.avgXp - a.avgXp || a.g.zone - b.g.zone);
+    else if (znSort === "gold") list.sort((a, b) => b.avgG - a.avgG || a.g.zone - b.g.zone);
+    else list.sort((a, b) => a.g.zone - b.g.zone);
+
+    $("#zn-groups-body").innerHTML = list.map(({ g, avgXp, avgG, owCells }) => {
+      const fls = g.dungeonMaps.map(m => `<button type="button" class="xlink" data-jump-floor="${m}">${esc(mapById[m] || m)}</button>`).join(", ");
+      return `<tr>
+        <td class="num" style="white-space:nowrap">
+          <button type="button" class="btn sm" data-jump-zone="${g.zone}"><b>Z${g.zone}</b></button>
+          ${owCells ? `<button type="button" class="btn sm subtle" data-jump-ow-zone="${g.zone}" title="Highlight Zone ${g.zone} on World Map">Map</button>` : ''}
+        </td>
+        <td><div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center">${g.enemies.map(id => enemyBtn(id, { h: 20 })).join("")}</div></td>
+        <td class="num" style="color:${owCells ? '#fff' : 'var(--muted)'}">${owCells || '-'}</td>
+        <td class="num" style="color:var(--cyan)"><b>${avgXp.toFixed(1)}</b></td>
+        <td class="num" style="color:var(--gold)"><b>${avgG.toFixed(1)}</b></td>
+        <td style="font-size:13.5px;color:var(--soft)">${fls || "-"}</td>
+      </tr>`;
+    }).join("");
+  };
+  $$("#zn-sort button").forEach(btn => btn.onclick = () => {
+    znSort = btn.dataset.zs;
+    $$("#zn-sort button").forEach(b => b.classList.toggle("active", b === btn));
+    drawGroups();
+  });
+  drawGroups();
+
+  const drawGrid = () => {
+    $("#zgrid").innerHTML = D.zones.grid.map((z, idx) => {
+      const cx = idx % 8, cy = Math.floor(idx / 8);
+      const cls = ["zcell", z === 0 ? "z0" : "", z === selZone ? "same" : ""].join(" ");
+      return `<div class="${cls}" data-zc="${z}" data-ci="${idx}">${z}<small>${cx*15},${cy*15}</small></div>`;
+    }).join("");
+    $$("#zgrid .zcell").forEach(el => el.onclick = () => { selZone = Number(el.dataset.zc); drawGrid(); });
+    const grp = D.zones.groups[selZone];
+    const fls = grp.dungeonMaps.map(m => `<button type="button" class="xlink" data-jump-floor="${m}">${esc(mapById[m] || m)}</button>`).join(", ");
+    const owCells = D.zones.grid.filter(z => z === selZone).length;
+    const avgXp = (grp.enemies.reduce((s, id) => s + D.enemies[id].xp, 0) / 5).toFixed(1);
+    const avgG = (grp.enemies.reduce((s, id) => s + D.enemies[id].gold, 0) / 5).toFixed(1);
+    $("#zn-inspect").innerHTML = `
+      <h3>
+        <span>Zone ${selZone}</span>
+        ${owCells ? `<button type="button" class="btn sm gold" data-jump-ow-zone="${selZone}">Show ${owCells} ${owCells===1?'Cell':'Cells'} on Map</button>` : '<span class="tag muted">Dungeon Only</span>'}
+      </h3>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+        <span class="pill cyan">Avg XP <b>${avgXp}</b></span>
+        <span class="pill">Avg Gold <b>${avgG} G</b></span>
+        <span class="pill">OW Cells <b>${owCells}</b></span>
+      </div>
+      ${fls ? `<div style="font-size:14px;color:var(--cyan);margin-bottom:10px">Dungeon floors: ${fls}</div>` : ''}
+      <div style="display:flex;flex-direction:column;gap:7px">${grp.enemies.map((id, slot) => {
+        const e = D.enemies[id];
+        return `<div>${enemyBtn(id, { h: 26, bold: true, extra: `Slot ${slot+1} | HP ${e.hp} | Str ${e.str} | Def ${e.agi} | XP ${e.xp} | ${e.gold}G`, sub: enemyAbBadges(e) })}</div>`;
+      }).join("")}</div>`;
+  };
+  drawZoneGridFn = drawGrid;
+  drawGrid();
+}
+
+/* ---------- 10. STAIR SHUFFLE & DUNGEON ROUTES TAB ---------- */
+function renderTreeUl(nodes) {
+  if (!nodes || !nodes.length) return "";
+  return `<ul class="tree-ul">${nodes.map(n => {
+    if (n.kind === "stair") {
+      return `<li><button class="hop-chip" data-jump-floor="${n.map},${n.x},${n.y}">${esc(n.label)} <span style="color:var(--muted)">(${n.x},${n.y})</span></button>${renderTreeUl(n.children)}</li>`;
+    }
+    return `<li><button class="hop-end" data-jump-floor="${n.map}">${esc(n.label)}</button></li>`;
+  }).join("")}</ul>`;
+}
+
+function renderStairs() {
+  const rotMod = D.special.rotations.filter(r => r.mask).length;
+  const charlockModes = [
+    D.meta.freeCharlock && "Free",
+    D.meta.openCharlock && "Open",
+    D.meta.shortCharlock && "Short",
+    D.meta.easyCharlock && "Easy",
+  ].filter(Boolean);
+
+  const kpRows = D.stairs.keyPaths.map((kp, idx) => {
+    const chain = kp.hops.map(h =>
+      `<button class="hop-chip" data-route-hop="${idx},${h.map},${h.x},${h.y}">${esc(h.label)}</button><span class="hop-arr">&rarr;</span>`
+    ).join("") + `<button class="hop-end" data-route-hop="${idx},${kp.targetMap},${kp.targetX},${kp.targetY}">${esc(kp.targetMapName)} (${kp.targetX},${kp.targetY})</button>`;
+    return `<tr class="row-key">
+      <td><b>${esc(kp.label)}</b></td>
+      <td><b>${esc(kp.entrance)}</b></td>
+      <td class="num">${kp.steps}</td>
+      <td><div class="hop-chain">${chain}</div></td>
+    </tr>`;
+  }).join("");
+
+  const treesHtml = `<div class="grid2">${D.stairs.trees.map(tr => `
+    <div style="background:var(--panel2);border:1px solid var(--line);padding:11px 13px;border-radius:5px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;border-bottom:1px solid var(--line-subtle);padding-bottom:6px">
+        <b style="color:var(--gold);font-size:15.5px">${esc(tr.entrance)} &rarr; ${esc(tr.startMapName)}</b>
+        <button class="btn sm" data-jump-floor="${tr.startMap}">Open Floor</button>
+      </div>
+      ${renderTreeUl(tr.children)}
+    </div>
+  `).join("")}</div>`;
+
+  const rotHtml = D.special.rotations.length ? wrapVeil("st_rot", `Rotated / Mirrored Dungeon Floors (${rotMod} of ${D.special.rotations.length} modified)`, `
+    <div class="tbl-tools">
+      <div class="seg" id="rot-filt">
+        <button type="button" data-rf="mod" class="active">Modified Only (${rotMod})</button>
+        <button type="button" data-rf="all">All Floors (${D.special.rotations.length})</button>
+      </div>
+    </div>
+    <div class="tbl-scroll"><table>
+      <thead><tr><th>Dungeon Floor</th><th>Transform</th><th style="width:76px">Jump</th></tr></thead>
+      <tbody id="rot-body"></tbody>
+    </table></div>
+  `) : "";
+
+  $('[data-pane="stairs"]').innerHTML =
+    wrapVeil("st_kp", `Shortest Dungeon Routes (${D.stairs.keyPaths.length})`, `
+      <div class="summary-strip">
+        <span class="pill ${D.stairs.shuffled ? 'cyan' : ''}">Stair Shuffle <b>${D.stairs.shuffled ? 'ON' : 'Off'}</b></span>
+        <span class="pill ${rotMod ? 'warn' : ''}">Rotations <b>${D.meta.rotateDungeons ? `${rotMod} / ${D.special.rotations.length}` : 'Off'}</b></span>
+        <span class="pill">Charlock <b>${charlockModes.length ? charlockModes.join(" + ") : 'Vanilla'}</b></span>
+        <span style="color:var(--soft);font-size:13.5px;margin-left:auto">Click any stair chip to open its floor map with numbered route steps.</span>
+      </div>
+      <div class="tbl-scroll"><table>
+        <thead><tr><th>Target</th><th>Start Entrance</th><th class="num">Steps</th><th>Stair-by-Stair Path</th></tr></thead>
+        <tbody>${kpRows || '<tr class="empty-row"><td colspan="4">No key items inside the shuffled dungeons.</td></tr>'}</tbody>
+      </table></div>
+    `) +
+    wrapVeil("st_trees", "Full Navigation Trees (All 4 Dungeon Entrances)", treesHtml) +
+    rotHtml;
+
+  if (D.special.rotations.length) {
+    let rfMode = rotMod ? "mod" : "all";
+    const drawRot = () => {
+      const list = rfMode === "mod" ? D.special.rotations.filter(r => r.mask) : D.special.rotations;
+      $("#rot-body").innerHTML = list.length ? list.map(r => `<tr>
+        <td><button type="button" class="xlink" data-jump-floor="${r.map}"><b>${esc(r.mapName)}</b></button></td>
+        <td>${r.mask ? `<span class="tag diff">${esc(r.label)}</span>` : '<span class="tag muted">Original</span>'}</td>
+        <td><button class="btn sm" data-jump-floor="${r.map}">Floor</button></td>
+      </tr>`).join("") : `<tr class="empty-row"><td colspan="3">No dungeon floors were rotated or mirrored.</td></tr>`;
+    };
+    $$("#rot-filt button").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.rf === rfMode);
+      btn.onclick = () => {
+        rfMode = btn.dataset.rf;
+        $$("#rot-filt button").forEach(b => b.classList.toggle("active", b === btn));
+        drawRot();
+      };
+    });
+    drawRot();
+  }
+}
+
+/* ---------- 11. FLAGS & AUDIO TAB ---------- */
+function renderFlags() {
+  const onCount = D.flags.filter(f => f.on).length;
+  const rolledCount = D.flags.filter(f => f.rolled).length;
+
+  /* Non-spoiler seed identity reference (safe even in Veil mode) */
+  const seedRefHtml = `
+    <div class="win">
+      <div class="win-title">Seed &amp; Flag Reference</div>
+      <div class="summary-strip" style="margin-bottom:0">
+        <span class="pill">Version <b>${esc(D.meta.version)}</b></span>
+        <span class="pill">Seed <b>${esc(D.meta.seed)}</b></span>
+        <span class="pill">Checksum <b>${esc(D.meta.checksum.slice(0, 6))}</b><span style="color:var(--muted)">${esc(D.meta.checksum.slice(6))}</span></span>
+        ${D.meta.titleChecksumShown === false ? '<span class="pill warn"><b>Omitted from Title Screen</b></span>' : ''}
+        ${D.meta.apMode ? `<span class="pill cyan">Archipelago <b>${esc(D.meta.apSlot || "(unspecified)")}</b></span>` : ''}
+      </div>
+      <div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--panel2);border:1px solid var(--line);padding:8px 12px;border-radius:4px">
+        <span style="font-size:12.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em">Flag Code</span>
+        <code style="flex:1;color:var(--gold);word-break:break-all;font-size:14.5px">${esc(D.meta.flags)}</code>
+        <button type="button" class="btn sm gold" id="fl-copy-flags">Copy Flags</button>
+      </div>
+    </div>`;
+
+  /* Audio & Music (always visible here so Fairy Flute, Theme Music & Custom Music tracks are clear) */
+  const customTracks = Array.isArray(D.special.music.customTracks) ? D.special.music.customTracks : [];
+  const hasThemeMusic = !D.special.music.disabled && !!D.special.music.themeMusic;
+  const hasCustomPack = !D.special.music.disabled && !hasThemeMusic && (customTracks.length > 0 || !!D.special.music.customPack || !!flagByName("Custom Music Pack")?.on);
+  const hasTrackList = hasThemeMusic || hasCustomPack;
+  const themeMusicLabel = D.special.music.themeName || flagByName("Theme Music")?.value || "On";
+  const musicMode = D.special.music.disabled
+    ? "Disabled"
+    : hasThemeMusic
+      ? (customTracks.length ? `Theme Music: ${themeMusicLabel} (${customTracks.length} ${customTracks.length === 1 ? "track" : "tracks"})` : `Theme Music: ${themeMusicLabel}`)
+      : hasCustomPack
+        ? (customTracks.length ? `Custom Music Pack (${customTracks.length} ${customTracks.length === 1 ? "track" : "tracks"})` : "Custom Music Pack")
+        : D.special.music.randomized ? "Randomized" : "Vanilla";
+  const fluteIsRand = !!flagByName("Randomize Flute Music")?.on || (D.special.fluteSong && D.special.fluteSong !== "Vanilla");
+
+  const customMusicTableHtml = (customTracks.length > 0 && !D.special.music.disabled) ? (() => {
+    const renderHalf = list => `
+      <div class="tbl-scroll"><table>
+        <thead><tr><th style="width:180px">Slot</th><th>Track</th></tr></thead>
+        <tbody>${list.map(t => `<tr title="Bank ${t.bank} (${t.size} B)">
+          <td style="color:var(--soft)">${esc(t.slot)}</td>
+          <td><b>${esc(t.title)}</b></td>
+        </tr>`).join("")}</tbody>
+      </table></div>`;
+    if (customTracks.length <= 6) return `<div style="margin-top:12px">${renderHalf(customTracks)}</div>`;
+    const mid = Math.ceil(customTracks.length / 2);
+    return `<div class="grid2" style="margin-top:12px">${renderHalf(customTracks.slice(0, mid))}${renderHalf(customTracks.slice(mid))}</div>`;
+  })() : (hasCustomPack ? `<div style="margin-top:10px;color:var(--muted);font-size:13.5px">Custom Music Pack active (re-roll on the latest build to list individual tracks).</div>` : "");
+
+  const musicTableHtml = (D.special.music.randomized && !D.special.music.disabled && !hasTrackList) ? `
+    <div class="grid2" style="margin-top:12px">
+      ${[D.special.music.tracks.slice(0, 15), D.special.music.tracks.slice(15)].map(half => `
+        <div class="tbl-scroll"><table>
+          <thead><tr><th>Area</th><th>Assigned Track</th></tr></thead>
+          <tbody>${half.map(t => `<tr>
+            <td>${t.map === 1 ? `<button type="button" class="xlink" data-jump-tab="overworld">${esc(t.name)}</button>` : `<button type="button" class="xlink" data-jump-floor="${t.map}">${esc(t.name)}</button>`}</td>
+            <td><b>${esc(t.songName)}</b></td>
+          </tr>`).join("")}</tbody>
+        </table></div>
+      `).join("")}
+    </div>` : "";
+
+  const audioHtml = wrapVeil("fl_music", "Audio & Music", `
+    <div class="summary-strip" style="margin-bottom:0">
+      <span class="pill ${hasTrackList ? 'ok' : D.special.music.disabled ? 'warn' : ''}">Music <b>${esc(musicMode)}</b></span>
+      <span class="pill ${fluteIsRand ? 'cyan' : ''}" title="Built-in Fairy Flute tune (controlled by Randomize Flute Music, not custom music packs)">Fairy Flute <b>${esc(D.special.fluteSong)}</b>${fluteIsRand ? ' <span style="color:var(--muted);font-size:12.5px">(built-in)</span>' : ''}</span>
+      ${D.special.music.randomized && !D.special.music.disabled && !hasTrackList ? `
+        <span class="pill">Battle <b>${esc(D.special.music.battleSong)}</b></span>
+        <span class="pill purple">DL Battle <b>${esc(D.special.music.dlBattleSong)}</b></span>
+      ` : ''}
+    </div>
+    ${customMusicTableHtml}
+    ${musicTableHtml}
+  `);
+
+  const notesHtml = D.special.notes.trim() ? wrapVeil("fl_notes", "Build Notes", `<pre style="margin:0;white-space:pre-wrap;color:var(--soft);font-size:14px">${esc(D.special.notes.trim())}</pre>`) : "";
+
+  $('[data-pane="flags"]').innerHTML =
+    seedRefHtml +
+    wrapVeil("fl_flags", `All Flags (${onCount} active / ${D.flags.length} total)`, `
+      <div class="tbl-tools">
+        <div class="seg" id="fl-filt">
+          <button type="button" data-ff="all" class="active">All (${D.flags.length})</button>
+          <button type="button" data-ff="on">Enabled (${onCount})</button>
+          ${rolledCount ? `<button type="button" data-ff="rolled">Rolled (${rolledCount})</button>` : ''}
+        </div>
+        <input type="text" id="fl-q" placeholder="Filter flag name or category..." style="width:260px">
+        <span class="count-lbl" id="fl-count"></span>
+      </div>
+      <div class="flag-grid" id="fl-grid"></div>
+    `, rolledCount ? `<span class="tag rolled">*ROLLED = picked from Random/Maybe</span>` : "") +
+    audioHtml + notesHtml;
+
+  $("#fl-copy-flags").onclick = () => copyTextSafe(D.meta.flags, "Flags copied");
+
+  let ffMode = "all";
+  const drawFlags = () => {
+    const q = ($("#fl-q").value || "").toLowerCase();
+    const tabs = [...new Set(D.flags.map(f => f.tab))];
+    let totalShown = 0;
+    const cards = tabs.map(tab => {
+      const list = D.flags.filter(f => {
+        if (f.tab !== tab) return false;
+        if (ffMode === "on" && !f.on) return false;
+        if (ffMode === "rolled" && !f.rolled) return false;
+        if (q && !(f.tab + " " + f.name + " " + f.value).toLowerCase().includes(q)) return false;
+        return true;
+      });
+      if (!list.length) return "";
+      totalShown += list.length;
+      const tabOn = list.filter(f => f.on).length;
+      return `<div class="flag-card">
+        <h3><span>${esc(tab)}</span><small>${tabOn}/${list.length} on</small></h3>
+        ${list.map(f =>
+          `<div class="flag-row ${f.on ? 'on' : 'off'}"><span class="fname">${esc(f.name)} ${f.rolled ? '<span class="tag rolled">*ROLLED</span>' : ''}</span><span class="fval">${esc(f.value)}</span></div>`
+        ).join("")}
+      </div>`;
+    }).filter(Boolean).join("");
+    $("#fl-grid").innerHTML = cards || `<div style="color:var(--muted);padding:12px">No flags match your filter.</div>`;
+    $("#fl-count").textContent = `Showing ${totalShown} of ${D.flags.length}`;
+  };
+  $$("#fl-filt button").forEach(btn => btn.onclick = () => {
+    ffMode = btn.dataset.ff;
+    $$("#fl-filt button").forEach(b => b.classList.toggle("active", b === btn));
+    drawFlags();
+  });
+  $("#fl-q").oninput = drawFlags;
+  drawFlags();
+}
+
+/* ---------- Global Search (Ctrl+K) ---------- */
+function buildSearchIndex() {
+  const idx = [];
+  for (const k of D.keyItems) if (k.found) idx.push({ cat: "Key Item", text: k.item, sub: `${k.place} (${k.x},${k.y})`, go: () => k.map === 1 ? focusOverworldTile(k.x, k.y, k.item) : jumpToFloor(k.map, k.x, k.y) });
+  for (const c of D.chests) idx.push({ cat: "Chest", text: `${c.item} in ${c.place}`, sub: `(${c.x},${c.y})${c.guard ? ' - '+c.guard : ''}`, go: () => jumpToFloor(c.map, c.x, c.y) });
+  for (const s of D.searches) idx.push({ cat: "Search", text: `${s.item} in ${s.mapName}`, sub: s.tokenHint || `(${s.x},${s.y})`, go: () => s.map === 1 ? focusOverworldTile(s.x, s.y, s.item) : jumpToFloor(s.map, s.x, s.y) });
+  for (const p of D.places) idx.push({ cat: "Place", text: p.name + (p.origName ? " (" + p.origName + ")" : ""), sub: p.fromMap === 1 ? `(${p.x},${p.y})` : p.fromMapName, go: () => p.fromMap === 1 ? focusOverworldTile(p.x, p.y, p.name) : jumpToFloor(p.toMap, p.toX, p.toY) });
+  for (const s of D.shops) if (s.present) for (const it of s.items) idx.push({ cat: "Shop", text: `${it.name} (${it.price} G)`, sub: `${s.mapName} ${s.kind}`, go: () => { switchTab("shops"); $("#sh-q").value = it.name; $("#sh-q").dispatchEvent(new Event("input")); } });
+  for (const e of D.enemies) idx.push({ cat: "Enemy", text: e.name, sub: `HP ${e.hp} | XP ${e.xp} | ${e.gold}G`, go: () => openEnemyCard(e.id) });
+  for (const sp of D.spells) idx.push({ cat: "Spell", text: `${sp.name} (Lv ${sp.level}, ${sp.mp} MP)`, sub: sp.vanillaName, go: () => switchTab("hero") });
+  for (const v of D.vendors) idx.push({ cat: "Vendor", text: `${v.kind} in ${v.toMapName}`, sub: `from ${v.fromMapName}`, go: () => jumpToFloor(v.toMap, v.toX, v.toY) });
+  for (const kp of D.stairs.keyPaths) idx.push({ cat: "Route", text: `${kp.label} via ${kp.entrance}`, sub: `${kp.steps} steps`, go: () => switchTab("stairs") });
+  if (Array.isArray(D.special.music.customTracks)) {
+    for (const t of D.special.music.customTracks) idx.push({ cat: "Music", text: t.title, sub: t.slot, go: () => switchTab("flags") });
+  }
+  return idx;
+}
+
+/* ---------- Plain-Text Export ---------- */
+function buildPlainText() {
+  const lines = [];
+  lines.push(`DWR ${D.meta.version} - Spoiler Log`);
+  lines.push(`Seed: ${D.meta.seed}`);
+  lines.push(`Flags: ${D.meta.flags}`);
+  lines.push(`Checksum: ${D.meta.checksum}${D.meta.titleChecksumShown === false ? ' (omitted from title screen)' : ''}`);
+  if (D.meta.apMode) lines.push(`Archipelago Slot: ${D.meta.apSlot || '(unspecified)'}`);
+  lines.push(`Map: ${D.meta.biome ? D.meta.biome + " (" + D.meta.mapSize + ")" : D.meta.mapMode}`);
+  lines.push(`Gold Chests: ${D.meta.goldMin}-${D.meta.goldMax} G | Max Keys: ${D.meta.maxKeys} | Max Herbs: ${D.meta.maxHerbs}`);
+  lines.push(`Crit Chance: ${critDesc()} | Build Mode: ${BUILD_MODE[D.meta.buildMode]} | Flute: ${D.special.fluteSong}`);
+  const onFlags = D.flags.filter(f => f.on).map(f => `${f.name}: ${f.value}${f.rolled ? ' (*ROLLED)' : ''}`);
+  if (onFlags.length) {
+    lines.push("");
+    lines.push("== Enabled Flags ==");
+    for (const fl of onFlags) lines.push("  " + fl);
+  }
+  if (D.keyItems.length) {
+    lines.push("");
+    lines.push("== Key Items ==");
+    for (const k of D.keyItems) lines.push(`  ${k.item.padEnd(20)} ${k.found ? `${k.place} (${k.x},${k.y})${k.guard ? ' ['+k.guard+']' : ''}` : 'not in this seed'}`);
+  }
+  lines.push("");
+  lines.push("== Places ==");
+  for (const p of D.places) lines.push(`  ${p.name.padEnd(22)} ${p.fromMap===1 ? `(${p.x},${p.y})` : `inside ${p.fromMapName}`}${p.origName ? ` (${p.origName})` : ''}`);
+  if (D.rafts.length) {
+    lines.push("");
+    lines.push("== Earth Raft Docks ==");
+    for (const r of D.rafts) lines.push(`  ${r.name.padEnd(22)} (${r.x},${r.y})`);
+  }
+  lines.push("");
+  lines.push("== Chests ==");
+  for (const c of D.chests) lines.push(`  ${c.place.padEnd(22)} (${String(c.x).padStart(2)},${String(c.y).padStart(2)})  ${c.item}${c.guard ? ' ['+c.guard+']' : ''}`);
+  lines.push("");
+  lines.push("== Search Spots ==");
+  for (const s of D.searches) lines.push(`  ${s.mapName.padEnd(16)} (${String(s.x).padStart(2)},${String(s.y).padStart(2)})  ${s.item}${s.guard ? ' ['+s.guard+']' : ''}${s.tokenHint ? '  ' + s.tokenHint : ''}`);
+  lines.push("");
+  lines.push("== Inns, Keys & Shops ==");
+  lines.push("  Inns: " + D.inns.map(i => `${i.name} ${i.price}G`).join(", "));
+  lines.push("  Keys: " + (D.meta.noKeys ? "No Keys mode" : D.keys.prices.map(k => `${k.name} ${k.price}G`).join(", ") + ` (resale ${D.keys.resale}G)`));
+  for (const s of D.shops) if (s.present && s.items.length) lines.push(`  ${(s.mapName + " " + s.kind + (s.label ? " ("+s.label+")" : "")).padEnd(28)} ${s.items.map(it => `${it.name} (${it.price}G)`).join(", ")}`);
+  if (D.sales.length) {
+    lines.push("  Summer Sales: " + D.sales.map(s => `${s.name} ${s.salePrice}G (-${s.pctOff}%)`).join(", "));
+  }
+  if (D.vendors.length) {
+    lines.push("");
+    lines.push("== Shuffled Vendors ==");
+    for (const v of D.vendors) lines.push(`  ${v.toMapName} (${v.toX},${v.toY}): ${v.kind} from ${v.fromMapName} (${v.fromX},${v.fromY})${v.isDragonlord ? ' [DRAGONLORD]' : ''}`);
+  }
+  if (D.encounters.length) {
+    lines.push("");
+    lines.push("== Fixed Spikes & Treasure Guards ==");
+    for (const e of D.encounters) lines.push(`  ${(e.fixed ? 'Spike' : 'Guard').padEnd(6)} ${e.place.padEnd(20)} (${e.x},${e.y})  ${e.enemy}${e.guardsItem ? ' -> ' + e.guardsItem : ''}`);
+  }
+  lines.push("");
+  lines.push("== Special Locations ==");
+  const dl = D.special.dragonlord, pr = D.special.princess;
+  lines.push(`  Dragonlord: ${D.meta.freeCharlock ? 'Free Charlock (warps beside DL)' : dl.disguised ? `${dl.disguise} in ${dl.location} (${dl.x},${dl.y})` : `Charlock Throne (${dl.x},${dl.y})`}`);
+  lines.push(`  Princess Gwaelin: ${pr.mapName} (${pr.x},${pr.y}) [Guard: ${pr.guardEnemy} at (${pr.guardX},${pr.guardY})]`);
+  if (D.special.rotations.some(r => r.mask)) {
+    lines.push("  Rotated Dungeons: " + D.special.rotations.filter(r => r.mask).map(r => `${r.mapName} (${r.label})`).join(", "));
+  }
+  if (D.special.hints.length) {
+    lines.push("");
+    lines.push("== Geography Hints ==");
+    for (const h of D.special.hints) lines.push("  " + h.text);
+  }
+  lines.push("");
+  lines.push("== Spells ==");
+  for (const s of D.spells) lines.push(`  ${s.name.padEnd(12)} Lv ${String(s.level).padStart(2)}  ${s.mp} MP`);
+  if (D.stairs.keyPaths.length) {
+    lines.push("");
+    lines.push("== Dungeon Routes ==");
+    for (const kp of D.stairs.keyPaths) lines.push(`  ${kp.label.padEnd(24)} from ${kp.entrance}: ${kp.hops.map(h=>h.label).join(" > ")}${kp.hops.length ? " > " : ""}(${kp.targetMapName})`);
+  }
+  if (Array.isArray(D.special.music.customTracks) && D.special.music.customTracks.length) {
+    lines.push("");
+    lines.push(D.special.music.themeMusic ? `== Theme Music (${D.special.music.themeName || "On"}) ==` : "== Custom Music Pack ==");
+    for (const t of D.special.music.customTracks) lines.push(`  ${t.slot.padEnd(22)} ${t.title}`);
+  }
+  if (D.special.notes.trim()) {
+    lines.push("");
+    lines.push("== Build Notes ==");
+    lines.push(D.special.notes.trim());
+  }
+  return lines.join("\n");
+}
+
+/* ---------- Wire Global Events ---------- */
+function boot() {
+  decodeMonsterSprites();
+  renderHeader();
+  renderOverview();
+  renderFloorsTab();
+  renderTreasures();
+  renderPlaces();
+  renderShops();
+  renderHero();
+  renderBestiary();
+  renderZones();
+  renderStairs();
+  renderFlags();
+  updateProgressUI();
+
+  document.addEventListener("change", e => {
+    if (e.target.matches("input.chk[data-prog]")) toggleDone(e.target.dataset.prog);
+  });
+  document.addEventListener("click", e => {
+    const dlg = $("#enemy-dlg");
+    if (dlg && e.target === dlg) { dlg.close(); return; }
+    const ec = e.target.closest("[data-enemy-card]");
+    if (ec) { openEnemyCard(Number(ec.dataset.enemyCard)); return; }
+    const jz = e.target.closest("[data-jump-zone]");
+    if (jz) {
+      if (dlg?.open) dlg.close();
+      selectZone(Number(jz.dataset.jumpZone));
+      switchTab("zones");
+      $("#zn-inspect")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    const joz = e.target.closest("[data-jump-ow-zone]");
+    if (joz) {
+      if (dlg?.open) dlg.close();
+      focusOverworldZone(Number(joz.dataset.jumpOwZone));
+      return;
+    }
+    const jt = e.target.closest("[data-jump-tab]");
+    if (jt) {
+      if (dlg?.open) dlg.close();
+      switchTab(jt.dataset.jumpTab);
+      return;
+    }
+    const fs = e.target.closest("[data-filter-shop]");
+    if (fs) {
+      if (dlg?.open) dlg.close();
+      switchTab("shops");
+      if ($("#sh-kind")) $("#sh-kind").value = "all";
+      $("#sh-q").value = fs.dataset.filterShop;
+      $("#sh-q").dispatchEvent(new Event("input"));
+      $("#sh-q")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    const cl = e.target.closest("[data-calc-lvl]");
+    if (cl) {
+      if (dlg?.open) dlg.close();
+      const hv = $("#hr-view")?.value;
+      switchTab("bestiary");
+      if (hv && hv !== "all" && $("#cc-bld")) $("#cc-bld").value = hv;
+      $("#cc-lvl").value = cl.dataset.calcLvl;
+      $("#cc-lvl").dispatchEvent(new Event("change"));
+      toast(`Bestiary set to Lv ${cl.dataset.calcLvl}`);
+      return;
+    }
+    const eq = e.target.closest("[data-equip-calc]");
+    if (eq) {
+      if (dlg?.open) dlg.close();
+      const id = Number(eq.dataset.equipCalc);
+      switchTab("bestiary");
+      if (id <= 6) { $("#cc-wpn").value = String(id + 1); $("#cc-wpn").dispatchEvent(new Event("change")); }
+      else if (id <= 13) { $("#cc-arm").value = String(id - 7 + 1); $("#cc-arm").dispatchEvent(new Event("change")); }
+      else if (id <= 16) { $("#cc-shd").value = String(id - 14 + 1); $("#cc-shd").dispatchEvent(new Event("change")); }
+      toast("Equipped in Bestiary calculator");
+      return;
+    }
+    const jb = e.target.closest("[data-jump-bestiary]");
+    if (jb) {
+      if (dlg?.open) dlg.close();
+      switchTab("bestiary");
+      if ($("#bs-filt")) $("#bs-filt").value = "all";
+      $("#bs-q").value = jb.dataset.jumpBestiary;
+      $("#bs-q").dispatchEvent(new Event("input"));
+      return;
+    }
+    const uv = e.target.closest("[data-unveil]");
+    if (uv) { revealedPanes.add(uv.dataset.unveil); refreshVeils(); return; }
+    const jo = e.target.closest("[data-jump-ow]");
+    if (jo) { if (dlg?.open) dlg.close(); const [x, y, ...rest] = jo.dataset.jumpOw.split(","); focusOverworldTile(Number(x), Number(y), rest.join(",")); return; }
+    const jf = e.target.closest("[data-jump-floor]");
+    if (jf) { if (dlg?.open) dlg.close(); const p = jf.dataset.jumpFloor.split(","); jumpToFloor(Number(p[0]), p[1] !== undefined ? Number(p[1]) : undefined, p[2] !== undefined ? Number(p[2]) : undefined); return; }
+    const rh = e.target.closest("[data-route-hop]");
+    if (rh) {
+      if (dlg?.open) dlg.close();
+      const [idx, m, x, y] = rh.dataset.routeHop.split(",").map(Number);
+      const kp = D.stairs.keyPaths[idx];
+      if (kp) {
+        activeRouteHops = [...kp.hops, { map: kp.targetMap, x: kp.targetX, y: kp.targetY }];
+        activeRouteLabel = `${kp.label} (via ${kp.entrance})`;
+      }
+      jumpToFloor(m, x, y);
+      return;
+    }
+  });
+
+  $("#btn-veil").onclick = () => {
+    veilMode = !veilMode;
+    if (!veilMode) revealedPanes.clear();
+    $("#btn-veil").textContent = veilMode ? "Veil: On" : "Veil: Off";
+    $("#btn-veil").classList.toggle("veil-on", veilMode);
+    refreshVeils();
+  };
+  $("#btn-reveil").onclick = () => {
+    revealedPanes.clear();
+    refreshVeils();
+    toast("All panels hidden");
+  };
+  $("#btn-map-png").onclick = () => {
+    if (veilMode && !confirm("Veil Mode is On. Download the full unhidden overworld map PNG anyway?")) return;
+    downloadAnnotatedMapPng();
+  };
+  $("#btn-copy-txt").onclick = () => {
+    if (veilMode && !confirm("Veil Mode is On. Copy the full unhidden plain-text spoiler anyway?")) return;
+    copyTextSafe(buildPlainText(), "Plain-text spoiler copied");
+  };
+  $("#btn-reset-prog").onclick = () => {
+    if (Object.keys(prog).length && !confirm("Clear all found treasure marks for this seed?")) return;
+    prog = {};
+    saveProg();
+    syncCheckboxes();
+    toast("Progress marks cleared");
+  };
+
+  /* Global Search (Ctrl+K) */
+  const idx = buildSearchIndex();
+  const inp = $("#gsearch"), pop = $("#gsearch-pop");
+  let matches = [], sel = 0;
+  const renderPop = () => {
+    const q = inp.value.trim().toLowerCase();
+    if (!q) { pop.classList.remove("open"); return; }
+    if (veilMode) {
+      matches = [];
+      pop.innerHTML = `<div class="sr-item"><span class="sr-main" style="color:var(--gold)">Veil Mode is On &mdash; turn off Veil to search spoilers</span></div>`;
+      pop.classList.add("open");
+      return;
+    }
+    matches = idx.filter(x => (x.cat + " " + x.text + " " + x.sub).toLowerCase().includes(q)).slice(0, 24);
+    sel = 0;
+    if (!matches.length) { pop.innerHTML = `<div class="sr-item"><span class="sr-main" style="color:var(--muted)">No matches</span></div>`; pop.classList.add("open"); return; }
+    pop.innerHTML = matches.map((m, i) => `<div class="sr-item ${i===0?'sel':''}" data-si="${i}"><span class="sr-cat">${esc(m.cat)}</span><span class="sr-main">${esc(m.text)}</span><span class="sr-sub">${esc(m.sub)}</span></div>`).join("");
+    pop.classList.add("open");
+    $$(".sr-item", pop).forEach(el => el.onclick = () => { matches[Number(el.dataset.si)]?.go(); pop.classList.remove("open"); inp.blur(); });
+  };
+  inp.oninput = renderPop;
+  inp.onkeydown = e => {
+    if (e.key === "ArrowDown") { e.preventDefault(); sel = Math.min(matches.length - 1, sel + 1); $$(".sr-item", pop).forEach((el, i) => el.classList.toggle("sel", i === sel)); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); sel = Math.max(0, sel - 1); $$(".sr-item", pop).forEach((el, i) => el.classList.toggle("sel", i === sel)); }
+    else if (e.key === "Enter" && matches[sel]) { matches[sel].go(); pop.classList.remove("open"); inp.blur(); }
+    else if (e.key === "Escape") { pop.classList.remove("open"); inp.blur(); }
+  };
+  document.addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); inp.focus(); inp.select(); }
+  });
+  document.addEventListener("click", e => { if (!e.target.closest(".search-wrap")) pop.classList.remove("open"); });
+}
+
+boot();
+})();
+</script>
+</body>
+</html>

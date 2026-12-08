@@ -406,15 +406,17 @@ static int chest_bin(dw_map_index map) {
  *
  * @return A pointer to the conflicting chest.
  */
-static dw_chest *chest_at(dw_rom *rom, uint8_t x, uint8_t y, size_t until) {
-    dw_chest *chest;
-    dw_chest *stop = rom->chests + until;
-    for (chest = rom->chests; chest < stop; chest++) {
-        if(chest->x == x && chest->y == y) {
-            return chest;
+static BOOL chest_xy_taken(dw_rom *rom, uint8_t x, uint8_t y, size_t placed_upto) {
+    size_t k;
+    for (k = 0; k < CHEST_COUNT; k++) {
+        if (k < placed_upto || rom->chests[k].map == TANTEGEL_THRONE_ROOM
+                || rom->chests[k].map == NORTHERN_SHRINE) {
+            if (rom->chests[k].x == x && rom->chests[k].y == y) {
+                return TRUE;
+            }
         }
     }
-    return NULL;
+    return FALSE;
 }
 
 /**
@@ -559,13 +561,13 @@ chest_placement_retry:
          /* don't mess with these */
         if (map == TANTEGEL_THRONE_ROOM || map == NORTHERN_SHRINE)
             continue;
-        while (j < sizeof(chest_spots) / 3 && chest_at(rom, chest_spots[j][1], chest_spots[j][2], i+3)) {
+        while (j < sizeof(chest_spots) / 3) {
+            bin = chest_bin(chest_spots[j][0]);
+            if (!chest_xy_taken(rom, chest_spots[j][1], chest_spots[j][2], i)
+                    && (bin < 0 || chest_bins[bin] <= 8)) {
+                break;
+            }
             j++;
-        }
-        bin = j < sizeof(chest_spots) / 3 ? chest_bin(chest_spots[j][0]) : -1;
-        while (bin >= 0 && chest_bins[bin] > 8) {
-            ++j;
-            bin = j < sizeof(chest_spots) / 3 ? chest_bin(chest_spots[j][0]) : -1;
         }
         if (j >= sizeof(chest_spots) / 3) {
             /* this should never happen, but just in case */
@@ -580,11 +582,17 @@ chest_placement_retry:
         rom->chests[i].map = chest_spots[j][0];
         rom->chests[i].x = chest_spots[j][1];
         rom->chests[i].y = chest_spots[j][2];
-        if (is_dungeon_tileset(rom->chests[i].map)) {
-            set_dungeon_tile(rom, rom->chests[i].map, rom->chests[i].x,
+    }
+    /* Write chest tiles only after placement succeeds, so a retry never leaves phantom chests. */
+    for (i=0; i < CHEST_COUNT; i++) {
+        map = rom->chests[i].map;
+        if (map == TANTEGEL_THRONE_ROOM || map == NORTHERN_SHRINE)
+            continue;
+        if (is_dungeon_tileset(map)) {
+            set_dungeon_tile(rom, map, rom->chests[i].x,
                     rom->chests[i].y, DUNGEON_TILE_CHEST);
         } else {
-            set_dungeon_tile(rom, rom->chests[i].map, rom->chests[i].x,
+            set_dungeon_tile(rom, map, rom->chests[i].x,
                     rom->chests[i].y, TOWN_TILE_CHEST);
         }
     }
@@ -619,12 +627,9 @@ static void shuffle_chests(dw_rom *rom)
     if (!SHUFFLE_CHESTS(rom))
         return no_chest_shuffle(rom);
 
-     /* if the necklace doesn't have special effects, it's not a key item */
-    if (DEATH_NECKLACE(rom)) {
-        mt_shuffle(key_items, sizeof(key_items), sizeof(uint8_t));
-    } else {
-        mt_shuffle(key_items, sizeof(key_items)-1, sizeof(uint8_t));
-    }
+    /* if the necklace doesn't have special effects, it's not a key item */
+    size_t key_pool = DEATH_NECKLACE(rom) ? sizeof(key_items) : sizeof(key_items) - 1;
+    mt_shuffle(key_items, key_pool, sizeof(uint8_t));
 
     for (i=0; i < 3; i++) {
         /* If "No Numbers" is turned on, don't put anything on the overworld */
@@ -643,7 +648,7 @@ static void shuffle_chests(dw_rom *rom)
             /* If we're putting something on the overworld and Three's Company
              * is on, make sure it's not vital */
             while (!i && THREES_COMPANY(rom) && is_quest_item(key_items[0])) {
-                mt_shuffle(key_items, sizeof(key_items), sizeof(uint8_t));
+                mt_shuffle(key_items, key_pool, sizeof(uint8_t));
             }
             search_items[i] = *(key_item++);
         }
