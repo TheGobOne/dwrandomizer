@@ -201,7 +201,6 @@ body *{font-size:inherit!important}
 .presetsave{display:flex;gap:.4rem;margin-top:auto;align-items:center}
 .presetname{flex:0 1 calc(20ch + 1.4rem);width:calc(20ch + 1.4rem);min-width:0;box-sizing:border-box;background:var(--blue);color:#fff;border:2px solid #fff;font:inherit;padding:.2rem .4rem}
 .presetmsg{min-width:0}
-.presethint{display:block;grid-column:1/-1;font-size:.85em;line-height:1.25;color:var(--soft,#ccc);margin-top:.3rem}.presethint[hidden]{display:none}
 .tier{cursor:help;background:transparent;font:inherit}
 #tiertip{position:fixed;z-index:50;max-width:16rem;padding:.4rem .6rem;background:var(--blue);color:#fff;border:2px solid #fff;pointer-events:none}
 #tiertip[hidden]{display:none}
@@ -1775,7 +1774,6 @@ function presetArea(){
   const grid=el('div',{class:'presetgrid'}), mine=el('div',{class:'presetgrid'}), saved=el('div',{class:'presetsaved'},el('span',{text:'Saved'}),mine);
   const name=el('input',{type:'text',maxlength:20,class:'presetname','aria-label':'New preset name',placeholder:'Name'});
   const msg=el('span',{class:'presetmsg',role:'status'});
-  const hint=el('span',{class:'presethint',id:'presethint',hidden:true});
   /* Page order: preset buttons, then the message with Undo, then the saved presets, then the name box. */
   const root=el('div',{class:'presetarea'},el('div',{class:'presetleft'},el('div',{class:'presettop'},el('span',{class:'presethead',text:'PRESETS'}),el('span',{class:'presethead phead',text:'PERSONAL PRESETS'})),grid),msg,saved);
   /* A preset replaces every setting except the personal ones, so say so and keep a way back.
@@ -1799,11 +1797,7 @@ function presetArea(){
     if(State.lastOk===false){ say('That saved preset has a code this version cannot read. Nothing changed.'); return; }
     msg.replaceChildren(); }
   function paint(){
-    grid.replaceChildren(...presetButtons('mini',applyPreset),hint);
-    /* Show the hovered or focused preset's blurb, so keyboard users see it too. */
-    grid.querySelectorAll('button[data-blurb]').forEach(b=>{
-      const on=()=>{ hint.textContent=b.dataset.blurb; hint.hidden=false; }, off=()=>{ hint.textContent=''; hint.hidden=true; };
-      b.addEventListener('focus',on); b.addEventListener('mouseenter',on); b.addEventListener('blur',off); b.addEventListener('mouseleave',()=>{ if(document.activeElement!==b) off(); else on(); }); });
+    grid.replaceChildren(...presetButtons('mini',applyPreset));
     saved.hidden=!savedPresets().length;
     mine.replaceChildren(...savedPresets().map(p=>el('span',{class:'savedpreset'},
       el('button',{type:'button',class:'mini preset',title:p.name+' | '+p.flags+(p.theme?' | Theme: '+p.theme:'')+(p.sprite?' | Sprite: '+p.sprite:'')+(p.spoiler?' (Spoiler Log on)':''),text:p.name,'data-flags':p.flags,onclick:e=>{ applyPreset(p.name,()=>State.setFlags(p.flags),e.currentTarget,
@@ -1868,7 +1862,7 @@ function presetArea(){
   return root;
 }
 function presetButtons(cls,apply){
-  return PRESETS.map(p=>el('button',{type:'button',class:cls||'btn preset',onclick:e=>{ apply(p.name,()=>State.applyPreset(p),e.currentTarget); const ti=State.find('theme')[4].indexOf('Classic'); if(ti>=0) State.set('theme',ti); if(State.setSpoiler) State.setSpoiler(false); },'data-blurb':p.blurb,'aria-describedby':'presethint'},p.name));
+  return PRESETS.map(p=>el('button',{type:'button',class:cls||'btn preset',onclick:e=>{ apply(p.name,()=>State.applyPreset(p),e.currentTarget); const ti=State.find('theme')[4].indexOf('Classic'); if(ti>=0) State.set('theme',ti); if(State.setSpoiler) State.setSpoiler(false); }},p.name));
 }
 function summaryList(){
   /* Everything that is on, grouped by tab. Compact shows one count per tab; click a tab to open it.
