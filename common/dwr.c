@@ -2568,8 +2568,9 @@ static void dwr_speed_hacks(dw_rom *rom)
     }
 
     /* The faster Fairy Flute song, on its own flag: with or without Speed Hacks. */
+    /* Randomize Flute Music is personal, so this is the original song; the random one is sped up after the checksum. */
     if (FAST_FLUTE(rom))
-        speed_up_flute_song(rom);
+        speed_up_flute_song(rom, FALSE);
 
     if (!SPEED_HACKS(rom))
         return;
@@ -3109,7 +3110,7 @@ static void free_unused_patch_routines(dw_rom *rom)
         {!THREES_COMPANY(rom), THREES_COMPANY_CHECK, STORE_PRINCESS_ITEM},
         {!CURSED_PRINCESS(rom), STORE_PRINCESS_ITEM, SCARED_SLIMES},
         {!SCARED_SLIMES(rom), SCARED_SLIMES, INIT_SAVE_RAM},
-        {!DEATH_COUNTER(rom), DISPLAY_DEATHS, COUNT_FRAME},
+        /* DISPLAY_DEATHS stays: Show Death Counter is personal and hooks it after the checksum. */
         {DWX_RUN_MECHANICS(rom) || !EASY_CHARLOCK(rom), MODIFY_RUN_RATE, patch_end},
     };
     size_t i;
@@ -5450,6 +5451,31 @@ static void free_charlock(dw_rom *rom)
  *
  * @param rom The rom struct
  */
+/* Quick spell names, 5 letters each, for the window code $F8 table. */
+static const char quick_vanilla_names[] = "HEAL HURT SLEEPRADNTSTOP OUTSDRETRNREPELHEALMHURTM";
+static const char quick_modern_names[]  = "HEAL SIZZ SNOOZGLOW FIZZLEVAC ZOOM PROTEMIDHLKASIZ";
+/* Swap Quick Spell layouts of window 4: SPELL is the top right slot and the quick spell is under it. */
+static const uint8_t quick_swap[] = {0x21, 0x88,
+    0x81, 0x29, 0x2c, 0x2a, 0x2b, 0x37, 0x83, 0x36, 0x33, 0x28, 0x2f, 0x2f, /* FIGHT SPELL */
+    0x81, 0x35, 0x38, 0x31, 0x85, 0xf8,                                     /* RUN last */
+    0x81, 0x2c, 0x37, 0x28, 0x30, 0x80};                                    /* ITEM */
+static const uint8_t both_swap[] = {0x21, 0x88,
+    0x81, 0x29, 0x2c, 0x2a, 0x2b, 0x37, 0x83, 0x36, 0x33, 0x28, 0x2f, 0x2f, /* FIGHT SPELL */
+    0x81, 0x35, 0x38, 0x31, 0x85, 0xf8,                                     /* RUN last */
+    0x81, 0x25, 0x24, 0x31, 0x2e, 0xf0, 0x81, 0x2c, 0x37, 0x28, 0x30, 0x80}; /* BANK nnn ITEM */
+/* Content offset of the 2 quick spell slots in the selection table, or 0. Swap Quick Spell flips them after the checksum. */
+static size_t quick_slots_at = 0;
+
+/* The 55 byte $F8 table: "-----" then the 10 spell names, in window tiles. */
+static void quick_names_table(const char *names, uint8_t out[55])
+{
+    int i;
+    for (i = 0; i < 55; i++) {
+        char ch = i < 5 ? "-----"[i] : names[i - 5];
+        out[i] = (ch == ' ') ? 0x5f : (ch == '-') ? 0x49 : (uint8_t)(0x24 + ch - 'A');
+    }
+}
+
 static void run_bank(dw_rom *rom)
 {
     const uint16_t ram = 0x6806;
@@ -5472,13 +5498,11 @@ static void run_bank(dw_rom *rom)
     const int level = RUN_BANK_LEVEL(rom);
     const uint8_t cap = RUN_BANK_CAP(rom) ? MIN(RUN_BANK_CAP(rom), 99) : 9;
     uint16_t t;
-    static const char vanilla_names[] = "HEAL HURT SLEEPRADNTSTOP OUTSDRETRNREPELHEALMHURTM";
-    static const char modern_names[]  = "HEAL SIZZ SNOOZGLOW FIZZLEVAC ZOOM PROTEMIDHLKASIZ";
-    const char *names;
     size_t i;
     uint16_t c;
 
     run_bank_up_code = 0;
+    quick_slots_at = 0;
     if (!RUN_BANK(rom) && !QUICK_SPELL(rom))
         return;
     printf("Opening the run bank...\n");
@@ -5500,23 +5524,14 @@ static void run_bank(dw_rom *rom)
             0x81, 0x29, 0x2c, 0x2a, 0x2b, 0x37, 0x83, 0xf8,                         /* FIGHT last */
             0x81, 0x35, 0x38, 0x31, 0x85, 0x36, 0x33, 0x28, 0x2f, 0x2f,             /* RUN SPELL */
             0x81, 0x25, 0x24, 0x31, 0x2e, 0xf0, 0x81, 0x2c, 0x37, 0x28, 0x30, 0x80}; /* BANK nnn ITEM */
-        /* Swap Quick Spell: SPELL is the top right slot and the quick spell is under it. */
-        static const uint8_t quick_swap[] = {0x21, 0x88,
-            0x81, 0x29, 0x2c, 0x2a, 0x2b, 0x37, 0x83, 0x36, 0x33, 0x28, 0x2f, 0x2f, /* FIGHT SPELL */
-            0x81, 0x35, 0x38, 0x31, 0x85, 0xf8,                                     /* RUN last */
-            0x81, 0x2c, 0x37, 0x28, 0x30, 0x80};                                    /* ITEM */
-        static const uint8_t both_swap[] = {0x21, 0x88,
-            0x81, 0x29, 0x2c, 0x2a, 0x2b, 0x37, 0x83, 0x36, 0x33, 0x28, 0x2f, 0x2f, /* FIGHT SPELL */
-            0x81, 0x35, 0x38, 0x31, 0x85, 0xf8,                                     /* RUN last */
-            0x81, 0x25, 0x24, 0x31, 0x2e, 0xf0, 0x81, 0x2c, 0x37, 0x28, 0x30, 0x80}; /* BANK nnn ITEM */
+        /* Swap Quick Spell is personal: quick_spell_personal writes its layout after the checksum. */
+        _Static_assert(sizeof quick_swap == sizeof quick_only && sizeof both_swap == sizeof both, "same size layouts");
         if (!QUICK_SPELL(rom))
             patch(rom, 0x709a, sizeof(bank_only), bank_only);
         else if (!RUN_BANK(rom))
-            patch(rom, 0x709a, QUICK_SPELL_SWAP(rom) ? sizeof(quick_swap) : sizeof(quick_only),
-                QUICK_SPELL_SWAP(rom) ? quick_swap : quick_only);
+            patch(rom, 0x709a, sizeof(quick_only), quick_only);
         else
-            patch(rom, 0x709a, QUICK_SPELL_SWAP(rom) ? sizeof(both_swap) : sizeof(both),
-                QUICK_SPELL_SWAP(rom) ? both_swap : both);
+            patch(rom, 0x709a, sizeof(both), both);
     }
 
     /* Window code $F0 is only in the window when Run Bank is on. */
@@ -5567,13 +5582,10 @@ static void run_bank(dw_rom *rom)
             0x99, 0xc9, 0x64, 0xe8, 0x88, 0xd0, 0xf6, /* sta $64c9,y : inx : dey : bne loop */
             in_far ? 0x60 : 0x4c, 0x2b, 0xa6};       /* rts, or jmp $a62b */
 
-        _Static_assert(sizeof modern_names == 51 && sizeof vanilla_names == 51, "10 spell names of 5 letters");
+        _Static_assert(sizeof quick_modern_names == 51 && sizeof quick_vanilla_names == 51, "10 spell names of 5 letters");
         memcpy(body, spell, (size_t)code_len);
-        names = MODERN_SPELLS(rom) ? modern_names : vanilla_names;
-        for (i = 0; i < 55; i++) {
-            char ch = i < 5 ? "-----"[i] : names[i - 5];
-            body[code_len + i] = (ch == ' ') ? 0x5f : (ch == '-') ? 0x49 : (uint8_t)(0x24 + ch - 'A');
-        }
+        /* Modern Spell Names is personal: quick_spell_personal swaps in its names after the checksum. */
+        quick_names_table(quick_vanilla_names, &body[code_len]);
         if (in_far) {
             if (!far_at) {
                 printf("Not enough space left for these %d bytes!\n", len);
@@ -5621,9 +5633,11 @@ static void run_bank(dw_rom *rom)
         0x85, 0xd7, 0x68, 0x68, 0x60, 0x60,
         /* Slots: left column top to bottom, then right. Empty slots use a command that goes back to the prompt. */
         0x00, 0x01, RUN_BANK(rom) ? 0x04 : 0x03,
-        QUICK_SPELL(rom) ? (QUICK_SPELL_SWAP(rom) ? 0x02 : 0x05) : 0x02,
-        QUICK_SPELL(rom) ? (QUICK_SPELL_SWAP(rom) ? 0x05 : 0x02) : 0x03,
+        QUICK_SPELL(rom) ? 0x05 : 0x02,
+        QUICK_SPELL(rom) ? 0x02 : 0x03,
         QUICK_SPELL(rom) ? (RUN_BANK(rom) ? 0x03 : 0x04) : 0x05);
+    if (QUICK_SPELL(rom))
+        quick_slots_at = (size_t)c + 25 + 3;
     vpatch(rom, 0x6b64, 3, 0x20, LO(c + 0x4000), HI(c + 0x4000));
 
     /* Battle: 4 spends a run, 5 recasts. An empty bank, a Dragonlord or no
@@ -6313,7 +6327,6 @@ void apply_stuff_to_rom(dw_rom *rom)
     dwr_death_necklace(rom);
     text_speeds(rom);
     npc_guillotine(rom);
-    randomize_flute_song(rom);
     dwr_speed_hacks(rom);
     open_charlock(rom);
     chaos_mode(rom);
@@ -6348,15 +6361,11 @@ void apply_stuff_to_rom(dw_rom *rom)
     mask_ow_locations(rom);
     random_town_entrances(rom);
 
-    modern_spell_names(rom);
-    randomize_music(rom);
 
     no_numbers(rom);
     invisible_hero(rom);
     invisible_npcs(rom);
     damage_bonks(rom);
-    death_counter(rom);
-    key_herb_counter(rom);
     return_escapes(rom);
     zoom_and_whistle(rom);
     new_flags_ram_init(rom);
@@ -6388,6 +6397,60 @@ void apply_stuff_to_rom(dw_rom *rom)
     ap_changes(rom);
 }
 
+
+/* Swap Quick Spell, and the quick spell names under Modern Spell Names. Personal, so after the checksum. */
+static void quick_spell_personal(dw_rom *rom)
+{
+    uint8_t old[55], now[55];
+    size_t i;
+
+    if (!QUICK_SPELL(rom))
+        return;
+    if (QUICK_SPELL_SWAP(rom)) {
+        if (RUN_BANK(rom))
+            patch(rom, 0x709a, sizeof(both_swap), both_swap);
+        else
+            patch(rom, 0x709a, sizeof(quick_swap), quick_swap);
+        if (quick_slots_at) {
+            rom->content[quick_slots_at] = 0x02;     /* top right: SPELL */
+            rom->content[quick_slots_at + 1] = 0x05; /* under it: the quick spell */
+        }
+    }
+    if (!MODERN_SPELLS(rom))
+        return;
+    /* The table is in the fixed bank, or in bank 7 when the fixed bank was full. */
+    quick_names_table(quick_vanilla_names, old);
+    quick_names_table(quick_modern_names, now);
+    for (i = 0; i + 55 <= 0x10000; i++)
+        if (!memcmp(&rom->content[i], old, 55)) {
+            memcpy(&rom->content[i], now, 55);
+            return;
+        }
+    for (i = 0; i + 55 <= EXPANSION_SIZE; i++)
+        if (!memcmp(&rom->expansion[i], old, 55)) {
+            memcpy(&rom->expansion[i], now, 55);
+            return;
+        }
+    printf("Could not find the quick spell names, so they stay the original ones.\n");
+}
+
+/* Personal options that change only what the player sees or hears. They come after the checksum, so they do not
+ * change it, and the music draws use their own stream, so they do not change the rest of the seed either. */
+static void personal_after_checksum(dw_rom *rom)
+{
+    modern_spell_names(rom);
+    quick_spell_personal(rom);
+    death_counter(rom);
+    key_herb_counter(rom);
+    mt_push(rom->seed ^ UINT64_C(0x6d757369630002));
+    randomize_music(rom);
+    mt_pop();
+    mt_push(rom->seed ^ UINT64_C(0x6d757369630001));
+    randomize_flute_song(rom);
+    mt_pop();
+    if (RANDOMIZE_FLUTE_MUSIC(rom) && FAST_FLUTE(rom))
+        speed_up_flute_song(rom, TRUE);
+}
 
 /**
  * Writes where everything is, for players who ask for it.
@@ -6458,7 +6521,9 @@ static uint64_t dwr_randomize_once(const char* input_file, uint64_t seed, char *
     printf("Using seed# %"PRIu64"\n", seed);
     printf("Using flags %s\n", flags);
 
-    mt_init(seed);
+    /* A spoiler log gets its own world, so a racer on the same flags and seed without one never has it.
+     * rom->seed keeps the seed the player typed: it is shown in the ROM and the spoiler. */
+    mt_init(write_spoiler ? seed ^ UINT64_C(0x5b6f1e0d9a2c4783) : seed);
     if (!dwr_init(rom, input_file, flags)) {
         free(rom);
         return 0;
@@ -6490,6 +6555,7 @@ static uint64_t dwr_randomize_once(const char* input_file, uint64_t seed, char *
     begin_quest_checksum(rom, crc);
 
     update_title_screen(rom);
+    personal_after_checksum(rom);
     no_screen_flash(rom);
     disable_cursor_blink(rom);
     dwr_menu_wrap(rom);
@@ -6566,7 +6632,11 @@ void dwr_clear_personal(uint8_t raw[28], BOOL flashing)
     raw[14] &= 0xb3;    /* Disable Music, Custom Spell Names, Skip Credits; keeps 0x20 and 0x02 unless flashing */
     raw[16] &= 0xef;    /* Don't Mute Jingles */
     raw[22] &= 0xfe;    /* Winter Theme */
-    raw[26] &= 0xbf;    /* Disable Cursor Blink */
+    raw[26] &= 0x3f;    /* Disable Cursor Blink, Swap Quick Spell */
+    raw[8] &= 0xef;     /* Show Key & Herb Counter */
+    raw[11] &= 0x0f;    /* Modern Spell Names, Noir Mode */
+    raw[14] &= 0x6f;    /* Randomize Music, Show Death Counter */
+    raw[16] &= 0xdf;    /* Randomize Flute Music */
     if (flashing) {
         raw[14] &= 0xd1;    /* Spell Flashing (0x20), Screen Shake (0x02) */
         raw[17] &= 0x7f;    /* Red Flashes */
@@ -6596,7 +6666,7 @@ static BOOL drop_personal(char *flags, BOOL flashing)
 {
     uint8_t raw[28] = {0};
     char code[64] = {0};
-    char names[200] = "";
+    char names[400] = "";
     int length;
 
     strncpy(code, flags, 44);
@@ -6606,6 +6676,13 @@ static BOOL drop_personal(char *flags, BOOL flashing)
     if (raw[14] & 0x04) strcat(names, ", Skip Original Credits");
     if (raw[16] & 0x10) strcat(names, ", Don't Mute Jingles");
     if (raw[26] & 0x40) strcat(names, ", Disable Cursor Blink");
+    if (raw[26] & 0x80) strcat(names, ", Swap Quick Spell");
+    if (raw[8] & 0x10) strcat(names, ", Show Key & Herb Counter");
+    if (raw[11] & 0xc0) strcat(names, ", Modern Spell Names");
+    if (raw[11] & 0x30) strcat(names, ", Noir Mode");
+    if (raw[14] & 0x80) strcat(names, ", Randomize Music");
+    if (raw[14] & 0x10) strcat(names, ", Show Death Counter");
+    if (raw[16] & 0x20) strcat(names, ", Randomize Flute Music");
     if (raw[3] & 0xc0) strcat(names, ", Menu Wrapping");
     if (flashing) {
         if (raw[14] & 0x20) strcat(names, ", Disable Spell Flashing");

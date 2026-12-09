@@ -24,6 +24,7 @@ Changes since 1.6.1.
 
 - With Menu Wrapping on, the name entry cursor wraps around all 4 edges.
 - The name entry no longer accepts a blank name. END with no letters (or only spaces) asks again.
+- Build Options now print the full hero name in 1 frame, replacing the old 1-letter name workaround.
 - Gob Standard is updated, and the preset buttons have a new layout.
 - Built-in presets, and personal presets saved without a theme or Spoiler Log, reset the theme to Classic and Spoiler Log to off.
 

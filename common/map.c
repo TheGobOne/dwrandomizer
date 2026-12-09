@@ -4065,6 +4065,7 @@ static BOOL z2_try(dw_rom *rom)
     memcpy(map->pointers, z2_pointer_data, sizeof(z2_pointer_data));
     map_decode(map);
     z2_apply_roads(map);
+    map->tiles[66][67] = TILE_TREES;
     /* Lite and Deep shuffle overwrite these zones with random ones in randomize_zone_layout. */
     memcpy(rom->zone_layout, z2_zones, sizeof(z2_zones));
 

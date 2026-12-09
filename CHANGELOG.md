@@ -4,6 +4,7 @@
 * Zelda II map and theme: Safe Roads skip random encounters, darker warm terracotta house and castle interiors replace the light gray town interior palette, and overworld bridges use the rotated Zelda II bridge tile.
 * Theme music: re-leveled DW2, DW3, DW4 and Zelda II theme music and jingles to a more consistent volume.
 * Name entry no longer accepts a blank name, and Menu Wrapping also wraps the name entry cursor. Gob Standard is updated with a new preset layout, and built-in presets (and personal presets saved without those options) reset the theme to Classic and Spoiler Log to off.
+* Build Options now print the full hero name in 1 frame, replacing the old 1-letter name workaround.
 * Fix: the Archipelago Zelda II theme now builds Zelda II, and `theme: random` picks 1 of the 6 themes.
 
 # 1.6.1 - Theme sound effect fixes #

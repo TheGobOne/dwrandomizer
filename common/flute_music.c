@@ -277,7 +277,7 @@ void randomize_flute_song(dw_rom *rom)
  *
  * @param rom The rom struct
  */
-void speed_up_flute_song(dw_rom *rom)
+void speed_up_flute_song(dw_rom *rom, BOOL randomized)
 {
     BOOL song_ended = FALSE;
     uint32_t address = FLUTE_MUSIC_ADDRESS + 6; // speed hacks don't modify the song "header", except for tempo
@@ -286,7 +286,7 @@ void speed_up_flute_song(dw_rom *rom)
 
     printf("Speeding up flute song\n");
 
-    if (!RANDOMIZE_FLUTE_MUSIC(rom)) {
+    if (!randomized) {
         /* The climb up the scale from the original song, at its original speed, then the end bytes. Everything after
          * is unused. */
         static const uint8_t short_tune[] = {

@@ -36,7 +36,7 @@ Adds a battle command that casts your last spell again, without opening the spel
 
 #### Swap Quick Spell ####
 
-Needs Quick Spell. Puts SPELL in the top right slot of the battle window and the quick spell command under it. Until a spell is cast, the command reads -----. Without it the quick spell is the top right slot and SPELL is under it. The flag is the first bit of the 27th flag byte, so a code with it on is at least 42 characters.
+Needs Quick Spell. Puts SPELL in the top right slot of the battle window and the quick spell command under it. Until a spell is cast, the command reads -----. Without it the quick spell is the top right slot and SPELL is under it. The flag is the first bit of the 27th flag byte, so a code with it on is at least 42 characters. Personal option: it is not in the shared flag code and does not change the checksum.
 
 
 #### Biome ####
@@ -133,7 +133,7 @@ Entering Charlock from the overworld puts you in the Dragonlord's room, beside h
 
 #### Show Key & Herb Counter ####
 
-Adds a row to the bottom of the stats window that reads `H n  K n`: herbs and keys. Command line: `--key-herb on`.
+Adds a row to the bottom of the stats window that reads `H n  K n`: herbs and keys. Command line: `--key-herb on`. Personal option: it is not in the shared flag code and does not change the checksum.
 
 
 #### Themes (Visual tab) ####
@@ -197,7 +197,7 @@ If Princess Gwaelin is the Dragonlord, rescue her and return her to the King fir
 
 #### Randomized Flute Music ####
 
-Randomizes the Fairy Flute song that is played when using the flute in a battle or on the overworld. The new song is chosen at random from over 60 possible songs (including the original). Since their lengths are variable, the song is tied to the seed number, not to give an advantage in a race situation. The songs are all between 2.4 and 8.2 seconds long, averaging about 5 seconds, and the original song is about 5 seconds long. For a preview of the songs or to know where they are from, see #community-contributions channel on Discord (Flute Toots thread). Major thanks to AsmadiGames for the initial work on this, as well as a handful of flute songs.
+Randomizes the Fairy Flute song that is played when using the flute in a battle or on the overworld. The new song is chosen at random from over 60 possible songs (including the original). Since their lengths are variable, the song is tied to the seed number, not to give an advantage in a race situation. The songs are all between 2.4 and 8.2 seconds long, averaging about 5 seconds, and the original song is about 5 seconds long. For a preview of the songs or to know where they are from, see #community-contributions channel on Discord (Flute Toots thread). Major thanks to AsmadiGames for the initial work on this, as well as a handful of flute songs. Personal option: it is not in the shared flag code and does not change the checksum.
 
 
 #### Vendor Shuffle ####
@@ -364,7 +364,7 @@ King Lorik is feeling fair today and will let you keep your hard-earned gold whe
 
 #### Show Death Counter ####
 
-Adds a row to the stats window showing how many times you've died. With Show Key & Herb Counter on as well, that row sits under it.
+Adds a row to the stats window showing how many times you've died. With Show Key & Herb Counter on as well, that row sits under it. Personal option: it is not in the shared flag code and does not change the checksum.
 
 
 #### Step Counter ####
@@ -533,7 +533,7 @@ Usage: `dwrandomizer [options] <rom_file> [flags [seed [sprite]]] <output_dir>`.
 | `--theme` | `Classic`, `Winter`, `Dragon Warrior II` (`dw2`), `Dragon Warrior III` (`dw3`), `Dragon Warrior IV` (`dw4`), `Zelda II` (`zelda2`), `Random`: visual theme (no checksum change) |
 | `--theme-music` | `on` or `off` (default `on`): play built-in matching music for themes that include it (`dw2`, `dw3`, `dw4`, `zelda2`) |
 | `--race-card` | `on` or `off`. `on` prints a card after the build to paste into a race: version, the flags without your personal options, the seed and the checksum. It has the same flags, seed and checksum as the site's Copy text, without the link |
-| `--spoiler` | `on` or `off`: `on` writes a self-contained `.spoiler.html` next to the ROM (Overview, Maps, Chests, Shops, Bestiary, Hero Growth, Routes, Hints, Flags, and plain-text export). It changes the checksum, so a spoiler seed never matches one without |
+| `--spoiler` | `on` or `off`: `on` writes a self-contained `.spoiler.html` next to the ROM (Overview, Maps, Chests, Shops, Bestiary, Hero Growth, Routes, Hints, Flags, and plain-text export). It changes the checksum, and the world too: a spoiler seed is a different world from the same seed without one, so a racer without a spoiler log never plays a spoiler world |
 
 Most of these also exist as options on the website, including the spoiler log.
 
@@ -544,6 +544,6 @@ Most of these also exist as options on the website, including the spoiler log.
 - `NPC Guillotine` can also trigger the above problem, but if that happens, the block is not replaced with a water tile.
 - With the `Disguised Dragonlord` flag, there will likely be some graphical glitches in both Dragonlord fights, depending on his location. They are purely cosmetic and do not affect the ability to run away or to complete the game.
 - The village music plays after spending the night at the `Charlock Inn`, but it fixes itself as the music changes to something else (e.g. enemy encounter, death necklace use, …).
-- The site remembers your personal options (Disable Music, Disable Spell Flashing, Disable Cursor Blink, Disable Red Flashes, Disable Screen Shake, Custom Spell Names, Skip Original Credits, Theme, Theme Music, Don't Mute Jingles, Menu Wrapping) and the hero sprite between visits. Gameplay flags and the seed are not saved between visits: reopen the page from a link (it holds the flags, seed and version), a saved preset or the seed history to get them back.
+- The site remembers your personal options (Disable Music, Disable Spell Flashing, Disable Cursor Blink, Disable Red Flashes, Disable Screen Shake, Custom Spell Names, Modern Spell Names, Noir Mode, Skip Original Credits, Theme, Theme Music, Don't Mute Jingles, Menu Wrapping, Swap Quick Spell, Show Death Counter, Show Key & Herb Counter, Shuffle Music, Randomize Flute Music) and the hero sprite between visits. Gameplay flags and the seed are not saved between visits: reopen the page from a link (it holds the flags, seed and version), a saved preset or the seed history to get them back.
 - Copying a save does not copy its `Warp Whistle` list. Continuing a game at 0 XP is treated as a new game and clears the list and the `Run Bank`.
 - If too many flags that require ROM space are active at the same time, it might not be possible to generate a seed. Flags that add a lot of code are Free Charlock, Run Bank, Warp Whistle, Hurtmore Doors and Build Options (not measured since the bank 7 fallbacks), so turn one of those off if you run into that problem.

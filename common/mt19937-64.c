@@ -168,3 +168,20 @@ void mt_shuffle(void *array, size_t n, size_t size)
     }
 }
 
+
+/* Saved state for one side stream (music), so its draws leave the main stream where it was. */
+static uint64_t saved_mt[NN];
+static int saved_mti;
+
+void mt_push(uint64_t seed)
+{
+    memcpy(saved_mt, mt, sizeof(mt));
+    saved_mti = mti;
+    mt_init(seed);
+}
+
+void mt_pop(void)
+{
+    memcpy(mt, saved_mt, sizeof(mt));
+    mti = saved_mti;
+}

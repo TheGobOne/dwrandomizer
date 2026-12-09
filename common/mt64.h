@@ -67,6 +67,10 @@ void mt_init(uint64_t seed);
 
 uint64_t mt_rand(uint64_t min, uint64_t max);
 
+/* Runs mt_rand on a side stream seeded by seed until mt_pop, then the main stream continues unchanged. Depth 1. */
+void mt_push(uint64_t seed);
+void mt_pop(void);
+
 uint64_t mt_rand64();
 
 int mt_rand_bool();

@@ -1592,14 +1592,33 @@ let floorHighlight = null;
 let activeRouteHops = null;
 let activeRouteLabel = "";
 
-const TOWN_COLORS = {
-  0:"#2d7a36", 1:"#d6b96b", 2:"#1c4ec4", 3:"#ffd800", 4:"#363b52",
-  5:"#5ce4ff", 6:"#686f88", 7:"#ff9a3d", 8:"#155220", 9:"#6a3a82",
-  10:"#c93a3a", 11:"#b87828", 12:"#4a90ff", 13:"#5ce470", 14:"#b58c52", 15:"#8c582b"
-};
-const DUNG_COLORS = {
-  0:"#282d42", 1:"#5ce4ff", 2:"#5d6480", 3:"#ff9a3d", 4:"#ffd800", 5:"#c47f2a", 6:"#ff66cc", 7:"#07080d"
-};
+/* Draws a floor with the ROM's own art: nibble -> metatile ($9A00 town, $9A10 dungeon) -> CHR at $11000. */
+const floorBaseCache = {};
+function floorBase(fl, tiles) {
+  if (floorBaseCache[fl.map]) return floorBaseCache[fl.map];
+  const meta = b64Bytes(D.gfx.owMeta), chr = b64Bytes(D.gfx.owChr);
+  const look = fl.isTownTiles ? D.gfx.tnLook : D.gfx.dnLook;
+  const mask = fl.map < 12 ? 15 : 7;   // the ROM masks town nibbles to 3 bits from map $0C on
+  const p = fl.map >= 15 ? D.gfx.dnPal : D.gfx.tnPal;
+  const groups = [0,1,2,3].map(a => [0x0f, p[3*a], p[3*a+1], p[3*a+2]]);
+  const W = fl.width * 16, H = fl.height * 16, px = new Uint8ClampedArray(W * H * 4);
+  for (let by = 0; by < fl.height; by++) for (let bx = 0; bx < fl.width; bx++) {
+    const e = look[tiles[by * fl.width + bx] & mask] * 5, grp = groups[meta[e + 4] & 3];
+    for (let k = 0; k < 4; k++) {
+      const t = meta[e + k], tx = bx * 16 + (k & 1) * 8, ty = by * 16 + (k >> 1) * 8;
+      for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+        const lo = chr[t * 16 + y], hi = chr[t * 16 + 8 + y];
+        const rgb = NES_RGB[grp[((lo >> (7 - x)) & 1) | (((hi >> (7 - x)) & 1) << 1)] & 63];
+        const o = ((ty + y) * W + tx + x) * 4;
+        px[o] = rgb >> 16; px[o+1] = (rgb >> 8) & 255; px[o+2] = rgb & 255; px[o+3] = 255;
+      }
+    }
+  }
+  const c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  c.getContext("2d").putImageData(new ImageData(px, W, H), 0, 0);
+  return floorBaseCache[fl.map] = c;
+}
 
 function renderFloorsTab() {
   const groups = [
@@ -1646,10 +1665,8 @@ function renderFloorsTab() {
         </div>
         <canvas id="fl-canvas" width="600" height="600"></canvas>
         <div class="legend-row">
-          <span><i class="lg-dot" style="background:#5ce4ff"></i>Stairs Up</span>
-          <span><i class="lg-dot" style="background:#ff9a3d"></i>Stairs Down</span>
+          <span><i class="lg-dot" style="background:transparent;box-shadow:inset 0 0 0 2px #5ce4ff"></i>Stairs / Warp</span>
           <span><i class="lg-dot" style="background:#ffd800"></i>Chest / Key</span>
-          <span><i class="lg-dot" style="background:#c47f2a"></i>Locked Door</span>
           <span><i class="lg-dot" style="background:#ff5c5c"></i>Guard / Spike</span>
           <span><i class="lg-dot" style="background:#ff66cc"></i>Princess / DL</span>
         </div>
@@ -1694,23 +1711,8 @@ function renderFloorCanvas() {
   cv._cell = cell;
   cv._fl = fl;
   const g = cv.getContext("2d");
-  const pal = fl.isTownTiles ? TOWN_COLORS : DUNG_COLORS;
-
-  for (let y = 0; y < fl.height; y++) {
-    for (let x = 0; x < fl.width; x++) {
-      const t = tiles[y * fl.width + x];
-      g.fillStyle = pal[t] || "#222";
-      g.fillRect(x * cell, y * cell, cell, cell);
-      g.strokeStyle = "rgba(0,0,0,.28)";
-      g.strokeRect(x * cell + 0.5, y * cell + 0.5, cell - 1, cell - 1);
-      if ((!fl.isTownTiles && (t === 1 || t === 3)) || (fl.isTownTiles && (t === 5 || t === 7))) {
-        g.fillStyle = "#000"; g.font = `bold ${Math.floor(cell * 0.6)}px monospace`;
-        g.textAlign = "center"; g.textBaseline = "middle";
-        const up = (!fl.isTownTiles && t === 1) || (fl.isTownTiles && t === 5);
-        g.fillText(up ? "\u25B2" : "\u25BC", x * cell + cell / 2, y * cell + cell / 2);
-      }
-    }
-  }
+  g.imageSmoothingEnabled = false;
+  g.drawImage(floorBase(fl, tiles), 0, 0, cv.width, cv.height);
 
   for (const w of fl.warps) {
     g.strokeStyle = "#5ce4ff"; g.lineWidth = 2;

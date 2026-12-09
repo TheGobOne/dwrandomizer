@@ -1654,6 +1654,15 @@ static void emit_gfx_json(sbuf *sb, dw_rom *rom)
         if (x) sb_putc(sb, ',');
         sb_printf(sb, "%d", rom->content[0x19e3 + x]);
     }
+    /* Floor art: town/dungeon nibble -> metatile lookups ($9A00, $9A10) and background palettes. */
+    sb_puts(sb, "],\"tnLook\":[");
+    for (x = 0; x < 16; x++) sb_printf(sb, x ? ",%d" : "%d", rom->content[0x1a00 + x]);
+    sb_puts(sb, "],\"dnLook\":[");
+    for (x = 0; x < 8; x++) sb_printf(sb, x ? ",%d" : "%d", rom->content[0x1a10 + x]);
+    sb_puts(sb, "],\"tnPal\":[");
+    for (x = 0; x < 12; x++) sb_printf(sb, x ? ",%d" : "%d", rom->content[0x1a56 + x]);
+    sb_puts(sb, "],\"dnPal\":[");
+    for (x = 0; x < 12; x++) sb_printf(sb, x ? ",%d" : "%d", rom->content[0x1a66 + x]);
     sb_puts(sb, "],\"owMeta\":");
     sb_b64(sb, &rom->content[meta_off], 40 * 5);
 

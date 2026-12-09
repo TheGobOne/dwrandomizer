@@ -20,10 +20,10 @@ GCC = shutil.which("gcc")
 if not GCC and os.environ.get("DWR_REQUIRE_CLI"):
     raise RuntimeError("test_drop_personal needs gcc")
 
-GOB = "IVIAAVSEKADQAMAAKACYKYBWAAAJACAEAAIBQAEM75QW"   # Gob Standard with personal options turned on
-BOX = "IVIAAFSEKADQAMAAKACYKYAQAAABACAEAAIBQAEM74QW"   # Gob Standard as the Flags box shows it
+GOB = "IVIAAVSEKADQAMAAKACYKYBWAAAJKCAEAAIBQAEM75QW"   # Gob Standard with personal options turned on
+BOX = "IVIAAFSEKADQAIAAKACYKYAAAAABKCAEAAIBQAEM74QW"   # Gob Standard as the Flags box shows it (no personal options)
 # (byte, bits) dropped, and (byte, bits) that must stay: Spell Flashing, Screen Shake, Red Flashes.
-DROPPED = [(3, 0xC0), (14, 0x4C), (16, 0x10), (26, 0x40)]
+DROPPED = [(3, 0xC0), (8, 0x10), (11, 0xF0), (14, 0xDC), (16, 0x30), (26, 0xC0)]
 KEPT = [(14, 0x22), (17, 0x80), (22, 0x01)]   # 22 0x01 is the Winter Theme bit, which drop_personal keeps
 
 
