@@ -3324,10 +3324,11 @@ retry_map:
     }
 
     /* A generated map keeps room in its spare end for the code that goes there first (dwr.c map_tail_space):
-     * step counter 21, token 8, Auto Doors up to 75, Responsive Controls 168. A full fixed bank (Archipelago,
+     * step counter 21, token 8, Auto Doors up to 75, Responsive Controls 168, Hurtmore Doors 132. A full fixed bank (Archipelago,
      * Gob Standard) has nowhere else for them. Vanilla and Zelda II maps are fixed and always fit. */
     if (!map_encode(&rom->map, RANDOM_MAP(rom) ?
-            29 + (AUTO_DOORS(rom) ? 75 : 0) + (RESPONSIVE_CONTROLS(rom) ? 168 : 0) : 0))
+            29 + (AUTO_DOORS(rom) ? 75 : 0) + (RESPONSIVE_CONTROLS(rom) ? 168 : 0) +
+            (HURTMORE_DOORS(rom) ? 132 : 0) : 0))
         goto retry_map;
 }
 

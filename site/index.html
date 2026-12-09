@@ -98,7 +98,7 @@ body *{letter-spacing:0!important}
 .idpresets .presetarea{row-gap:10px!important}.idpresets .presetgrid,.idpresets .presetleft,.idpresets .presetsaved{row-gap:10px!important}.idpresets .presetleft{display:flex;flex-direction:column}
 .presetgrid{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem}
 .row input[type=text]{flex:0 1 auto;width:calc(40ch + 1.2rem);max-width:100%}
-.screen{grid-template-columns:minmax(0,1fr)}
+.screen{grid-template-columns:minmax(0,1fr);scrollbar-gutter:stable} /* #191: keep the scrollbar's room on every tab, so a long tab does not shift the page */
 .screen>*{min-width:0}
 .main{grid-template-columns:19rem minmax(0,1fr)}
 .row input[type=text]{flex:1 1 auto;min-width:0;width:calc(40ch + 1.2rem)}
@@ -612,15 +612,15 @@ const TABS = [
    {"title":"Travel","note":"","ids":["permrepel","repeldun","encounters","returntown"]}
   ],
   "items":[
-   ["maptype","Map Style","Generated: a new land for each seed. Vanilla: the original land and places (Shuffle moves them). Zelda II (BETA): the Zelda II overworld with the DWR places on it. Random: Generated or Vanilla, picked per seed.","s",["Generated","Vanilla","Zelda II (BETA)","Random (Generated or Vanilla)"]],
+   ["maptype","Map Style","Generated: a new land for each seed. Vanilla: the original land and places (Shuffle moves them). Zelda II: the Zelda II overworld with the DWR places on it. Random: Generated or Vanilla, picked per seed.","s",["Generated","Vanilla","Zelda II","Random (Generated or Vanilla)"]],
    ["map","Generated Map","The overworld map will be randomly generated. Off: the original land and places. Zelda II Map needs this off.","t"],
    ["mapsize","Generated Size","Size of a generated overworld. Needs Map Style: Generated.","s",["Normal","Small","Very Small","Random"]],
    ["biome","Biome","The shape of a generated overworld. Needs Map Style: Generated.","s",["Continents (Remix)","Caldera","Wasteland","Riverlands","Lake","Earth","Westeros","Highlands","Provinces","Isles","Serpent","Labyrinth","Fjords","Random"]],
    ["z2map","Zelda II Map","The overworld is the Zelda II map. The Dragon Warrior towns and caves stand where its towns, caves and palaces are. Cannot go with Generated Map.","c"],
-   ["z2shuffle","Shuffle","Moves the places on the Vanilla or Zelda II map. Lite: towns swap with towns and caves with caves. Deep: any place can go in any spot, Tantegel too unless Lock Tantegel is on. Every seed can still be finished. BETA: a seed may not repeat in a later version. Not for Map Style: Generated or Random. On the Zelda II map, Lite also moves Tantegel among the palaces, a shuffle has no Golem (Flute Is For: Golem does nothing), and no town is placed near Tantegel on purpose.","s",["No Shuffle","Lite Shuffle","Deep Shuffle"]],
+   ["z2shuffle","Shuffle","Moves the places on the Vanilla or Zelda II map. Lite: towns swap with towns and caves with caves. Deep: any place can go in any spot, Tantegel too unless Lock Tantegel is on. Every seed can still be finished. Not for Map Style: Generated or Random. On the Zelda II map, Lite also moves Tantegel among the palaces, a shuffle has no Golem (Flute Is For: Golem does nothing), and no town is placed near Tantegel on purpose.","s",["No Shuffle","Lite Shuffle","Deep Shuffle"]],
    ["locktantegel","Lock Tantegel","Tantegel stays where it is (the north palace on the Zelda II map, its own spot on Vanilla) while the other places move. Needs Shuffle: Deep, or Lite on the Zelda II map. On Vanilla, Lite already keeps Tantegel.","c"],
    ["safestart","Safe Start","A swamp within 3 tiles of Tantegel becomes grass, so your first steps are safe. On the original land that almost never happens, so this matters most with Map Style: Generated, or with a shuffle on Vanilla.","c"],
-   ["swamp","Big Swamp","Much more poisonous swamp. On Highlands, Provinces, Isles, Serpent, Labyrinth, Fjords and Continents (Remix), the wettest third of the grass, desert and forest turns to swamp. Other maps get about 60% swamp. Off while Map Style is Zelda II (BETA).","t"],
+   ["swamp","Big Swamp","Much more poisonous swamp. On Highlands, Provinces, Isles, Serpent, Labyrinth, Fjords and Continents (Remix), the wettest third of the grass, desert and forest turns to swamp. Other maps get about 60% swamp. Off while Map Style is Zelda II.","t"],
    ["masked","Masked Overworld Locations","Is it a cave, or is it a town? Enter to find out!","t"],
    ["townentr","Random Town Entrances","The player's location upon entering a town will be changed.","t"],
    ["bonk","Bonk Damage","Damage taken when walking into walls.","s",["None","1 HP","2 HP","20 HP","Instakill","Random (0-80)","Current HP / 2","Random (any of the above)"]],
@@ -1290,9 +1290,9 @@ const DEPENDS={
   thememusic:{needs:'theme', ok:()=>!!selectedMusicTheme(), watch:['z2map','maptype'], disableWhenOff:true, label:'a theme with music (DW2, DW3, DW4, Zelda II)'}
 };
 /* The one list of names a dependency tag can point at. */
-const DEP_NAME={map:'Map Style: Generated',z2map:'Map Style: Zelda II (BETA)',z2shuffle:'Shuffle',spells:'Random Spell Learning',quickspell:'Quick Spell',guards:'Treasure Guards',nomusic:'Disable Music',sale:'Summer Sale',runmech:'Run Mechanics',freecharlock:'Free Charlock'};
+const DEP_NAME={map:'Map Style: Generated',z2map:'Map Style: Zelda II',z2shuffle:'Shuffle',spells:'Random Spell Learning',quickspell:'Quick Spell',guards:'Treasure Guards',nomusic:'Disable Music',sale:'Summer Sale',runmech:'Run Mechanics',freecharlock:'Free Charlock'};
 /* What a blocker has to be doing, where "is on" would not make sense (Run Mechanics is a dropdown). */
-const DEP_PHRASE={map:'Map Style is Generated or Random',z2map:'Map Style is Zelda II (BETA)',runmech:'Run Mechanics is not Vanilla'};
+const DEP_PHRASE={map:'Map Style is Generated or Random',z2map:'Map Style is Zelda II',runmech:'Run Mechanics is not Vanilla'};
 function needsOff(id){ const d=DEPENDS[id]; if(!d) return false;
   if(d.needs){ const v=State.v[d.needs]|0; if(!(d.ok?d.ok(v):v)||needsOff(d.needs)) return true; }
   return !!(d.blockedBy&&d.blockedBy.some(o=>State.v[o]|0)); }
@@ -1302,7 +1302,7 @@ const rootNeed=n=>needsOff(n)&&DEPENDS[n].needs?rootNeed(DEPENDS[n].needs):n;
 function legendFor(items){ const tri=items.some(it=>it[3]===T), remix=items.some(it=>REMIX_IDS.includes(it[0])), pers=items.some(it=>PERSONAL.includes(it[0]));
   return '[ ] off  [x] on'+(tri?'  [?] random':'')+'  Click, or press Enter, to '+(tri?'cycle':'switch')+'.'+((remix||pers)?'\n':'')+(remix?'REMIX marks flags added in this version.':'')+(remix&&pers?'  ':'')+(pers?'PERSONAL options are yours only: not in the shared code.':''); }
 /* Flags still being tested: a BETA tag, and the build may change before the next release. */
-const BETA_IDS=['z2map','z2shuffle','locktantegel'];
+const BETA_IDS=[];
 /* The Copy text's BETA line: the BETA flags that are on, or nothing. */
 const betaLine=()=>{ const on=BETA_IDS.filter(id=>(State.v[id]|0)&&!needsOff(id)).map(id=>State.find(id)[1]); return on.length?'BETA: '+on.join(', ')+' (maps and shuffles may change in a later version)\n':''; };
 const REMIX_IDS=['theme','thememusic','nosword','bigradiant','autostairs','autodoors','flutefast','discardflute','responsive','autoreturn','bank','biome','encounters','freecharlock','keyherb','noshake','pack','quickspell','quickswap','safestart','nocursorblink','fasthills','z2map','z2shuffle','locktantegel'];
@@ -1575,9 +1575,21 @@ function personalFixesWaitLoop(){
   if(waitFixCache&&waitFixCache.key===key&&waitFixCache.rom===State.rom) return waitFixCache.ok;
   let ok=false; try{ const b=buildOnce(false,true); ok=!!b.data&&!(b.log||[]).some(t=>t.includes('No room for the music wait loop')); }catch(e){ ok=false; }
   waitFixCache={key,rom:State.rom,ok}; return ok; }
-function spaceMessage(){ if(personalAloneFixes()) return 'Not enough ROM space with your personal options on. Turn some of them off (the ones marked PERSONAL) and it will fit.'; const on=SPACE_FLAGS.filter(id=>State.v[id]).map(id=>State.find(id)[1]);
+function spaceMessage(){ if(personalAloneFixes()) return 'Not enough ROM space with your personal options on. Turn some of them off (the ones marked PERSONAL) and it will fit.'; const on=spaceFixes();
   if(State.pack&&!themeMusicName()) on.splice(1,0,'Custom Music Pack');
-  return 'Not enough ROM space for these flags. '+(on.length?'Try turning off one of: '+on.slice(0,5).join(', ')+'.':'Try turning some flags off.'); }
+  return 'Not enough ROM space for these flags. '+(on.length?'Turning off any 1 of these makes it fit: '+on.join(', ')+'.':'Try turning off 2 or more of: '+SPACE_FLAGS.filter(id=>State.v[id]).map(id=>State.find(id)[1]).join(', ')+'.'); }
+/* The space flags that are on and whose removal alone lets the build fit, tried one at a time (#192). Largest first. */
+let spaceFixCache=null;
+function spaceFixes(){
+  const key=buildKey(false);
+  if(spaceFixCache&&spaceFixCache.key===key&&spaceFixCache.rom===State.rom) return spaceFixCache.names.slice();
+  const names=[];
+  for(const id of SPACE_FLAGS.filter(id=>State.v[id])){
+    const was=State.v[id]; State.v[id]=0;
+    try{ if(buildOnce(false,true).data) names.push(State.find(id)[1]); }catch(e){}
+    finally{ State.v[id]=was; }
+  }
+  spaceFixCache={key,rom:State.rom,names}; return names.slice(); }
 /* One full build in the browser. The button downloads it, and the space check only measures it. */
 function buildOnce(spoiler,gameplayOnly){
   /* The build writes a file named for the full flags. The download is named for the game flags (see the end of this function). */
@@ -2157,7 +2169,7 @@ const CHANGELOG=[
     'Caldera has 1 to 3 rings at random spots. Riverlands and Wasteland draw their land from a heightmap, and rivers run downhill to the coast.',
     'Big Swamp now works on the new biomes and Continents (Remix).',
     'Lake on Very Small no longer stalls while drawing a map.',
-    'Map Style dropdown: Generated, Vanilla, Zelda II (BETA), or Random (any of the above).',
+    'Map Style dropdown: Generated, Vanilla, Zelda II, or Random (any of the above).',
     'Site Look has a Font choice: Pixel, Plain, Monospace or Dyslexia (OpenDyslexic). It is kept in your browser.',
     '53 more hero sprites, ported from the dabbit edition.',
     'Fixed: Rimuldar can no longer land where no key is reachable.',

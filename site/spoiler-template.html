@@ -88,6 +88,7 @@ a{color:var(--cyan)}
 .nav-group{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);padding:10px 8px 4px;margin-top:2px;border-bottom:1px solid var(--line-subtle)}
 .nav-group:first-child{padding-top:0;margin-top:0}
 .nav button{background:none;border:0;color:#e8ecff;text-align:left;padding:6px 8px 6px 24px;cursor:pointer;font-weight:700;font-size:14.5px;letter-spacing:.03em;position:relative;display:flex;justify-content:space-between;align-items:center;border-radius:4px;gap:8px}
+.nav button{white-space:nowrap}
 .nav button:hover{background:var(--panel3);color:#fff}
 .nav button.active{background:#23294d;color:var(--gold)}
 .nav button.active::before{content:"\25B6";position:absolute;left:7px;font-size:11px;color:var(--gold)}
@@ -109,7 +110,8 @@ a{color:var(--cyan)}
 
 /* Veil mode */
 .veil-wrap{position:relative}
-.veil-wrap.veiled>.veil-body{visibility:hidden;filter:blur(10px);user-select:none;pointer-events:none;opacity:.32}
+.veil-wrap.veiled>.veil-body{visibility:hidden;filter:blur(10px);user-select:none;pointer-events:none;opacity:.32;max-height:12rem;overflow:hidden}
+/* #189: a veiled body is cut to 12rem, so the panels below do not sit under a tall black block (its height also hinted at the count). */
 .veil-wrap.veiled>.win-title>.wt-sub{visibility:hidden}
 .veil-cover{display:none;position:absolute;inset:0;z-index:10;align-items:flex-start;padding-top:2rem;justify-content:center;background:rgba(0,0,0,.52);border-radius:5px}
 .veil-wrap.veiled>.veil-cover{display:flex}
@@ -312,10 +314,10 @@ dialog.en-dlg::backdrop{background:rgba(0,0,0,.74)}
   </div>
   <div class="top-actions">
     <div class="search-wrap">
-      <input type="text" id="gsearch" placeholder="Search seed... (Ctrl+K)" autocomplete="off" role="combobox" aria-label="Search seed" aria-autocomplete="list" aria-controls="gsearch-pop" aria-expanded="false">
+      <input type="text" id="gsearch" placeholder="Search seed... ( / or Ctrl+K )" autocomplete="off" role="combobox" aria-label="Search seed" aria-autocomplete="list" aria-controls="gsearch-pop" aria-expanded="false">
       <div class="search-pop" id="gsearch-pop" role="listbox"></div>
     </div>
-    <button class="btn veil-on" id="btn-veil" title="Blur all spoiler panels until individually revealed">Veil: On</button>
+    <button class="btn" id="btn-veil" title="Blur all spoiler panels until individually revealed">Veil: Off</button>
     <button class="btn sm subtle" id="btn-reveil" style="display:none" title="Re-blur all revealed panels">Hide All</button>
     <div class="hdr-div"></div>
     <button class="btn subtle" id="btn-copy-txt" title="Copy full plain-text spoiler log">Copy Text</button>
@@ -388,7 +390,7 @@ const saveProg = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(pr
 const isDone = id => !!prog[id];
 const toggleDone = id => { prog[id] = !prog[id]; if (!prog[id]) delete prog[id]; saveProg(); syncCheckboxes(); };
 
-let veilMode = true; /* every panel starts veiled; the Veil button turns it off */
+let veilMode = false; /* panels start unveiled; the Veil button turns the veil on */
 const revealedPanes = new Set();
 
 function flagByName(name) { return D.flags.find(f => f.name === name) || null; }
@@ -3204,7 +3206,8 @@ function boot() {
     }
   };
   document.addEventListener("keydown", e => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); inp.focus(); inp.select(); }
+    if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") ||
+        (e.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))) { e.preventDefault(); inp.focus(); inp.select(); }
   });
   document.addEventListener("click", e => { if (!e.target.closest(".search-wrap")) setOpen(false); });
 }

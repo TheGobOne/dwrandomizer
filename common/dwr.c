@@ -4194,14 +4194,18 @@ void hurtmore_doors(dw_rom *rom)
     if (!HURTMORE_DOORS(rom))
         return;
 
-    const uint16_t newcode = find_free_space(rom->content, FIXED_FREE_START, 132);
+    /* The spare end of the bank 0 map first: the routine already calls bank 0 code ($A7A2, $AC17), so bank 0 is
+     * mapped whenever it runs, and the fixed bank keeps its room for the music wait loop. */
+    const int in_map = map_tail_space(rom, 132);
+    const uint16_t at = in_map >= 0 ? (uint16_t)in_map : find_free_space(rom->content, FIXED_FREE_START, 132);
+    const uint16_t newcode = in_map >= 0 ? (uint16_t)(at + 0x8000) : at;   /* its CPU address */
     printf("Allowing destruction of doors with Hurtmore...\n");
 
     // Hook into original UnknownSpell code:
     vpatch(rom, 0xdb34, 3, 0x4c, newcode & 0xff, (newcode >> 8) & 0xff); //
 
     // New code
-    vpatch(rom, newcode, 132,
+    vpatch(rom, at, 132,
         0xc9, 0x09,         // CMP #SPL_HURTMORE
         0xf0, 0x03,         // BEQ to the new code
         0x4c, 0x55, 0xda,   // JMP SpellFizzle
@@ -6422,7 +6426,6 @@ void apply_stuff_to_rom(dw_rom *rom)
     new_flags_ram_init(rom);
     warp_list_load(rom);
     danger_meter(rom);
-    hurtmore_doors(rom);
     levelup_refill(rom);
     max_herbs(rom);
     max_keys(rom);
@@ -6442,6 +6445,7 @@ void apply_stuff_to_rom(dw_rom *rom)
     responsive_controls(rom);
     step_counter(rom);   /* after Responsive Controls: both use the spare end of the map */
     auto_doors(rom);     /* after the per-frame hooks: it runs once per bump, so it takes the map's spare end last */
+    hurtmore_doors(rom);   /* last: takes what the map tail has left, else the fixed bank */
     fast_hills(rom);
     run_bank_start_init(rom);
     /* Last, so its hooks chain onto everything above. */

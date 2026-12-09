@@ -518,7 +518,9 @@ int main(int argc, char **argv)
             raw[26] = (uint8_t)((raw[26] & 0xfd) | (lock_tantegel ? 0x02 : 0));
         {
             const uint8_t z2_before = raw[26];
-            dwr_normalize_flags(raw);
+            BOOL odd_z2 = dwr_normalize_flags(raw);
+            if (odd_z2 && raw[26] == z2_before)
+                fprintf(stderr, "Some flag values are not recognized or break a rule, so those options use their normal setting.\n");
             if (raw[26] != z2_before) {
                 if (gen_map >= 0)
                     fprintf(stderr, "Note: --generated-map on cleared conflicting map options (--z2-map, --shuffle, --lock-tantegel).\n");
