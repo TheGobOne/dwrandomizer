@@ -28,6 +28,16 @@ Changes since 1.6.1.
 - Gob Standard is updated, and the preset buttons have a new layout.
 - Built-in presets, and personal presets saved without a theme or Spoiler Log, reset the theme to Classic and Spoiler Log to off.
 
+## Spoiler log
+
+- Floor maps now draw the ROM's own tile art and palettes.
+- Each spoiler build gets its own world, so a racer without a spoiler log never plays a spoiler world.
+
+## Personal options
+
+- 7 options are now personal: Swap Quick Spell, Modern Spell Names, Noir Mode, Show Death Counter, Show Key & Herb Counter, Shuffle Music and Randomize Flute Music. They no longer change the seed code or ROM checksum.
+- Music shuffle and flute music use their own random stream, so turning them on or off no longer changes the map, items or shops.
+
 ## Fixes
 
 - Archipelago: the Zelda II theme option now builds Zelda II (it built Classic before), and `theme: random` picks 1 of the 6 themes. The APWorld no longer defines its own random theme value, which Archipelago refuses. The CLI warns when an AP patch names a theme it does not know.

@@ -5,6 +5,10 @@
 * Theme music: re-leveled DW2, DW3, DW4 and Zelda II theme music and jingles to a more consistent volume.
 * Name entry no longer accepts a blank name, and Menu Wrapping also wraps the name entry cursor. Gob Standard is updated with a new preset layout, and built-in presets (and personal presets saved without those options) reset the theme to Classic and Spoiler Log to off.
 * Build Options now print the full hero name in 1 frame, replacing the old 1-letter name workaround.
+* Spoiler log: floor maps now draw the ROM's own tile art and palettes.
+* Spoiler log: each spoiler build gets its own world, so a racer without a spoiler log never plays a spoiler world.
+* 7 options are now personal: Swap Quick Spell, Modern Spell Names, Noir Mode, Show Death Counter, Show Key & Herb Counter, Shuffle Music and Randomize Flute Music. They no longer change the seed code or ROM checksum.
+* Music shuffle and flute music use their own random stream, so turning them on or off no longer changes the map, items or shops.
 * Fix: the Archipelago Zelda II theme now builds Zelda II, and `theme: random` picks 1 of the 6 themes.
 
 # 1.6.1 - Theme sound effect fixes #
