@@ -560,13 +560,6 @@ body.compact .opt .tog{min-height:1.5rem}
 /* Desktop Setup fields shrink with the window instead of pushing past its right edge at large text. */
 @media (min-width:1000px){.idfields{max-width:100%;min-width:0}.idfields .row input[type=text]{flex:1 1 0;min-width:0;width:auto}.idfields .row input#flags{flex:1 1 0!important;width:auto;min-width:0}.idfields .btn.go{min-width:0}}
 @media (min-width:1000px) and (max-width:1199px){.idfields .row:not(.idbtns){flex-wrap:wrap}.idfields .row input#flags{flex:1 1 100%!important}.idpresets .presethead.phead{white-space:normal}}
-/* Site Look sizes 16 and up: the px media queries above do not see the larger text, so stack the presets and put
- * the right column under the main panel (#134). */
-.bigtext .idpresets .presetarea{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto!important;grid-template-areas:"head" "btns" "phead" "save" "saved" "msg"!important}
-.bigtext .idpresets .presetsave .presetname{min-width:8ch}
-.bigtext .main{grid-template-columns:clamp(270px,22vw,420px) minmax(0,1fr)!important}
-.bigtext .rightcol{grid-column:1/-1!important;grid-row:auto!important}
-.bigtext .cmd .tab{white-space:normal;overflow-wrap:anywhere}
 /* Presets under 54rem: Name and Save sit on their own row under PERSONAL PRESETS. */
 @container presets (max-width:54rem){
  .idpresets .presetarea{grid-template-columns:minmax(0,14rem) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;grid-template-areas:"head phead" "btns save" "btns saved" "btns msg"}
@@ -2018,7 +2011,7 @@ function applyFont(name){ const f=FONTS.find(x=>x[0]===name)||FONTS[0]; document
 /* Site text size in pixels. 14 is the layout's own size, so it clears the override. */
 const SIZES=[10,12,13,14,16,18,20,22,24];
 const SIZE_KEY='dwrSiteSize';
-function applySize(px){ px=SIZES.includes(+px)?+px:14; document.documentElement.classList.toggle('bigtext',px>=16); if(px===14) document.documentElement.style.removeProperty('font-size'); else document.documentElement.style.setProperty('font-size',(px/14*100)+'%','important'); return px; }
+function applySize(px){ px=SIZES.includes(+px)?+px:14; if(px===14) document.documentElement.style.removeProperty('font-size'); else document.documentElement.style.setProperty('font-size',(px/14*100)+'%','important'); return px; }
 function sizeSelect(){
   let cur=14; try{ cur=+localStorage.getItem(SIZE_KEY)||14; }catch(e){}
   const sel=el('select',{id:'sitesize'},SIZES.map(z=>el('option',{value:z,text:z+' px'})));
@@ -2104,7 +2097,7 @@ function heroWin(){
   return el('section',{class:'win herowin'},el('h2',{text:'Sprite'}),pic,el('div',{class:'herosel'},prev,s,next),animRow);
 }
 scr.append(...skipLinks(),
- el('section',{class:'win title'},el('h1',null,'DRAGON WARRIOR RANDOMIZER - ',el('span',{class:'gobone',text:'THEGOBONE'}),' REMIX V1.7')),
+ el('section',{class:'win title'},el('h1',null,'DRAGON WARRIOR RANDOMIZER - ',el('span',{class:'gobone',text:'THEGOBONE'}),' REMIX V1.7.1')),
  el('section',{class:'win'},el('h2',{text:'Setup'}),
    el('div',{class:'idrow'},el('div',{class:'idfields'},el('div',{class:'row romrow'},el('label',{text:'ROM'}),rb.label,rb.input,rb.name,rb.status,rb.forget),el('div',{class:'row flagsrow'},el('label',{for:'flags',text:'Flags'}),fb.flags),fb.ap,
    el('div',{class:'row seedrow'},el('label',{for:'seed',text:'Seed'}),fb.seed,fb.rnd,fb.err),
@@ -2124,6 +2117,15 @@ const apCount=()=>{ const s=el('span',{class:'count apmark'}); const p=()=>{ con
   s.replaceChildren(bad?'✗':'✓',el('span',{class:'sr',text:bad?' a flag Archipelago refuses is on':' ok'})); }; State.on(p); p(); return s; };
 /* Patch notes. Put each new update first in CHANGELOG with a new id: the tab glows for anyone who has not opened that id yet. */
 const CHANGELOG=[
+  {id:'2026-12-09-1.7.1',title:'Version 1.7.1',notes:[
+    'Spoiler Log on gives a different world for the same flags and seed, so a racer cannot build a spoiler log for a race seed.',
+    'Zelda II Map is no longer BETA. Dragon Warrior III and IV roads on the Zelda II map are sand-colored, so they no longer read as sea.',
+    'Theme: Random can pick Classic too, and a seed keeps its theme on a retry.',
+    'Swap Quick Spell, Modern Spell Names, Noir Mode, both counters, Shuffle Music and Randomize Flute Music are personal options, and music flags no longer change the seed.',
+    'Spoiler log: shows the preset a seed was made with, floor maps use the tile art from the ROM, exact run odds in the Bestiary, and the World Map has no black band.',
+    'Fixed seeds where the swamp crossing could not get its keys, the Radish ending, and the music wait loop with Responsive Controls on.',
+    'Archipelago builds with Run Bank, Hurtmore Doors and Warp Whistle keep their theme music in most seeds.',
+  ]},
   {id:'2026-12-08-1.7',title:'Version 1.7',notes:[
     'Seed Summary: a 1-screen summary after the ending (Run, Combat, Magic, Time Spent, Journey) with new Battles, Wins, Flees, Heals, Hurts and Repels stats and Menus and Idling timers. After the credits and expanded stats it returns to the summary and waits for A.',
     'Zelda II map and theme: Safe Roads skip random encounters, darker warm terracotta house and castle interiors replace the light gray town interior palette, and overworld bridges use the rotated Zelda II bridge tile.',

@@ -1,3 +1,11 @@
+# 1.7.1 - Zelda II out of beta, spoiler and seed fixes #
+
+* Zelda II Map is no longer BETA. Dragon Warrior III and IV roads on the Zelda II map are sand-colored, so they no longer read as sea.
+* Theme: Random can pick Classic too, and a seed keeps its theme on a retry.
+* Spoiler log: shows the preset a seed was made with, exact run odds in the Bestiary, and the World Map has no black band.
+* Fixed seeds where the swamp crossing could not get its keys, the Radish ending, and the music wait loop with Responsive Controls on.
+* Archipelago builds with Run Bank, Hurtmore Doors and Warp Whistle keep their theme music in most seeds.
+
 # 1.7 - Seed Summary, Zelda II roads and interiors #
 
 * Seed Summary: a 1-screen summary after the ending (Run, Combat, Magic, Time Spent, Journey) with new Battles, Wins, Flees, Heals, Hurts and Repels stats and new Menus and Idling timers. After the credits and expanded stats it returns to the summary and waits for A.
