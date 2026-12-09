@@ -124,6 +124,14 @@ BOOL dwr_normalize_flags(uint8_t raw[28])
         raw[16] &= (uint8_t)~0x0c;                        /* Disguised Dragonlord */
         raw[20] &= (uint8_t)~0xc0;                        /* Radish Finish */
     }
+    if (raw[27] & ~FLAGS_27_USED) {   /* the 44th letter's spare bit: no option uses it */
+        raw[27] &= FLAGS_27_USED;
+        odd = TRUE;
+    }
+    if ((raw[13] & 0x0c) == 0x0c) {   /* Summer Sale: both bits is no site value; the game reads it as Random */
+        raw[13] = (uint8_t)((raw[13] & ~0x0c) | 0x08);
+        odd = TRUE;
+    }
     if (((raw[24] & 0x1c) >> 2) >= 5) {   /* Build Options */
         raw[24] &= (uint8_t)~0x1c;
         odd = TRUE;
@@ -1908,12 +1916,17 @@ static void key_herb_counter(dw_rom *rom)
     const size_t rows = 0x6fc7 - 0x6fb4;
     uint16_t window;
     const uint16_t chain = rom->content[0x6379] | (rom->content[0x637a] << 8);
+    const uint16_t size = (uint16_t)(4 + rows + (DEATH_COUNTER(rom) ? 2 : 0) + 5);
     uint16_t c, e, w;
+    int in_bank1;
 
     if (!KEY_HERB_COUNTER(rom))
         return;
-    window = find_free_space(rom->content, FIXED_FREE_START, 4 + rows + (DEATH_COUNTER(rom) ? 2 : 0) + 5);
-    w = window;
+    /* Window data is read with bank 1 mapped, as the vanilla windows at $AFB4 are, so bank 1's spare room comes
+     * first and keeps the fixed bank for Theme Music's hooks. */
+    in_bank1 = search_free_space(rom->content, 0x7f0a, BANK_1_FREE_END, size);
+    w = in_bank1 >= 0 ? (uint16_t)in_bank1 : find_free_space(rom->content, FIXED_FREE_START, size);
+    window = in_bank1 >= 0 ? (uint16_t)(w + 0x4000) : w;
 
     /* The window starts one block higher, so its bottom stays clear of the battle text. */
     vpatch(rom, w, 4, 0x01, DEATH_COUNTER(rom) ? 0x08 : 0x07, 0x08, 0x11);
@@ -1929,10 +1942,19 @@ static void key_herb_counter(dw_rom *rom)
 
     /* The cleanup after a fight only clears the area under the original window.
      * Have it also close this window, or its raised top row stays on the map. */
-    e = find_free_space(rom->content, FIXED_FREE_START, 10);
-    vpatch(rom, e, 10,
-        0xa9, 0x0b, 0x20, 0xa2, 0xa7,             /* lda #$0b : jsr close_window */
-        0xa9, 0x00, 0x4c, 0xa2, 0xa7);            /* lda #$00 : jmp close_window (pop-up) */
+    /* $EE7A already calls close_window at $A7A2, which is bank 0 code (it far-calls bank 1), so bank 0 is mapped
+     * here and the code can sit in the spare end of the map ($9D5D-$A652), keeping the fixed bank for Theme
+     * Music's hooks (Archipelago builds are short there). */
+    {
+        const int in_map = search_free_space(rom->content, 0x1d5d, 0x2653, 10);
+
+        e = in_map >= 0 ? (uint16_t)in_map : find_free_space(rom->content, FIXED_FREE_START, 10);
+        vpatch(rom, e, 10,
+            0xa9, 0x0b, 0x20, 0xa2, 0xa7,         /* lda #$0b : jsr close_window */
+            0xa9, 0x00, 0x4c, 0xa2, 0xa7);        /* lda #$00 : jmp close_window (pop-up) */
+        if (in_map >= 0)
+            e = (uint16_t)(e + 0x8000);
+    }
     vpatch(rom, 0xee7d, 5, 0x20, LO(e), HI(e), 0xea, 0xea);
 
     /* Codes $9A and $9B share the gold code's slot, so they arrive at its hook. */

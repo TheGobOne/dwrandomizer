@@ -155,9 +155,11 @@ static uint8_t map_encoded_tile(dw_map *map, int x, int y)
  * Encodes the newly generated map into one that can be used in-game.
  *
  * @param map The map struct
+ * @param reserve Bytes the spare end of the map must keep for code (0 for none). The 80-byte bridge block is
+ *        added when the map has north-south bridges.
  * @return A boolean indicating success or failure of map generation
  */
-static BOOL map_encode(dw_map *map)
+static BOOL map_encode(dw_map *map, int reserve)
 {
     int x, y;
     int k, len, row_len[MAP_DIM];
@@ -214,6 +216,9 @@ static BOOL map_encode(dw_map *map)
     e -= optimize_map(encoded, pointers, 0x9d5d);
     if (e - encoded > MAP_ENCODED_SIZE) {
         printf("Compressed map is too large (%d)\n", (int)(e - encoded));
+        return FALSE;
+    } else if (reserve && e - encoded + reserve + (map->vertical_bridges ? 80 : 0) > MAP_ENCODED_SIZE) {
+        printf("Compressed map leaves no room for its code (%d), retrying...\n", (int)(e - encoded));
         return FALSE;
     } else {
         printf("Compressed map size: %d\n", (int)(e - encoded));
@@ -3332,7 +3337,11 @@ retry_map:
         goto retry_map;
     }
 
-    if (!map_encode(&rom->map))
+    /* A generated map keeps room in its spare end for the code that goes there first (dwr.c map_tail_space):
+     * step counter 21, token 8, Auto Doors up to 75, Responsive Controls 168. A full fixed bank (Archipelago,
+     * Gob Standard) has nowhere else for them. Vanilla and Zelda II maps are fixed and always fit. */
+    if (!map_encode(&rom->map, RANDOM_MAP(rom) ?
+            29 + (AUTO_DOORS(rom) ? 75 : 0) + (RESPONSIVE_CONTROLS(rom) ? 168 : 0) : 0))
         goto retry_map;
 }
 

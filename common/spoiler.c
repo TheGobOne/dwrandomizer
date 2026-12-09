@@ -2077,7 +2077,7 @@ char *dwr_spoiler_json(dw_rom *rom, uint64_t crc)
         }
         if (INN_IN_CHARLOCK(rom)) {
             sb_printf(&sb, ",{\"map\":%d,\"name\":\"Charlock (21, 8)\",\"price\":%d,\"vanilla\":100,\"inCharlock\":true}",
-                      CHARLOCK, rom->content[INN_PRICES + 3]);
+                      CHARLOCK_THRONE_ROOM, rom->content[INN_PRICES + 3]);
         }
     }
     sb_puts(&sb, "],");

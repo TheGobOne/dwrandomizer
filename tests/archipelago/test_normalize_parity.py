@@ -35,6 +35,8 @@ CASES = [
     ("Leveling Speed 2", 13, 0x30, 0x20), ("Leveling Speed 3", 13, 0x30, 0x30),
     ("Crit Chance 6", 17, 0x70, 0x60), ("Crit Chance 7", 17, 0x70, 0x70),
     ("No Sword in Charlock 3", 27, 0xC0, 0xC0),
+    ("Summer Sale 2", 13, 0x0C, 0x08), ("Summer Sale 3", 13, 0x0C, 0x0C),
+    ("Byte 27 spare bit", 27, 0x10, 0x10),
     ("Biome 0x02", 2, 0x33, 0x02), ("Biome 0x22", 2, 0x33, 0x22),
     ("Biome byte 25 = 13", 25, 0xFF, 13), ("Biome byte 25 = 12", 25, 0xFF, 12),
     ("Map Shuffle 3 (invalid)", 26, 0x0C, 0x0C),
@@ -101,6 +103,21 @@ class NormalizeParity(unittest.TestCase):
         self.assertEqual(run.returncode, 0, f"the CLI failed on {code}: {run.stderr.strip()[-300:]}")
         m = re.search(r"Fixed flag code[^:]*: (\S+)", run.stdout)
         return m.group(1) if m else None
+
+    def test_free_charlock_clears_what_ap_allows(self):
+        """flags.FREE_CHARLOCK_CLEARS lists the flags unsupported() lets through with Free Charlock: C must clear them."""
+        code = with_value(BASE, 11, 0x02, 0x02)
+        for name, index, mask, on, _ in F.UNSUPPORTED:
+            if name not in F.FREE_CHARLOCK_CLEARS:
+                continue
+            with self.subTest(name):
+                both = with_value(code, index, mask, on)
+                self.assertEqual(F.unsupported(both), [])
+                if not self.harness:
+                    self.skipTest("needs gcc: Free Charlock clears bytes without a Fixed flag code line")
+                run = subprocess.run([self.harness, both], capture_output=True, text=True, timeout=30)
+                fixed = run.stdout.strip().splitlines()[-1].split()[1]
+                self.assertFalse(F.decode(fixed)[index] & mask, f"C kept {name} on beside Free Charlock")
 
     def test_cases_agree(self):
         for label, index, mask, value in CASES:

@@ -932,7 +932,7 @@ const State = {
       if(m.values){ const raw=(bytes[m.byte]>>m.shift)&m.mask, name=Object.keys(m.values).find(k=>m.values[k]===raw);
         /* An unknown value goes to the option's normal setting, which is not always the first choice (Crit Chance). */
         const i=it[4].indexOf(name); if(i<0) this.oddFlags=true; this.v[it[0]]=i<0?(SELECT_NORMAL[it[0]]||0):i; }
-      else { let raw=(bytes[m.byte]>>m.shift)&m.mask; if(raw===3&&m.mask===3) raw=1; /* the game reads 3 as on */ this.v[it[0]]=m.invert?1-raw:raw; } });
+      else { let raw=(bytes[m.byte]>>m.shift)&m.mask; if(raw===3&&m.mask===3){ raw=it[0]==='sale'?2:1; this.oddFlags=this.oddFlags||it[0]==='sale'; } /* the game reads 3 as on, except Summer Sale, which reads it as Random */ this.v[it[0]]=m.invert?1-raw:raw; } });
     /* Byte 25 holds a real biome number, or 0xff for Random. Anything else is a biome this version does not have. */
     if(bytes[25]){ const list=this.find('biome')[4], rnd=list.indexOf('Random'), i=bytes[25]===0xff?rnd:bytes[25];
       if(i>0&&i<=rnd&&(i<rnd||bytes[25]===0xff)) this.v.biome=i; else this.oddFlags=true; }
@@ -1754,7 +1754,11 @@ function presetArea(){
     offUndo=State.on(i=>{ if(['rom','seed','pack','assign'].includes(i)) return; dropUndo(); msg.replaceChildren(); }); }
   /* mine: a personal preset, which is the player's own, so its personal options apply too. Built-in ones keep the player's. */
   function applyPreset(name,fn,btn,mine){ dropUndo();
-    if(mine){ State.kept=[]; State.lastOk=fn()!==false; if(State.lastOk) State.emit('*'); }
+    if(mine){ State.kept=[];
+      /* The default Gob Standard keeps the player's comfort settings: its code is the same for everyone. */
+      const comfort=DEFAULT_PERSONAL_PRESETS.some(d=>d.name===name&&d.flags===(btn&&btn.dataset.flags))?[...FLASH_IDS,'nomusic'].map(id=>[id,State.v[id]]):[];
+      State.lastOk=fn()!==false;
+      if(State.lastOk){ comfort.forEach(([id,v])=>{ State.v[id]=v; }); State.emit('*'); } }
     else State.keepPersonal(fn);
     /* A saved code this version cannot read changes nothing, so there is nothing to undo. */
     if(State.lastOk===false){ say('That saved preset has a code this version cannot read. Nothing changed.'); return; }
@@ -1763,7 +1767,7 @@ function presetArea(){
     grid.replaceChildren(...presetButtons('mini',applyPreset));
     saved.hidden=!savedPresets().length;
     mine.replaceChildren(...savedPresets().map(p=>el('span',{class:'savedpreset'},
-      el('button',{type:'button',class:'mini preset',title:p.flags+(p.theme?' | Theme: '+p.theme:'')+(p.sprite?' | Sprite: '+p.sprite:'')+(p.spoiler?' (Spoiler Log on)':''),text:p.name,onclick:e=>{ applyPreset(p.name,()=>State.setFlags(p.flags),e.currentTarget,
+      el('button',{type:'button',class:'mini preset',title:p.flags+(p.theme?' | Theme: '+p.theme:'')+(p.sprite?' | Sprite: '+p.sprite:'')+(p.spoiler?' (Spoiler Log on)':''),text:p.name,'data-flags':p.flags,onclick:e=>{ applyPreset(p.name,()=>State.setFlags(p.flags),e.currentTarget,
           /* saved with its personal options (or a default preset), so they apply; older saves keep the player's */
           p.personal===true||DEFAULT_PERSONAL_PRESETS.some(d=>d.name===p.name&&d.flags===p.flags));
         if(State.lastOk!==false){

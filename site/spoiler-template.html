@@ -2111,7 +2111,7 @@ function renderShops() {
     </div>
   </div>`;
 
-  const salesHtml = D.sales.length ? wrapVeil("sh_sale", "Summer Sale Discounts", `<div class="tbl-scroll"><table>
+  const salesHtml = wrapVeil("sh_sale", "Summer Sale Discounts", D.sales.length ? `<div class="tbl-scroll"><table>
     <thead><tr><th>Item</th><th class="num">Original</th><th class="num">Sale Price</th><th class="num">Discount</th><th>Sold In</th></tr></thead>
     <tbody>${D.sales.map(s => {
       const locs = D.shops.filter(sh => sh.present && sh.items.some(i => i.id === s.id));
@@ -2126,9 +2126,9 @@ function renderShops() {
         <td>${whereHtml}</td>
       </tr>`;
     }).join("")}</tbody>
-  </table></div>`) : "";
+  </table></div>` : `<p style="margin:0;color:var(--muted)">No Summer Sale this seed.</p>`);
 
-  const vendorHtml = D.vendors.length ? wrapVeil("sh_vend", "Vendor Shuffle", `<div class="tbl-scroll"><table>
+  const vendorHtml = wrapVeil("sh_vend", "Vendor Shuffle", D.vendors.length ? `<div class="tbl-scroll"><table>
     <thead><tr><th>New Town &amp; Spot</th><th>Sells</th><th>Original Stock From</th><th>Wares</th><th style="width:76px">Jump</th></tr></thead>
     <tbody>${D.vendors.map(v => {
       const sh = D.shops.find(s => s.dialog === v.dialog);
@@ -2141,7 +2141,7 @@ function renderShops() {
         <td><button class="btn sm" data-jump-floor="${v.toMap},${v.toX},${v.toY}">Floor</button></td>
       </tr>`;
     }).join("")}</tbody>
-  </table></div>`) : "";
+  </table></div>` : `<p style="margin:0;color:var(--muted)">Vendors are in their vanilla towns this seed.</p>`);
 
   const pane = $('[data-pane="shops"]');
   pane.innerHTML =
@@ -2280,7 +2280,7 @@ function renderHero() {
         ${rulesCard}
       </div>
     `) +
-    wrapVeil("hr_growth", D.meta.buildMode === 2 ? `30-Level Growth & XP Table (${BUILD_MODE[D.meta.buildMode]})` : `30-Level Growth & XP Table (${BUILD_MODE[D.meta.buildMode]}, Bonus +${D.meta.buildBonus})`, `
+    wrapVeil("hr_growth", "30-Level Growth & XP Table", `
       <div class="tbl-tools">
         <label>View:
           <select id="hr-view">
@@ -2303,7 +2303,7 @@ function renderHero() {
         <span class="count-lbl">Click any Lv to test in Bestiary</span>
       </div>
       <div class="tbl-scroll tall" id="hr-tbl"></div>
-    `);
+    `, D.meta.buildMode === 2 ? BUILD_MODE[D.meta.buildMode] : `${BUILD_MODE[D.meta.buildMode]}, Bonus +${D.meta.buildBonus}`);
 
   if ($("#hero-name")) {
     const upd = () => {
@@ -2601,7 +2601,7 @@ function renderZones() {
         <tbody id="zn-groups-body"></tbody>
       </table></div>
     `) +
-    wrapVeil("zn_enc", `Fixed Encounter Spikes & Treasure Guards (${D.encounters.length})`, `<div class="tbl-scroll"><table>
+    wrapVeil("zn_enc", "Fixed Encounter Spikes & Treasure Guards", `<div class="tbl-scroll"><table>
       <thead><tr><th>Type</th><th>Place</th><th>Coords</th><th>Enemy</th><th>Guards</th><th style="width:76px">Jump</th></tr></thead>
       <tbody>${D.encounters.length ? D.encounters.map(e => `<tr>
         <td>${e.fixed ? '<span class="tag diff">Fixed Spike</span>' : '<span class="tag guard">Treasure Guard</span>'}</td>
@@ -2611,7 +2611,7 @@ function renderZones() {
         <td>${esc(e.guardsItem)}</td>
         <td>${e.map === 1 ? `<button class="btn sm" data-jump-ow="${e.x},${e.y},${esc(e.enemy)}">Map</button>` : `<button class="btn sm" data-jump-floor="${e.map},${e.x},${e.y}">Floor</button>`}</td>
       </tr>`).join("") : '<tr class="empty-row"><td colspan="6">No fixed spikes or treasure guards in this seed.</td></tr>'}</tbody>
-    </table></div>`);
+    </table></div>`, String(D.encounters.length));
 
   let znSort = "zone";
   const drawGroups = () => {
@@ -2721,7 +2721,7 @@ function renderStairs() {
     </div>
   `).join("")}</div>`;
 
-  const rotHtml = D.special.rotations.length ? wrapVeil("st_rot", "Rotated / Mirrored Dungeon Floors", `
+  const rotHtml = wrapVeil("st_rot", "Rotated / Mirrored Dungeon Floors", D.special.rotations.length ? `
     <div class="tbl-tools">
       <div class="seg" id="rot-filt">
         <button type="button" data-rf="mod" class="active">Modified Only (${rotMod})</button>
@@ -2732,10 +2732,10 @@ function renderStairs() {
       <thead><tr><th>Dungeon Floor</th><th>Transform</th><th style="width:76px">Jump</th></tr></thead>
       <tbody id="rot-body"></tbody>
     </table></div>
-  `) : "";
+  ` : `<p style="margin:0;color:var(--muted)">No floors are rotated or mirrored this seed.</p>`);
 
   $('[data-pane="stairs"]').innerHTML =
-    wrapVeil("st_kp", `Shortest Dungeon Routes (${D.stairs.keyPaths.length})`, `
+    wrapVeil("st_kp", "Shortest Dungeon Routes", `
       <div class="summary-strip">
         <span class="pill ${D.stairs.shuffled ? 'cyan' : ''}">Stair Shuffle <b>${D.stairs.shuffled ? 'ON' : 'Off'}</b></span>
         <span class="pill ${rotMod ? 'warn' : ''}">Rotations <b>${D.meta.rotateDungeons ? `${rotMod} / ${D.special.rotations.length}` : 'Off'}</b></span>
@@ -2746,7 +2746,7 @@ function renderStairs() {
         <thead><tr><th>Target</th><th>Start Entrance</th><th class="num">Steps</th><th>Stair-by-Stair Path</th></tr></thead>
         <tbody>${kpRows || '<tr class="empty-row"><td colspan="4">No key items inside the shuffled dungeons.</td></tr>'}</tbody>
       </table></div>
-    `) +
+    `, String(D.stairs.keyPaths.length)) +
     wrapVeil("st_trees", "Full Navigation Trees (All 4 Dungeon Entrances)", treesHtml) +
     rotHtml;
 
@@ -2850,11 +2850,11 @@ function renderFlags() {
     ${musicTableHtml}
   `);
 
-  const notesHtml = D.special.notes.trim() ? wrapVeil("fl_notes", "Build Notes", `<pre style="margin:0;white-space:pre-wrap;color:var(--soft);font-size:14px">${esc(D.special.notes.trim())}</pre>`) : "";
+  const notesHtml = wrapVeil("fl_notes", "Build Notes", D.special.notes.trim() ? `<pre style="margin:0;white-space:pre-wrap;color:var(--soft);font-size:14px">${esc(D.special.notes.trim())}</pre>` : `<p style="margin:0;color:var(--muted)">No build notes.</p>`);
 
   $('[data-pane="flags"]').innerHTML =
     seedRefHtml +
-    wrapVeil("fl_flags", `All Flags (${onCount} active / ${D.flags.length} total)`, `
+    wrapVeil("fl_flags", "All Flags", `
       <div class="tbl-tools">
         <div class="seg" id="fl-filt">
           <button type="button" data-ff="all" class="active">All (${D.flags.length})</button>
@@ -2865,7 +2865,7 @@ function renderFlags() {
         <span class="count-lbl" id="fl-count"></span>
       </div>
       <div class="flag-grid" id="fl-grid"></div>
-    `, rolledCount ? `<span class="tag rolled">*ROLLED = picked from Random/Maybe</span>` : "") +
+    `, `${onCount} active / ${D.flags.length} total` + (rolledCount ? ` <span class="tag rolled">*ROLLED = picked from Random/Maybe</span>` : "")) +
     audioHtml + notesHtml;
 
   $("#fl-copy-flags").onclick = () => copyTextSafe(D.meta.flags, "Flags copied");

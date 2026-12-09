@@ -109,10 +109,17 @@ void dwr_resolve_theme(dw_rom *rom)
     resolved_theme_explicit = FALSE;
     if (idx < 0)
         idx = WINTER_THEME(rom) ? THEME_WINTER : THEME_CLASSIC;
-    if (idx <= THEME_CLASSIC && Z2_MAP(rom)) {
+    if (idx == THEME_RANDOM) {
+        /* Classic, Winter or a custom theme, as Archipelago's random does. From the seed on a side stream, so a
+         * seed always gets the same theme and a retry keeps it; the main stream is untouched. Classic then
+         * follows the Zelda II map rule below, still auto-selected. */
+        mt_push(rom->seed ^ UINT64_C(0x7468656d650001));
+        idx = THEME_CLASSIC + (int)mt_rand(0, THEME_PUBLIC_CUSTOM_COUNT + 1);
+        mt_pop();
+        if (idx <= THEME_CLASSIC && Z2_MAP(rom))
+            idx = THEME_ZELDA2;
+    } else if (idx <= THEME_CLASSIC && Z2_MAP(rom)) {
         idx = THEME_ZELDA2;
-    } else if (idx == THEME_RANDOM) {
-        idx = THEME_WINTER + (int)mt_rand(0, THEME_PUBLIC_CUSTOM_COUNT);
     } else {
         resolved_theme_explicit = TRUE;
     }

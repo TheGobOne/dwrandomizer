@@ -7,7 +7,7 @@ class DWRFlags(FreeText):
     """The DWR flag string the ROM is built with (copy it from the DWR site).
     Not supported: Zelda II Map, Random Chest Locations, Stair Shuffle, Cursed Princess, Three's Company, Radish Finish
     and Disguised Dragonlord. Generation stops with an error if any of them is on; one set to Random is turned off,
-    with a warning in the log.
+    with a warning in the log. With Free Charlock on, the last 4 are cleared instead, as DWR does.
     Free Charlock is read from this string: with it on, Erdrick's Sword, Erdrick's Armor and the
     quest items are kept out of the Charlock chests. No Armor in Charlock and No Sword in Charlock
     (on in Gob Standard) keep Erdrick's Armor and Erdrick's Sword out of them too."""

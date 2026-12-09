@@ -168,6 +168,8 @@ static void print_map_failure_help(const char *flags)
     }
     fprintf(stderr, "If the build said it could not draw a map: it could not draw one for this seed with Biome %s and "
             "Map Size %s. This is rare. Try another seed first, then Map Size Normal or Biome Continents (Remix).\n", biome, sizes[(raw[13] >> 6) & 3]);
+    fprintf(stderr, "If it said \"Not enough space\", the map is fine but the ROM ran out of room: turn off 1 of Run Bank, "
+            "Hurtmore Doors, Warp Whistle or Auto Doors.\n");
 }
 
 int main(int argc, char **argv)

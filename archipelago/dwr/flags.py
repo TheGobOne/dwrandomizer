@@ -21,6 +21,7 @@ UNSUPPORTED = [
     ("Zelda II Map", 26, 0x10, 0x10, "the logic assumes the DWR overworld, not the cut bridge or the moved places"),
 ]
 FREE_CHARLOCK = (11, 0x02)
+FREE_CHARLOCK_CLEARS = ("Cursed Princess", "Three's Company", "Radish Finish", "Disguised Dragonlord")
 NO_ARMOR_IN_CHARLOCK = (10, 0x30)
 NO_SWORD_IN_CHARLOCK = (27, 0xC0)
 FLAG_LENGTHS = (40, 42, 44)
@@ -58,10 +59,13 @@ def unsupported(flags: str) -> List[str]:
     """'Name: why' for each flag in this string that the APWorld does not support."""
     data = decode(flags)
     random_map = bool(data[0] & 0x03)
+    # Free Charlock clears these in DWR (dwr_normalize_flags), so they never reach the game.
+    cleared = FREE_CHARLOCK_CLEARS if data[FREE_CHARLOCK[0]] & FREE_CHARLOCK[1] else ()
     # A 40-letter string has 25 bytes; the flags in byte 26 on are off in it.
     # Random/Generated Map overrides the Zelda II Map bit in DWR, so ignore Zelda II Map when Random Map is on.
     return [f"{name}: {why}" for name, index, mask, _, why in UNSUPPORTED
-            if index < len(data) and data[index] & mask and not (name == "Zelda II Map" and random_map)]
+            if index < len(data) and data[index] & mask and name not in cleared
+            and not (name == "Zelda II Map" and random_map)]
 
 
 def random_off(flags: str) -> Tuple[str, List[str]]:
@@ -105,6 +109,8 @@ def unknown_values(flags: str) -> List[str]:
         ("Leveling Speed", (byte(13) & 0x30) == 0x30, "Normal"),
         ("Crit Chance", (byte(17) & 0x70) >> 4 == 7, "Vanilla"),
         ("No Sword in Charlock", (byte(27) & 0xC0) == 0xC0, "on"),
+        ("Summer Sale", (byte(13) & 0x0C) == 0x0C, "Random"),
+        ("Byte 27 spare bit", bool(byte(27) & 0x1F), "off"),
         ("Biome", (byte(25) >= BIOME_COUNT and byte(25) != 0xFF) or (not byte(25) and biome not in (0x00, 0x01, 0x10, 0x11, 0x22)), "Continents (Remix)"),
         ("Map Shuffle", (byte(26) & 0x0C) == 0x0C or (bool(byte(0) & 0x03) and bool(byte(26) & 0x0C)), "Off"),
         ("Lock Tantegel", bool(byte(26) & 0x02) and (bool(byte(0) & 0x03) or not (byte(26) & 0x0C) or (not (byte(26) & 0x10) and (byte(26) & 0x0C) == 0x04)), "Off"),

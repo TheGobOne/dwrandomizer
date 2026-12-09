@@ -1293,15 +1293,16 @@ static BOOL music_wait_loop(dw_rom *rom, uint16_t tail, uint16_t bm)
 
     /* Place all three or none. Without room the build goes on with the music run from the NMI only, which
      * plays the same but can slow busy frames, rather than stopping (each piece is held while the next is
-     * looked up). */
-    h2 = dwr_try_free_space(k, FIXED_FREE_START, (uint8_t)n1);
+     * looked up). The wait loop is the largest piece, so it goes first: placed last, the 2 small pieces
+     * could split the only gap it fits in. */
+    w = dwr_try_free_space(k, FIXED_FREE_START, (uint16_t)n);
+    if (w >= 0) memset(k + w, 0x00, (size_t)n);
+    h2 = w < 0 ? -1 : dwr_try_free_space(k, FIXED_FREE_START, (uint16_t)n1);
     if (h2 >= 0) memset(k + h2, 0x00, (size_t)n1);
-    chk = h2 < 0 ? -1 : dwr_try_free_space(k, FIXED_FREE_START, (uint8_t)n2);
-    if (chk >= 0) memset(k + chk, 0x00, (size_t)n2);
-    w = chk < 0 ? -1 : dwr_try_free_space(k, FIXED_FREE_START, (uint8_t)n);
-    if (w < 0) {
+    chk = h2 < 0 ? -1 : dwr_try_free_space(k, FIXED_FREE_START, (uint16_t)n2);
+    if (chk < 0) {
+        if (w >= 0) memset(k + w, 0xff, (size_t)n);
         if (h2 >= 0) memset(k + h2, 0xff, (size_t)n1);
-        if (chk >= 0) memset(k + chk, 0xff, (size_t)n2);
         printf("No room for the music wait loop, the music runs from the frame only.\n");
         return FALSE;
     }
