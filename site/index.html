@@ -442,7 +442,7 @@ dialog.resultwin::backdrop{background:rgba(0,0,0,.65)}
 /* Every desktop box: PRESETS heads 1 column of built-in presets (Fast Standard last); PERSONAL PRESETS centers over col 1 (button + X) and Name + Save center over col 2. */
 @container presets (min-width:300px){
  .idpresets .presetleft,.idpresets .presettop{display:contents}
- .idpresets .presetarea{grid-template-columns:minmax(0,18rem) minmax(0,1fr);grid-template-rows:auto auto 1fr;grid-template-areas:"head phead" "btns saved" "btns msg"}
+ .idpresets .presetarea{grid-template-columns:minmax(0,14rem) minmax(0,1fr);grid-template-rows:auto auto 1fr;grid-template-areas:"head phead" "btns saved" "btns msg"}
  .idpresets .presethead.phead{grid-area:phead;justify-self:start;white-space:nowrap;width:min(100%,calc(18rem + 54px));text-align:center}
  .idpresets .presethead{grid-area:head;align-self:center}
  .idpresets .presetsave{grid-area:phead;justify-self:start;justify-content:center;margin-left:calc(18rem + 64px);width:min(calc(100% - 18rem - 64px),calc(18rem + 54px));max-width:none}
@@ -569,7 +569,7 @@ body.compact .opt .tog{min-height:1.5rem}
 .bigtext .cmd .tab{white-space:normal;overflow-wrap:anywhere}
 /* Presets under 54rem: Name and Save sit on their own row under PERSONAL PRESETS. */
 @container presets (max-width:54rem){
- .idpresets .presetarea{grid-template-columns:minmax(0,18rem) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;grid-template-areas:"head phead" "btns save" "btns saved" "btns msg"}
+ .idpresets .presetarea{grid-template-columns:minmax(0,14rem) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;grid-template-areas:"head phead" "btns save" "btns saved" "btns msg"}
  .idpresets .presetsave{grid-area:save;margin-left:0;width:min(100%,calc(18rem + 54px));max-width:100%;min-width:0}
  .idpresets .presetsave .presetname{min-width:0;flex:1 1 0}
 }
