@@ -1868,7 +1868,7 @@ function presetArea(){
   return root;
 }
 function presetButtons(cls,apply){
-  return PRESETS.map(p=>el('button',{type:'button',class:cls||'btn preset',onclick:e=>{ apply(p.name,()=>State.applyPreset(p),e.currentTarget); const ti=State.find('theme')[4].indexOf('Classic'); if(ti>=0) State.set('theme',ti); if(State.setSpoiler) State.setSpoiler(false); },title:p.blurb,'data-blurb':p.blurb,'aria-describedby':'presethint'},p.name));
+  return PRESETS.map(p=>el('button',{type:'button',class:cls||'btn preset',onclick:e=>{ apply(p.name,()=>State.applyPreset(p),e.currentTarget); const ti=State.find('theme')[4].indexOf('Classic'); if(ti>=0) State.set('theme',ti); if(State.setSpoiler) State.setSpoiler(false); },'data-blurb':p.blurb,'aria-describedby':'presethint'},p.name));
 }
 function summaryList(){
   /* Everything that is on, grouped by tab. Compact shows one count per tab; click a tab to open it.
