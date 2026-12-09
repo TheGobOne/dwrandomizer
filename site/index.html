@@ -1411,7 +1411,7 @@ function tabById(id){ return TABS.find(t=>t.id===id); }
 /* Names the options had before they were renamed. Searched, never shown. */
 const ALIASES={necklace:'Enable Death Necklace',discardflute:['DK Flute','Discardable Flute'],torches:'Enable Torches in Battle',sumsalechance:'Summer Sale Tristate Chance',wrap:'Enable Menu Wrapping',customspell:'Allow Custom Spell Names',
   flutefast:'Normal Flute Speed',bonk:'Bonk Dmg',lvlrefill:'Levelup Refill',unguarded:'Unguarded OW search spot',fasttext:'Fast Text',maptype:['Random Map','Generated Map'],mapsize:'Random Map Size',theme:['Winter Theme','Season','Palette']};
-function matches(it,q){ if(VIA_MAPTYPE.includes(it[0])) return false; q=q.toLowerCase(); return !q||it[1].toLowerCase().includes(q)||it[2].toLowerCase().includes(q)||[].concat(ALIASES[it[0]]||[]).some(a=>a.toLowerCase().includes(q))||(Array.isArray(it[4])&&it[4].some(o=>String(o).toLowerCase().includes(q))); }
+function matches(it,q){ if(VIA_MAPTYPE.includes(it[0])) return false; q=q.toLowerCase(); return !q||(q.length>=4&&'personal'.startsWith(q)&&(PERSONAL.includes(it[0])||it[0]==='theme'||it[0]==='thememusic'))||it[1].toLowerCase().includes(q)||it[2].toLowerCase().includes(q)||[].concat(ALIASES[it[0]]||[]).some(a=>a.toLowerCase().includes(q))||(Array.isArray(it[4])&&it[4].some(o=>String(o).toLowerCase().includes(q))); }
 
 /* Shared chrome pieces */
 const AP_REJECT=['chestloc','stairs','cursed','three','radish','disguised','z2map'];
