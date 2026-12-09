@@ -112,6 +112,7 @@ def unknown_values(flags: str) -> List[str]:
         ("Summer Sale", (byte(13) & 0x0C) == 0x0C, "Random"),
         ("Byte 27 spare bit", bool(byte(27) & 0x1F), "off"),
         ("Biome", (byte(25) >= BIOME_COUNT and byte(25) != 0xFF) or (not byte(25) and biome not in (0x00, 0x01, 0x10, 0x11, 0x22)), "Continents (Remix)"),
+        ("Old biome bits", (0 < byte(25) < BIOME_COUNT or byte(25) == 0xFF) and bool(biome), "the biome in byte 25"),
         ("Map Shuffle", (byte(26) & 0x0C) == 0x0C or (bool(byte(0) & 0x03) and bool(byte(26) & 0x0C)), "Off"),
         ("Lock Tantegel", bool(byte(26) & 0x02) and (bool(byte(0) & 0x03) or not (byte(26) & 0x0C) or (not (byte(26) & 0x10) and (byte(26) & 0x0C) == 0x04)), "Off"),
         ("Zelda II Map", bool(byte(26) & 0x10) and bool(byte(0) & 0x03), "Off"),

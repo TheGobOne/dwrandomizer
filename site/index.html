@@ -201,6 +201,7 @@ body *{font-size:inherit!important}
 .presetsave{display:flex;gap:.4rem;margin-top:auto;align-items:center}
 .presetname{flex:0 1 calc(20ch + 1.4rem);width:calc(20ch + 1.4rem);min-width:0;box-sizing:border-box;background:var(--blue);color:#fff;border:2px solid #fff;font:inherit;padding:.2rem .4rem}
 .presetmsg{min-width:0}
+.presethint{display:block;grid-column:1/-1;font-size:.85em;line-height:1.25;color:var(--soft,#ccc);margin-top:.3rem}.presethint[hidden]{display:none}
 .tier{cursor:help;background:transparent;font:inherit}
 #tiertip{position:fixed;z-index:50;max-width:16rem;padding:.4rem .6rem;background:var(--blue);color:#fff;border:2px solid #fff;pointer-events:none}
 #tiertip[hidden]{display:none}
@@ -305,7 +306,7 @@ html[data-font]:not([data-font=Pixel]) body{-webkit-font-smoothing:auto;font-smo
 .opt[data-id=theme]{border-bottom:none;padding-bottom:.2rem}
 .opt.subopt{margin-left:1.4rem;padding-top:.2rem;border-left:2px solid var(--line);padding-left:.7rem}
 .opt.needsoff>:not(.desc){opacity:.8}
-.needtag{white-space:nowrap;margin-left:.3rem;padding:0 .3rem;border:1px solid currentColor;font-weight:400}
+.needtag{white-space:nowrap;margin-left:.3rem;color:#ffd23f;font-weight:400}
 /* The name, then REMIX, then the tag on a line of its own, so a long tag never pushes REMIX down alone. */
 .opt>.name.hasneed{display:inline-flex;flex-wrap:wrap;align-items:baseline}
 .opt>.name.hasneed::after{order:1}
@@ -449,7 +450,6 @@ dialog.resultwin::backdrop{background:rgba(0,0,0,.65)}
  .idpresets .presetsave .presetname{flex:0 1 calc(10ch + 1.2rem)}
  .idpresets .presetleft .presetgrid{grid-area:btns;display:flex;flex-direction:column;align-self:start}
 }
-.idpresets .presetleft .presetgrid>:nth-child(2){order:1}
 input[type=file]{color:transparent}
 input[type=file]::file-selector-button{color:buttontext}
 .herostack{display:grid;gap:.65rem;min-width:0}
@@ -561,6 +561,13 @@ body.compact .opt .tog{min-height:1.5rem}
 /* Desktop Setup fields shrink with the window instead of pushing past its right edge at large text. */
 @media (min-width:1000px){.idfields{max-width:100%;min-width:0}.idfields .row input[type=text]{flex:1 1 0;min-width:0;width:auto}.idfields .row input#flags{flex:1 1 0!important;width:auto;min-width:0}.idfields .btn.go{min-width:0}}
 @media (min-width:1000px) and (max-width:1199px){.idfields .row:not(.idbtns){flex-wrap:wrap}.idfields .row input#flags{flex:1 1 100%!important}.idpresets .presethead.phead{white-space:normal}}
+/* Site Look sizes 16 and up: the px media queries above do not see the larger text, so stack the presets and put
+ * the right column under the main panel (#134). */
+.bigtext .idpresets .presetarea{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto!important;grid-template-areas:"head" "btns" "phead" "save" "saved" "msg"!important}
+.bigtext .idpresets .presetsave .presetname{min-width:8ch}
+.bigtext .main{grid-template-columns:clamp(270px,22vw,420px) minmax(0,1fr)!important}
+.bigtext .rightcol{grid-column:1/-1!important;grid-row:auto!important}
+.bigtext .cmd .tab{white-space:normal;overflow-wrap:anywhere}
 /* Presets under 54rem: Name and Save sit on their own row under PERSONAL PRESETS. */
 @container presets (max-width:54rem){
  .idpresets .presetarea{grid-template-columns:minmax(0,18rem) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;grid-template-areas:"head phead" "btns save" "btns saved" "btns msg"}
@@ -695,7 +702,7 @@ const TABS = [
    ["mstats","Random Monster Stats","Monster strength, agility, and HP will be randomized.","t"],
    ["mxp","Random Monster XP & Gold","The XP and Gold gained from monsters will be randomized.","t"],
    ["consistent","Make Random Stats Consistent","Keeps random stats, XP, and Gold consistent with one another.","t"],
-   ["normxp","Normalized Monster XP/Gold","XP and Gold gained from monsters will be randomized, but within pre-set limits.","t"],
+   ["normxp","Normalized Monster XP/Gold","XP and Gold gained from monsters will be randomized, but within pre-set limits. Overrides Random Monster XP & Gold and the XP and Gold part of Make Random Stats Consistent.","t"],
    ["scared","Scared Metal Slimes","Metal Slimes will always have a chance to run.","t"],
    ["scaledms","Scaled Metal Slime XP","Metal Slime XP will depend on your current level.","t"]
   ]
@@ -740,10 +747,10 @@ const TABS = [
   "label":"Quest",
   "long":"Quest",
   "blurb":"The route to the end, how you win and who helps you find it.",
-  "sections":[{"title":"Route","note":"Free Charlock turns off the Charlock flags it cannot work with and turns No Armor and No Sword in Charlock on. Easy Charlock is turned off while Run Mechanics is anything but Vanilla, Random included.","ids":["opencharlock","shortcharlock","easycharlock","freecharlock","charlockinn","autoreturn","princessloc"]},{"title":"How You Win","note":"","ids":["disguised","cursed","three","radish"]},{"title":"People","note":"","ids":["hints","invnpc","guillotine"]}],
+  "sections":[{"title":"Route","note":"Free Charlock turns off the Charlock flags it cannot work with and turns No Armor and No Sword in Charlock on. Easy Charlock is turned off while Run Mechanics is anything but Vanilla, Random included.","ids":["opencharlock","shortcharlock","easycharlock","freecharlock","charlockinn","autoreturn","princessloc"]},{"title":"How You Win","note":"","ids":["disguised","cursed","three","radish"]},{"title":"People","note":"","ids":["hints","invnpc","guillotine"]},{"title":"Challenge","note":"","ids":["invhero","nonumbers"]}],
   "items":[
-   ["opencharlock","Open Charlock","No need to create a bridge to enter Charlock Castle.","t"],
-   ["shortcharlock","Short Charlock","Charlock Dungeon will be much shorter.","t"],
+   ["opencharlock","Open Charlock","No need to create a bridge to enter Charlock Castle. Quest items in chests become Gold and quest item search spots are emptied.","t"],
+   ["shortcharlock","Short Charlock","Charlock Dungeon will be much shorter. Entering leads straight to the throne room floor, and the throne room stairs are removed.","t"],
    ["freecharlock","Free Charlock","Entering Charlock puts you beside the Dragonlord. Talk to him when you are ready to fight. Erdrick's Sword and Armor are never in a Charlock chest.\nTurns on No Armor and No Sword in Charlock.\nTurns off Short Charlock, Easy Charlock, Three's Company, Cursed Princess, Radish Finish and Disguised Dragonlord.","c"],
    ["autoreturn","Auto Return","When the Dragonlord's second form falls, Return is cast for you, and you arrive in front of Tantegel, or at your Return to Town point.","c"],
    ["disguised","Disguised Dragonlord","The Dragonlord roams Alefgard as a random NPC. The original location hints at where he is.","t"],
@@ -752,10 +759,12 @@ const TABS = [
    ["radish","Radish Finish","Feed the princess some fresh and cheap radishes to win.","t"],
    ["hints","Hints","Whether NPC hints are corrected. Original text still names the vanilla places, so it can be wrong once towns and caves move. On Vanilla with No Shuffle, it is always right. On Earth, a hint gives a straight-line direction that may need a raft to follow.","s",["Original text","Corrected"]],
    ["invnpc","Invisible NPCs","All NPCs will be invisible.","t"],
+   ["invhero","Invisible Hero","Your sprite will be invisible.","t"],
+   ["nonumbers","No Numbers","No numbers will be visible until the Dragonlord fight.","c"],
    ["guillotine","NPC Guillotine","Getting blocked by NPCs? Talk to them and they're sure to let you pass! Vendors, innkeepers and the NPCs who give the Staff of Rain, the Rainbow Drop, the token coordinates and the uncurse stay put.","c"],
    ["princessloc","Random Princess Location","The princess may be locked in a different cave.","t"],
    ["charlockinn","Charlock Inn","Make the final dive easier by having a comfy bed and breakfast at the Dragonlord's. With Free Charlock you start beside the Dragonlord, so you will hardly see it.","t"],
-   ["easycharlock","Easy Charlock","Make it slightly easier to run from high-level monsters. Does nothing, and is turned off, when Run Mechanics is anything but Vanilla, including Random.","t"]
+   ["easycharlock","Easy Charlock","Make it slightly easier to run from high-level monsters. It changes the run chance only, not the castle. Does nothing, and is turned off, when Run Mechanics is anything but Vanilla, including Random.","t"]
   ]
  },
  {
@@ -763,15 +772,14 @@ const TABS = [
   "label":"Speed & Info",
   "long":"Speed & Info",
   "blurb":"Pace, menus and on-screen numbers.",
-  "sections":[{"title":"Pace","note":"","ids":["fasttext","speed","wrap","skipcredits","responsive","fasthills"]},{"title":"Numbers","note":"","ids":["deathctr","keyherb","nonumbers"]}],
+  "sections":[{"title":"Pace","note":"","ids":["fasttext","speed","wrap","skipcredits","responsive","fasthills"]},{"title":"Numbers","note":"","ids":["deathctr","keyherb"]}],
   "items":[
    ["fasttext","Instant Text","All text prints instantly. The title menu's message speed then changes nothing.","c"],
-   ["speed","Speed Hacks","Various aspects of the game will be much faster.","c"],
+   ["speed","Speed Hacks","Various aspects of the game will be much faster: no delay at the start of a battle, quicker attack animations for you and the monsters, and shorter death music. Instant Text and Fast Flute are separate flags.","c"],
    ["wrap","Menu Wrapping","The menu cursor wraps from the last choice to the first.","c"],
    ["skipcredits","Skip Original Credits","Skip the original credits and go straight to the stat scroll.","c"],
    ["deathctr","Show Death Counter","The stats window will also have a death counter. It shows D and the number of deaths.","c"],
    ["keyherb","Show Key & Herb Counter","The stats window will also show your keys and herbs on its bottom row. The letters are H for herbs and K for keys, so H0 K0 means no herbs and no keys.","c"],
-   ["nonumbers","No Numbers","No numbers will be visible until the Dragonlord fight.","c"],
    ["responsive","Responsive Controls","Short presses are no longer missed. On the overworld, walking and the command window answer at once. Hill speed is a separate flag, Fast Hills.","c"],
    ["fasthills","Fast Hills","On the overworld, a step onto a hill takes as long as a step onto grass. Encounter rates do not change.","c"]
   ]
@@ -781,7 +789,7 @@ const TABS = [
   "label":"Visual",
   "long":"Visual",
   "blurb":"How the game looks, and how much it flashes and shakes.",
-  "sections":[{"title":"Comfort","note":"Turn these on if flashing, blinking or shaking bothers you.","ids":["noflash","nocursorblink","nored","noshake"]},{"title":"Look","note":"","ids":["theme","thememusic","customspell","modernspells","noir","invhero"]}],
+  "sections":[{"title":"Comfort","note":"Turn these on if flashing, blinking or shaking bothers you.","ids":["noflash","nocursorblink","nored","noshake"]},{"title":"Look","note":"","ids":["theme","thememusic","customspell","modernspells","noir"]}],
   "items":[
    ["noflash","Disable Spell Flashing","Prevents the screen from flashing when you cast spells.","c"],
    ["nocursorblink","Disable Cursor Blink","The menu cursor arrow stays on instead of blinking.","c"],
@@ -793,8 +801,7 @@ const TABS = [
    ["sprite","Player Sprite","Pick a hero sprite, or leave on Random.","s",["Random","Apollyon","Arkista's Ring Christine","Arle Jovis","Arle Lunae","Arle Martis","Arle Mercurii","Arle Rulue","Arle Septem","Arle Solis","Barry Sanders","Blaster Master Jason","Blinky","Blue Baby","Bo Jackson","Bomberman","Clyde","Crystalis Blue Slime","Crystalis Deo","Crystalis Mesia","Crystalis Poison Slime","Crystalis Simea","Crystalis Stom","DQXI Erik","DQXI Jade","DQXI Luminary","DW2 Prince of Cannock","DW2 Prince of Midenhall","DW2 Princess of Moonbrooke","DW3 Cat","DW3 Female Fighter","DW3 Female Goof-off","DW3 Female Merchant","DW3 Female Pilgrim","DW3 Female Sage","DW3 Female Soldier","DW3 Female Wizard","DW3 Ghost","DW3 Hero","DW3 Male Fighter","DW3 Male Goof-off","DW3 Male Merchant","DW3 Male Pilgrim","DW3 Male Sage","DW3 Male Soldier","DW3 Male Wizard","DW4 Alena","DW4 Brey","DW4 Celia","DW4 Cristo","DW4 Doran","DW4 Healie","DW4 Hero","DW4 Heroine","DW4 Mara","DW4 Nara","DW4 Ragnar","DW4 Taloon","DW4 Tov (The Dog)","DW4 Yeti","DoaE Guan Yu","DoaE Huang Zhong","DoaE Jiang Wei","DoaE Lu Bu","DoaE Ma Chao","DoaE Zhang Fei","DoaE Zhao Yun","DoaE Zhuge Liang","Dragonlord","FF Black Belt","FF Black Mage","FF Black Wizard","FF Fighter","FF Knight","FF Master","FF Ninja","FF Red Mage","FF Red Wizard","FF Thief","FF White Mage","FF White Wizard","FF3 Devout","FF3 Magus","FF4 DK Cecil","FF4 Edge","Ghost Lion Maria","Goomba","Gwaelin","Ice Hockey Heavy (Canada)","Ice Hockey Heavy (Czech)","Ice Hockey Heavy (Poland)","Ice Hockey Heavy (Sweden)","Ice Hockey Heavy (USA)","Ice Hockey Heavy (USSR)","Ice Hockey Medium (Canada)","Ice Hockey Medium (Czech)","Ice Hockey Medium (Poland)","Ice Hockey Medium (Sweden)","Ice Hockey Medium (USA)","Ice Hockey Medium (USSR)","Inky","Isaac","Jerry Rice","Kirby","LA Link","LA Marin","Lala","Link","Lolo","LotW Lyll","LotW Meyna","LotW Pochi","LotW Roas","LotW Xemn","Loto","Luigi","Mario","Mega Man","Metal Slime","Mina the Hollower","Ms. Pac-Man","My Melody","Pac-Man","Pinky","Plumplim","Pochacco","Pokemon Claire","Pokemon Falkner","Pokemon Jasmine","Pokemon Lance","Proto Man","Red Slime","Slime","StarTropics Mike","Sue","The Lost","Tuxedo Sam","Waluigi","Wario","Yoshi"]],
    ["customspell","Custom Spell Names","Allow spell names to be changed based on the chosen sprite.","c"],
    ["modernspells","Modern Spell Names","Use spell names from more recent DQ releases.","c"],
-   ["noir","Noir Mode","It's all black and white, baby!","c"],
-   ["invhero","Invisible Hero","Your sprite will be invisible.","t"]
+   ["noir","Noir Mode","It's all black and white, baby!","c"]
   ]
  },
  {
@@ -842,15 +849,25 @@ function showTier(chip,i){
 function hideTier(){ tierTip().hidden=true; }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') hideTier(); });
 const PRESETS = [
- {id:'standard',name:'Standard',blurb:"juef's Standard flags. Generated Map, shuffled chests, random growth, spells, monster abilities and zones, Fast leveling, Death Necklace, Safer Vanilla runs, Permanent Torch, Repel in Dungeons. The published code also has Randomize Flute Music, Skip Original Credits and Menu Wrapping on. Those are personal options, so the code the page shows leaves them out and differs from the published one in a few letters of the code.",flags:'IVIAAVCEKACAAAAAAAAAAEAUAAQBAAAAABYCAAAA'},
- {id:'fast',name:'Fast Standard',blurb:"juef's Fast Standard flags. Standard with Very Fast leveling, Instant Text and Speed Hacks. Like Standard, the code the page shows leaves out Skip Original Credits and Menu Wrapping and differs from the published one in a few letters of the code.",flags:'IVIAAVCEKACFAAAAAAAAAIAUAAQBAAAAABYCAAAA'},
- {id:'easy',name:'Easy Standard',blurb:"juef's Easy Standard flags: Standard with a Small map, Very Fast leveling, Short Charlock, Summer Sale, no Magic Keys and no Armor in Charlock. The published code also sets Easy Charlock (turned off by Safer Vanilla runs) and Skip Original Credits / Menu Wrapping (personal options left out here), so this code differs by 3 letters and builds the same ROM.",flags:'IVIAAVCFKACACQAACAAAAZAUAAQBAAAAABYCAAAA'},
+ {id:'standard',name:'Standard',blurb:"juef's Standard flags. Generated Map, shuffled chests, random growth, spells, monster abilities and zones, Fast leveling, Death Necklace, Safer Vanilla runs, Permanent Torch, Repel in Dungeons. The published code also has some personal options on, such as Randomize Flute Music, Skip Original Credits and Menu Wrapping. The code the page shows leaves all personal options out, so it differs from the published one in a few letters.",flags:'IVIAAVCEKACAAAAAAAAAAEAUAAQBAAAAABYCAAAA'},
+ {id:'easy',name:'Easy Standard',blurb:"juef's Easy Standard flags: Standard with a Small map, Very Fast leveling, Short Charlock, Summer Sale, no Magic Keys and no Armor in Charlock. The published code also sets Easy Charlock (turned off by Safer Vanilla runs) and some personal options, which the page leaves out. Both codes also have Alternate Running on, which has no effect in this flag set. So this code differs by a few letters and gives the same checksum, while your own personal options decide the rest of the ROM.",flags:'IVIAAVCFKACACQAACAAAAZAUAAQBAAAAABYCAAAA'},
+ {id:'fast',name:'Fast Standard',blurb:"juef's Fast Standard flags. Standard with Very Fast leveling, Instant Text and Speed Hacks. Like Standard, the code the page shows leaves out the personal options in the published code, so it differs from the published one in a few letters.",flags:'IVIAAVCEKACFAAAAAAAAAIAUAAQBAAAAABYCAAAA'},
 ];
 
 /* ---------- state ---------- */
 const PERSONAL = ['nomusic','noflash','nocursorblink','nored','noshake','customspell','skipcredits','winter','jingles','wrap',
   'quickswap','modernspells','noir','deathctr','keyherb','shufflemusic','flutemusic'];
 const FLAG_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+/* A flag code's 28 bytes with the personal options cleared, as a string to compare; '' for a code that is not base32. */
+function gameplayBytes(code){
+  let bits=0,n=0; const b=[];
+  for(const c of String(code).toUpperCase()){ const i=FLAG_CHARS.indexOf(c); if(i<0) return ''; bits=(bits<<5)|i; n+=5; if(n>=8){ b.push((bits>>(n-8))&255); n-=8; bits&=(1<<n)-1; } }
+  if(n) b.push((bits<<(8-n))&255);
+  while(b.length<28) b.push(0);
+  PERSONAL.forEach(id=>{ const m=FLAG_MAP[id]; if(m) b[m.byte]&=~(m.mask<<m.shift); });
+  b[26]&=~0x80; /* Swap Quick Spell */
+  return b.join(',');
+}
 /* Where each option lives in the flag bytes (matches common/dwr.h). */
 const FLAG_MAP = {"safestart": {"byte": 8, "shift": 5, "mask": 1}, "biome": {"byte": 2, "shift": 0, "mask": 51, "values": {"Continents (Remix)": 0, "Caldera": 1, "Wasteland": 16, "Riverlands": 17, "Random": 34}}, "keyherb": {"byte": 8, "shift": 4, "mask": 1}, "chests": {"byte": 0, "shift": 6, "mask": 3}, "chestloc": {"byte": 0, "shift": 4, "mask": 3}, "growth": {"byte": 0, "shift": 2, "mask": 3}, "map": {"byte": 0, "shift": 0, "mask": 3}, "spells": {"byte": 1, "shift": 6, "mask": 3}, "wshops": {"byte": 1, "shift": 4, "mask": 3}, "wprices": {"byte": 1, "shift": 2, "mask": 3}, "xp": {"byte": 1, "shift": 0, "mask": 3}, "healbefore": {"byte": 2, "shift": 6, "mask": 3}, "stairs": {"byte": 2, "shift": 2, "mask": 3}, "wrap": {"byte": 3, "shift": 6, "mask": 3}, "necklace": {"byte": 3, "shift": 4, "mask": 3}, "torches": {"byte": 3, "shift": 2, "mask": 3}, "repeldun": {"byte": 4, "shift": 6, "mask": 3}, "permrepel": {"byte": 4, "shift": 4, "mask": 3}, "permtorch": {"byte": 4, "shift": 2, "mask": 3}, "altrun": {"byte": 4, "shift": 0, "mask": 3}, "mabil": {"byte": 5, "shift": 6, "mask": 3}, "mzones": {"byte": 5, "shift": 4, "mask": 3}, "mstats": {"byte": 5, "shift": 2, "mask": 3}, "mxp": {"byte": 5, "shift": 0, "mask": 3}, "consistent": {"byte": 6, "shift": 6, "mask": 3}, "scared": {"byte": 6, "shift": 4, "mask": 3}, "scaledms": {"byte": 6, "shift": 2, "mask": 3}, "fasttext": {"byte": 7, "shift": 6, "mask": 3}, "speed": {"byte": 7, "shift": 4, "mask": 3}, "opencharlock": {"byte": 7, "shift": 2, "mask": 3}, "shortcharlock": {"byte": 7, "shift": 0, "mask": 3}, "nokeys": {"byte": 8, "shift": 6, "mask": 3}, "sale": {"byte": 13, "shift": 2, "mask": 3}, "cursed": {"byte": 8, "shift": 2, "mask": 3}, "three": {"byte": 8, "shift": 0, "mask": 3}, "levelspeed": {"byte": 13, "shift": 4, "mask": 3, "values": {"Normal": 0, "Fast": 1, "Very Fast": 2}}, "mapsize": {"byte": 13, "shift": 6, "mask": 3, "values": {"Normal": 0, "Small": 1, "Very Small": 2, "Random": 3}}, "nohurtmore": {"byte": 9, "shift": 6, "mask": 3}, "nonumbers": {"byte": 9, "shift": 4, "mask": 3}, "invhero": {"byte": 9, "shift": 2, "mask": 3}, "invnpc": {"byte": 9, "shift": 0, "mask": 3}, "guards": {"byte": 13, "shift": 0, "mask": 3}, "swamp": {"byte": 10, "shift": 0, "mask": 3}, "rotate": {"byte": 10, "shift": 2, "mask": 3}, "noarmor": {"byte": 10, "shift": 4, "mask": 3}, "nosword": {"byte": 27, "shift": 6, "mask": 3}, "bigradiant": {"byte": 27, "shift": 5, "mask": 1}, "easycharlock": {"byte": 10, "shift": 6, "mask": 3}, "modernspells": {"byte": 11, "shift": 6, "mask": 3}, "noir": {"byte": 11, "shift": 4, "mask": 3}, "shufflemusic": {"byte": 14, "shift": 7, "mask": 1}, "nomusic": {"byte": 14, "shift": 6, "mask": 1}, "noflash": {"byte": 14, "shift": 5, "mask": 1}, "deathctr": {"byte": 14, "shift": 4, "mask": 1}, "customspell": {"byte": 14, "shift": 3, "mask": 1}, "noshake": {"byte": 14, "shift": 1, "mask": 1}, "skipcredits": {"byte": 14, "shift": 2, "mask": 1}, "vendor": {"byte": 16, "shift": 6, "mask": 3}, "disguised": {"byte": 16, "shift": 2, "mask": 3}, "radish": {"byte": 20, "shift": 6, "mask": 3}, "returnesc": {"byte": 19, "shift": 6, "mask": 3}, "returntown": {"byte": 23, "shift": 6, "mask": 3}, "warp": {"byte": 19, "shift": 4, "mask": 3}, "hurtdoors": {"byte": 23, "shift": 4, "mask": 3}, "unbreakable": {"byte": 20, "shift": 2, "mask": 3}, "ascetic": {"byte": 20, "shift": 0, "mask": 3}, "lvlrefill": {"byte": 19, "shift": 2, "mask": 3}, "runmech": {"byte": 21, "shift": 5, "mask": 7, "values": {"Vanilla": 0, "Safer Vanilla - 100% on 4th run": 3, "DW2 - Always flat 2/3 chance": 1, "DW4 - 50% first 2, 75% 3rd, 100% 4th": 2, "Costs XP": 4, "Random": 7}}, "bonk": {"byte": 18, "shift": 5, "mask": 7, "values": {"None": 0, "1 HP": 1, "2 HP": 2, "20 HP": 3, "Instakill": 4, "Random (0-80)": 5, "Current HP / 2": 6, "Random (any of the above)": 7}}, "bank": {"byte": 11, "shift": 2, "mask": 3}, "charlockinn": {"byte": 15, "shift": 6, "mask": 3}, "keycarry": {"byte": 19, "shift": 0, "mask": 3}, "herbcarry": {"byte": 23, "shift": 2, "mask": 3}, "crit": {"byte": 17, "shift": 4, "mask": 7, "values": {"Never (0%)": 0, "Vanilla (1/32)": 1, "Double (1/16)": 2, "Always (100%)": 3, "Random (1-32)/32": 4, "AG/256": 5, "Random (any of the above)": 6}}, "dl1crit": {"byte": 17, "shift": 2, "mask": 3}, "dl2crit": {"byte": 17, "shift": 0, "mask": 3}, "innprice": {"byte": 15, "shift": 2, "mask": 3, "values": {"Vanilla": 0, "Shuffled": 1, "Random (1-255 G)": 2, "Random (any of the above)": 3}}, "keyprice": {"byte": 15, "shift": 0, "mask": 3, "values": {"Vanilla": 0, "Shuffled": 1, "Random (1-255 G)": 2, "Random (any of the above)": 3}}, "magicherbs": {"byte": 16, "shift": 0, "mask": 3}, "flutefor": {"byte": 18, "shift": 1, "mask": 3, "values": {"Golem": 0, "All but DL2": 1, "All": 2, "Random (any of the above)": 3}}, "princessloc": {"byte": 21, "shift": 0, "mask": 3}, "goldchest": {"byte": 21, "shift": 2, "mask": 7, "values": {"5-20 G": 1, "120 G": 2, "500-755 G": 0, "560-815 G": 4, "Random (1-2000 G)": 3, "Random (any of the above)": 5}}, "winter": {"byte": 22, "shift": 0, "mask": 1}, "flutefast": {"byte": 22, "shift": 5, "mask": 1, "invert": 1}, "flutemusic": {"byte": 16, "shift": 5, "mask": 1}, "discardflute": {"byte": 18, "shift": 3, "mask": 3}, "hints": {"byte": 22, "shift": 3, "mask": 1, "values": {"Original text": 0, "Corrected": 1}}, "sumsalechance": {"byte": 20, "shift": 4, "mask": 3, "values": {"12.5%": 1, "25%": 2, "50%": 0, "75%": 3}}, "nored": {"byte": 17, "shift": 7, "mask": 1}, "onlyhealmore": {"byte": 15, "shift": 4, "mask": 3}, "l1radiant": {"byte": 18, "shift": 0, "mask": 1}, "l1repel": {"byte": 22, "shift": 6, "mask": 1}, "unguarded": {"byte": 22, "shift": 7, "mask": 1}, "normxp": {"byte": 22, "shift": 1, "mask": 3}, "jingles": {"byte": 16, "shift": 4, "mask": 1}, "guillotine": {"byte": 24, "shift": 7, "mask": 1}, "masked": {"byte": 24, "shift": 5, "mask": 3}, "build": {"byte": 24, "shift": 2, "mask": 7, "values": {"Original": 0, "Free Selection": 1, "Free Selection Plus": 3, "Free Selection Unified": 2, "Random": 4}}, "spellcost": {"byte": 23, "shift": 0, "mask": 3}, "townentr": {"byte": 24, "shift": 0, "mask": 3}, "quickspell": {"byte": 11, "shift": 0, "mask": 1}, "freecharlock": {"byte": 11, "shift": 1, "mask": 1}, "autoreturn": {"byte": 3, "shift": 1, "mask": 1}, "responsive": {"byte": 6, "shift": 1, "mask": 1}, "autostairs": {"byte": 22, "shift": 4, "mask": 1}, "nocursorblink": {"byte": 26, "shift": 6, "mask": 1}, "fasthills": {"byte": 26, "shift": 5, "mask": 1}, "z2map": {"byte": 26, "shift": 4, "mask": 1}, "z2shuffle": {"byte": 26, "shift": 2, "mask": 3, "values": {"No Shuffle": 0, "Lite Shuffle": 1, "Deep Shuffle": 2}}, "locktantegel": {"byte": 26, "shift": 1, "mask": 1}, "autodoors": {"byte": 26, "shift": 0, "mask": 1}};
 /* Flag code lengths, and the bits of bytes 26 and 27 that are in use. Keep in step with FLAGS_26_USED and FLAGS_27_USED in common/dwr.h. */
@@ -1578,7 +1595,7 @@ function buildOnce(spoiler,gameplayOnly){
   const log=window.dwrLog=[];
   /* A spoiler log changes the checksum, so only the Randomize button asks for one. */
   Module.ccall('dwr_set_spoiler',null,['number'],[spoiler?1:0]);
-  Module.ccall('dwr_set_theme','number',['string'],[theme]);
+  if(!Module.ccall('dwr_set_theme','number',['string'],[theme])) { log.push('Warning: unknown theme "'+theme+'", using Classic.'); Module.ccall('dwr_set_theme','number',['string'],['Classic']); }
   Module.ccall('dwr_set_theme_music',null,['number'],[gameplayOnly?0:(State.v.thememusic?1:0)]);
   let sum=Module.ccall('dwr_randomize','bigint',['string','bigint','string','string','string'],['/input.nes',BigInt(seed),flags,sprite,'/']);
   if(sum<0n) sum+=18446744073709551616n;
@@ -1587,6 +1604,11 @@ function buildOnce(spoiler,gameplayOnly){
   if(sum!==0n){ data=FS.readFile('/'+out_name); FS.unlink('/'+out_name);
     const sp='/'+out_name+'.spoiler.html';
     if(FS.analyzePath(sp).exists){ spoilerHtml=FS.readFile(sp,{encoding:'utf8'}); FS.unlink(sp); } }
+  /* The C side does not know preset names, so the site adds the one these flags came from to the spoiler data. */
+  if(spoilerHtml){ const g=gameplayBytes(State.flags(true));
+    /* Preset codes may hold personal bits (the published Standard codes do), so compare gameplay bits only. */
+    const pre=PRESETS.find(p=>gameplayBytes(p.flags)===g)||savedPresets().find(p=>gameplayBytes(p.flags)===g);
+    if(pre) spoilerHtml=spoilerHtml.replace(/,"flags":"[A-Z2-7]*"/,m=>m+',"presetName":'+JSON.stringify(pre.name).replace(/</g,'\\u003c')); }
   /* Racers on the same flags and seed get the same file name. */
   return {seed,flags,out_name:'DWR.'+seed+'.'+State.flags(true)+'.nes',picks,log,sum,data,spoilerHtml};
 }
@@ -1741,6 +1763,7 @@ function presetArea(){
   const grid=el('div',{class:'presetgrid'}), mine=el('div',{class:'presetgrid'}), saved=el('div',{class:'presetsaved'},el('span',{text:'Saved'}),mine);
   const name=el('input',{type:'text',maxlength:20,class:'presetname','aria-label':'New preset name',placeholder:'Name'});
   const msg=el('span',{class:'presetmsg',role:'status'});
+  const hint=el('span',{class:'presethint',id:'presethint',hidden:true});
   /* Page order: preset buttons, then the message with Undo, then the saved presets, then the name box. */
   const root=el('div',{class:'presetarea'},el('div',{class:'presetleft'},el('div',{class:'presettop'},el('span',{class:'presethead',text:'PRESETS'}),el('span',{class:'presethead phead',text:'PERSONAL PRESETS'})),grid),msg,saved);
   /* A preset replaces every setting except the personal ones, so say so and keep a way back.
@@ -1764,10 +1787,14 @@ function presetArea(){
     if(State.lastOk===false){ say('That saved preset has a code this version cannot read. Nothing changed.'); return; }
     msg.replaceChildren(); }
   function paint(){
-    grid.replaceChildren(...presetButtons('mini',applyPreset));
+    grid.replaceChildren(...presetButtons('mini',applyPreset),hint);
+    /* Show the hovered or focused preset's blurb, so keyboard users see it too. */
+    grid.querySelectorAll('button[data-blurb]').forEach(b=>{
+      const on=()=>{ hint.textContent=b.dataset.blurb; hint.hidden=false; }, off=()=>{ hint.textContent=''; hint.hidden=true; };
+      b.addEventListener('focus',on); b.addEventListener('mouseenter',on); b.addEventListener('blur',off); b.addEventListener('mouseleave',()=>{ if(document.activeElement!==b) off(); else on(); }); });
     saved.hidden=!savedPresets().length;
     mine.replaceChildren(...savedPresets().map(p=>el('span',{class:'savedpreset'},
-      el('button',{type:'button',class:'mini preset',title:p.flags+(p.theme?' | Theme: '+p.theme:'')+(p.sprite?' | Sprite: '+p.sprite:'')+(p.spoiler?' (Spoiler Log on)':''),text:p.name,'data-flags':p.flags,onclick:e=>{ applyPreset(p.name,()=>State.setFlags(p.flags),e.currentTarget,
+      el('button',{type:'button',class:'mini preset',title:p.name+' | '+p.flags+(p.theme?' | Theme: '+p.theme:'')+(p.sprite?' | Sprite: '+p.sprite:'')+(p.spoiler?' (Spoiler Log on)':''),text:p.name,'data-flags':p.flags,onclick:e=>{ applyPreset(p.name,()=>State.setFlags(p.flags),e.currentTarget,
           /* saved with its personal options (or a default preset), so they apply; older saves keep the player's */
           p.personal===true||DEFAULT_PERSONAL_PRESETS.some(d=>d.name===p.name&&d.flags===p.flags));
         if(State.lastOk!==false){
@@ -1829,7 +1856,7 @@ function presetArea(){
   return root;
 }
 function presetButtons(cls,apply){
-  return PRESETS.map(p=>el('button',{type:'button',class:cls||'btn preset',onclick:e=>{ apply(p.name,()=>State.applyPreset(p),e.currentTarget); const ti=State.find('theme')[4].indexOf('Classic'); if(ti>=0) State.set('theme',ti); if(State.setSpoiler) State.setSpoiler(false); },title:p.blurb},p.name));
+  return PRESETS.map(p=>el('button',{type:'button',class:cls||'btn preset',onclick:e=>{ apply(p.name,()=>State.applyPreset(p),e.currentTarget); const ti=State.find('theme')[4].indexOf('Classic'); if(ti>=0) State.set('theme',ti); if(State.setSpoiler) State.setSpoiler(false); },title:p.blurb,'data-blurb':p.blurb,'aria-describedby':'presethint'},p.name));
 }
 function summaryList(){
   /* Everything that is on, grouped by tab. Compact shows one count per tab; click a tab to open it.
@@ -1926,7 +1953,6 @@ function makeTabs(list, panel, tabs, render, orient, label){
       const roleTabs=tabs.filter(x=>btns[x.id].getAttribute('role')==='tab'), idx=roleTabs.indexOf(t);
       let n=null; const k=e.key;
       if(k===next) n=(idx+1)%roleTabs.length; else if(k===prev) n=(idx-1+roleTabs.length)%roleTabs.length; else if(k==='Home') n=0; else if(k==='End') n=roleTabs.length-1;
-      if(k==='Tab'&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey){ const f=panel.querySelector('.opts button,.opts input,.opts select')||document.querySelector('.panel .opts button,.panel .opts input,.panel .opts select'); if(f){ e.preventDefault(); f.focus(); } return; }
       if(n!=null){ e.preventDefault(); select(roleTabs[n].id,true); } });
     btns[t.id]=b; if(t.sep) list.append(el('div',{class:'menusep',role:'separator'})); if(t.head) list.append(el('div',{class:'menuhead',role:'presentation',text:t.head})); list.append(b);
   });
@@ -1986,7 +2012,7 @@ function applyFont(name){ const f=FONTS.find(x=>x[0]===name)||FONTS[0]; document
 /* Site text size in pixels. 14 is the layout's own size, so it clears the override. */
 const SIZES=[10,12,13,14,16,18,20,22,24];
 const SIZE_KEY='dwrSiteSize';
-function applySize(px){ px=SIZES.includes(+px)?+px:14; if(px===14) document.documentElement.style.removeProperty('font-size'); else document.documentElement.style.setProperty('font-size',(px/14*100)+'%','important'); return px; }
+function applySize(px){ px=SIZES.includes(+px)?+px:14; document.documentElement.classList.toggle('bigtext',px>=16); if(px===14) document.documentElement.style.removeProperty('font-size'); else document.documentElement.style.setProperty('font-size',(px/14*100)+'%','important'); return px; }
 function sizeSelect(){
   let cur=14; try{ cur=+localStorage.getItem(SIZE_KEY)||14; }catch(e){}
   const sel=el('select',{id:'sitesize'},SIZES.map(z=>el('option',{value:z,text:z+' px'})));

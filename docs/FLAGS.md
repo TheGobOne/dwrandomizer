@@ -58,7 +58,7 @@ Needs Map Style: Generated. Chooses the shape of the generated overworld. The ch
 - Fjords: a round continent cut by branching sea inlets.
 - Random: picks one of the 13.
 
-Random, Lake, Earth, Westeros and later biomes are stored in a 26th flag byte, so their flag codes are at least 42 characters, or 44 with Fast Hills on. Codes for the first four biomes stay 40 characters. A 40 letter code with Biome set to Random still picks from the first four when run from the command line. The website reads it as the new Random and writes a 42 letter code that picks from all 13, so the map can differ.
+Random, Lake, Earth, Westeros and later biomes are stored in a 26th flag byte, so their flag codes are at least 42 characters, or 44 when any option stored in the 27th or 28th flag byte is on (Fast Hills, Auto Doors, the Zelda II map options, No Sword in Charlock, Bigger Radiant and others). Codes for the first four biomes stay 40 characters. A 40 letter code with Biome set to Random is read as the new Random by both the website and the command line: it becomes a 42 letter code that picks from all 13. Seeds made with such a code on an older command line picked from the first 4, so their maps can differ.
 
 
 #### Safe Start ####
@@ -107,7 +107,7 @@ Radiant lights the full radius 7 circle for 160 steps before it starts to shrink
 
 Beta: the site marks the 3 Zelda II flags BETA, and the maps they make may change before the next release. A BETA seed may build differently in a later version. The site warns when a link's version differs from the page's version.
 
-The overworld is the Zelda II overworld map. Tantegel stands at the north palace, and the Dragon Warrior towns and caves stand on Zelda II towns and caves. It cannot go with Generated Map: on the site choose `Map Style: Zelda II (BETA)`. It uses the 27th flag byte, so a code with it on is 44 characters. Command line: `--z2-map on`.
+The overworld is the Zelda II overworld map. Tantegel stands at the north palace, and the Dragon Warrior towns and caves stand on Zelda II towns and caves. It cannot go with Generated Map: on the site choose `Map Style: Zelda II (BETA)`. It uses the 27th flag byte, so a code with it on is 44 characters. It also turns Big Swamp off, since the Zelda II map has no big swamp. Command line: `--z2-map on`.
 
 Shuffle (on the Zelda II map) moves the places. Lite swaps towns with towns, caves with caves and Tantegel among the palaces. Deep puts any place in any spot, including the stairs inside Tantegel and Garinham. With either one, the bridge between the 2 continents is cut when the swamp cave joins them and the game can still be finished. Spots with no place turn into mountain. A shuffle has no Golem, so Flute Is For: Golem does nothing, and no town is placed near Tantegel on purpose. Command line: `--z2-map lite` or `--z2-map deep`.
 
@@ -143,7 +143,17 @@ Changes overworld, town and dungeon palettes and 8x8 map tiles without changing 
 
 #### Disable Screen Shake ####
 
-Keeps the screen still when you take damage. Command line: `--screen-shake off` turns this flag on.
+Keeps the screen still when you take damage. Command line: `--screen-shake off` turns this flag on. Personal option: it is not in the shared flag code and does not change the checksum.
+
+
+#### Disable Cursor Blink ####
+
+The menu cursor arrow stays on all the time instead of blinking. It is the second bit of the 27th flag byte, so a code with it on is at least 42 characters. Command line: `--cursor-blink off`. Personal option: it is not in the shared flag code and does not change the checksum.
+
+
+#### Fast Flute ####
+
+The Fairy Flute plays only the climb up the scale from its song, at its original speed (about 0.8 seconds, down from 4.5), with or without `Speed Hacks`. With `Randomized Flute Music` on, every note of the chosen song is sped up instead. `Speed Hacks` no longer speeds the flute on its own. Older flag codes keep their flute: the old `Normal Flute Speed` bit is this flag turned off. Command line: `--fast-flute on` or `off`.
 
 
 #### Custom Music Packs ####
@@ -155,6 +165,11 @@ One `Charlock` song plays on all seven floors of Charlock, to save music space. 
 
 Event tags: `StatScroll` (stat scroll), `OriginalCredits` (original credits, or the stat scroll if the pack has two; with Skip Original Credits on the stat scroll plays only its own `StatScroll` track). A song with an event tag is used only for that event. Jingles always play the game's own music. With a pack loaded, the built-in random credits song is left out so music bank 5 can hold pack songs: the stat scroll plays the pack's `StatScroll` song, or is silent without one. If the pack's music does not fit at all, the built-in credits song comes back.
 
+
+
+#### Discard Flute ####
+
+Make it possible to drop the flute on finding a new item with a full inventory, or sell to a shop for 1 G. The flute options (Warp Whistle, Discard Flute, Flute Is For, Fast Flute) sit together in the Fairy Flute section of the Hero & Magic tab. Command line: `--discard-flute on`, `off` or `random`.
 
 
 ## Inherited from the fork ##
@@ -242,32 +257,27 @@ Walking into walls can deal damage to the player. The amount is chosen on the we
 
 #### Disable Spell Flashing ####
 
-Prevents the screen from flashing when you cast spells. Command line: `--spell-flashing off`.
-
-
-#### Disable Cursor Blink ####
-
-The menu cursor arrow stays on all the time instead of blinking. It is the second bit of the 27th flag byte, so a code with it on is at least 42 characters. Command line: `--cursor-blink off`.
+Prevents the screen from flashing when you cast spells. Command line: `--spell-flashing off`. Personal option: it is not in the shared flag code and does not change the checksum.
 
 
 #### Disable Red Flashes ####
 
-Prevents the screen from flashing when walking on damage tiles. If bonk damage is on, the usual swamp damage sound is used instead of the bonking sound. Command line: `--red-flashes off`.
+Prevents the screen from flashing when walking on damage tiles. If bonk damage is on, the usual swamp damage sound is used instead of the bonking sound. Command line: `--red-flashes off`. Personal option: it is not in the shared flag code and does not change the checksum.
 
 
 #### Menu Wrapping ####
 
-The menu cursor wraps from the last choice to the first. Command line: `--menu-wrap on`.
+The menu cursor wraps from the last choice to the first. Command line: `--menu-wrap on`. Personal option: it is not in the shared flag code and does not change the checksum.
 
 
 #### Skip Original Credits ####
 
-Skips the original credits and goes straight to the stat scroll. Command line: `--original-credits off`.
+Skips the original credits and goes straight to the stat scroll. Command line: `--original-credits off`. Personal option: it is not in the shared flag code and does not change the checksum.
 
 
-#### Discard Flute ####
+#### Custom Spell Names ####
 
-Make it possible to drop the flute on finding a new item with a full inventory, or sell to a shop for 1 G. The flute options (Warp Whistle, Discard Flute, Flute Is For, Fast Flute) sit together in the Fairy Flute section of the Hero & Magic tab. Command line: `--discard-flute on`, `off` or `random`.
+With a Dragon Warrior II, Dragon Warrior III, Dragon Warrior IV or Zelda II style hero sprite (and a few other themed sprites), replaces the 10 spell names with names that fit the sprite, such as CURE and FIRE for the Dragon Warrior III sprite. Sprites without their own spell names are unaffected. On the website it is the Custom Spell Names checkbox. Personal option: it is not in the shared flag code and does not change the checksum.
 
 
 #### Return Escapes ####
@@ -327,7 +337,7 @@ Blast doors open with a cast of Hurtmore.
 
 #### Winter Theme ####
 
-Thanks to Cyberdark86, Angel_FM and friends, you can now save a very wintery-looking Alefgard. Newly implemented: this will not change a seed's checksum!
+Thanks to Cyberdark86, Angel_FM and friends, you can now save a very wintery-looking Alefgard. Newly implemented: this will not change a seed's checksum! Personal option: the Theme option has replaced it, and old codes with this bit still apply Winter.
 
 
 #### Radish Finish ####
@@ -367,6 +377,21 @@ King Lorik is feeling fair today and will let you keep your hard-earned gold whe
 Adds a row to the stats window showing how many times you've died. With Show Key & Herb Counter on as well, that row sits under it. Personal option: it is not in the shared flag code and does not change the checksum.
 
 
+#### Modern Spell Names ####
+
+Uses spell names from more recent Dragon Quest releases. Personal option: it is not in the shared flag code and does not change the checksum.
+
+
+#### Noir Mode ####
+
+Plays the game in black and white. Personal option: it is not in the shared flag code and does not change the checksum.
+
+
+#### Shuffle Music ####
+
+Gives each area a random song from the game. Personal option: it is not in the shared flag code and does not change the checksum.
+
+
 #### Step Counter ####
 
 The post-credits sequence will show how many steps you've taken in your entire playthrough. Steps stops at 65535. The other end stats stop at 9999, the most their 4 digits can show.
@@ -390,11 +415,6 @@ The amount of gold that gold chests hold can now be modified.
 #### Random Princess Location ####
 
 Gwaelin might not be in her usual Swamp Cave today. Look for her in [one of these](https://juef.free.nf/dwr/random_princess_location/) locations (or in her vanilla spot). If `Stair Shuffle` is on, she is only placed where she can be reached without going through Charlock.
-
-
-#### Fast Flute ####
-
-The Fairy Flute plays only the climb up the scale from its song, at its original speed (about 0.8 seconds, down from 4.5), with or without `Speed Hacks`. With `Randomized Flute Music` on, every note of the chosen song is sped up instead. `Speed Hacks` no longer speeds the flute on its own. Older flag codes keep their flute: the old `Normal Flute Speed` bit is this flag turned off. Command line: `--fast-flute on` or `off`.
 
 
 #### Hints ####
@@ -429,7 +449,7 @@ XP and Gold gained from monsters will be randomized, but within [pre-set, hardco
 
 #### Disable Music / Don't Mute Jingles ####
 
-While `Disable Music` exists in mcgrew's official version, it has been improved such that input from two seeds differing only by that flag will sync, and will not affect checksum anymore. It now mutes more things as well, so for some players' convenience, a new flag allows to not mute the Silver Harp, Fairy Flute and Gwaelin's music jingles. With `Disable Music` on, the jingles are muted too unless `Don't Mute Jingles` is on. Command line: `--disable-music on`, and `--jingles on` for Don't Mute Jingles. A custom music pack is left out of the ROM as well (the build log says "Disable Music is on, so the music pack is left out.").
+While `Disable Music` exists in mcgrew's official version, it has been improved such that input from two seeds differing only by that flag will sync, and will not affect checksum anymore. It now mutes more things as well, so for some players' convenience, a new flag allows to not mute the Silver Harp, Fairy Flute and Gwaelin's music jingles. With `Disable Music` on, the jingles are muted too unless `Don't Mute Jingles` is on. Command line: `--disable-music on`, and `--jingles on` for Don't Mute Jingles. A custom music pack is left out of the ROM as well (the build log says "Disable Music is on, so the music pack is left out."). Personal option (both flags): they are not in the shared flag code and do not change the checksum.
 
 
 #### Don't let Lorik or the Dragonlord end your game ####
@@ -546,4 +566,4 @@ Most of these also exist as options on the website, including the spoiler log.
 - The village music plays after spending the night at the `Charlock Inn`, but it fixes itself as the music changes to something else (e.g. enemy encounter, death necklace use, …).
 - The site remembers your personal options (Disable Music, Disable Spell Flashing, Disable Cursor Blink, Disable Red Flashes, Disable Screen Shake, Custom Spell Names, Modern Spell Names, Noir Mode, Skip Original Credits, Theme, Theme Music, Don't Mute Jingles, Menu Wrapping, Swap Quick Spell, Show Death Counter, Show Key & Herb Counter, Shuffle Music, Randomize Flute Music) and the hero sprite between visits. Gameplay flags and the seed are not saved between visits: reopen the page from a link (it holds the flags, seed and version), a saved preset or the seed history to get them back.
 - Copying a save does not copy its `Warp Whistle` list. Continuing a game at 0 XP is treated as a new game and clears the list and the `Run Bank`.
-- If too many flags that require ROM space are active at the same time, it might not be possible to generate a seed. Flags that add a lot of code are Free Charlock, Run Bank, Warp Whistle, Hurtmore Doors and Build Options (not measured since the bank 7 fallbacks), so turn one of those off if you run into that problem.
+- If too many flags that require ROM space are active at the same time, it might not be possible to generate a seed. The site checks 14 flags when a build runs out of room: Free Charlock, Run Bank, Warp Whistle, Hurtmore Doors, Build Options, Encounter Rate, Show Key & Herb Counter, Radish Finish, Run Mechanics, Level Refill, Return Escapes, NPC Guillotine, Unbreakable and Auto Doors. Turn one of those off if you run into that problem. Not measured since the bank 7 fallbacks, so the order of how much each saves is unknown.

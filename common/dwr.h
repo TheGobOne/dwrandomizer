@@ -233,12 +233,16 @@ void dwr_no_room(void);
  *   4: the credits code at $A000, and the built-in credits song or pack songs
  *   5: the credits' vectors, and pack songs
  *   6: the music driver and songs with a music pack, empty without one
- *   7: the far-call routines
+ *   7: the far-call routines, stats screen recorders and the music request hook, and with the Zelda II map on, that map at $A000-$BFD7
  *   8-14: empty
  * Every bank with room at the top gets the original reset stub at $BFD8 and vectors at $BFFA (add_reset_stubs). */
 #define PRG_BANKS 16
 #define EXPANSION_SIZE ((PRG_BANKS - 4) * 0x4000)
 int dwr_try_free_space(uint8_t *content, uint16_t start, uint16_t n);
+/* Far calls into bank 7 (dwr.c far_place): TRUE when a routine of n bytes still fits, and placing one, which
+ * gives the 3 bytes that call it. Main-loop code only, never the NMI. */
+BOOL dwr_far_room(dw_rom *rom, int n);
+BOOL dwr_far_place(dw_rom *rom, const uint8_t *code, int n, uint8_t call[3]);
 /* TRUE when the flag code uses only A-Z and 2-7 and is 40, 42 or 44 characters; prints why when not. */
 BOOL dwr_flags_valid(const char *flags);
 /* Sets dropdown values no option uses to the option's normal setting, as the site does. TRUE when it

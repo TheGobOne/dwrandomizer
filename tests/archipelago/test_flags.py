@@ -119,7 +119,8 @@ class UnknownValues(unittest.TestCase):
         self.assertEqual(data[25], 0)
         self.assertEqual(len(flags.unknown_values(odd)), 1)
         self.assertTrue(flags.unknown_values(odd)[0].startswith("Biome"))
-        self.assertEqual(flags.unknown_values(_with(odd, 25, 0xFF, 1)), [])
+        # With a biome in byte 25 the byte 2 bits are left over: named, then cleared (#171, as dwr_normalize_flags does).
+        self.assertEqual(flags.unknown_values(_with(odd, 25, 0xFF, 1)), ["Old biome bits (used as the biome in byte 25)"])
         self.assertEqual(flags.unknown_values(self.GOB), [])   # the Gob preset has a biome in byte 25
 
     def test_invalid_lengths_rejected(self):
@@ -135,6 +136,39 @@ class UnknownValues(unittest.TestCase):
         # Gob Standard has it on, so check the off case too: a no-op write must not pass.
         self.assertFalse(flags.no_sword_in_charlock(_with(self.GOB, 27, 0xC0, 0x00)))
         self.assertTrue(flags.no_sword_in_charlock(_with(self.GOB, 27, 0xC0, 0x40)))
+
+class HandCopies(unittest.TestCase):
+    """Lists the site and APWorld copy by hand must match their source."""
+
+    def test_site_theme_lists_match_c(self):
+        src = open(os.path.join(ROOT, "common", "themes.c"), encoding="utf-8").read()
+        c_names = [n for n in re.findall(r'"([^"]*)"', re.search(r"dwr_theme_names\[\]\s*=\s*\{(.*?)\}", src, re.S).group(1))
+                   if n != "Random"]   # only the CLI and AP offer Random
+        options = re.findall(r'"([^"]*)"', re.search(r'\["theme","Theme",.*?"s",\[([^\]]*)\]\]', SITE).group(1))
+        slugs = re.findall(r"'([^']*)':", re.search(r"AP_THEME_SLUG=\{([^}]*)\}", SITE).group(1))
+        self.assertEqual(options, c_names)
+        self.assertEqual(slugs, c_names)
+
+    def test_gob_standard_copies_match(self):
+        site = re.search(r"\{name:'Gob Standard',flags:'([A-Z2-7]+)'\}", SITE).group(1)
+        options = open(os.path.join(ROOT, "archipelago", "dwr", "options.py"), encoding="utf-8").read()
+        ap = re.search(r'default = "([A-Z2-7]+)"\s*#\s*Gob Standard', options).group(1)
+        doc = open(os.path.join(ROOT, "docs", "ARCHIPELAGO_SETUP.md"), encoding="utf-8").read()
+        self.assertEqual(site, ap)
+        # every 44-letter code in the doc is a Gob Standard copy, so each one must match
+        copies = re.findall(r"(?<![A-Z2-7])[A-Z2-7]{44}(?![A-Z2-7])", doc)
+        self.assertGreaterEqual(len(copies), 3)
+        self.assertEqual(set(copies), {ap})
+
+    def test_standard_copies_match(self):
+        """The 40-letter Standard code: dwr.h default, the site's Standard preset and its test-ROM link."""
+        header = open(os.path.join(ROOT, "common", "dwr.h"), encoding="utf-8").read()
+        c = re.search(r'#define DEFAULT_FLAGS "([A-Z2-7]+)"', header).group(1)
+        preset = re.search(r"name:'Standard',[^\n]*?flags:'([A-Z2-7]+)'", SITE).group(1)
+        link = re.search(r"const flags='([A-Z2-7]+)', file='/DWR\.1\.", SITE).group(1)
+        self.assertEqual(len(c), 40)
+        self.assertEqual(preset, c)
+        self.assertEqual(link, c)
 
 
 if __name__ == "__main__":

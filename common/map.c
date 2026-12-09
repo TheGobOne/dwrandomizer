@@ -989,57 +989,42 @@ static BOOL swamp_cave_in(dw_map *map, uint8_t warp_index)
  * @param map The map struct
  * @return A boolean indicating if Rimuldar is needed
  */
+/* Locked doors the swamp cave crossing opens: 1 for each end inside Tantegel or Garinham (their stairs are
+ * behind a locked door, wherever Garinham itself stands). */
+static int swamp_doors(const dw_map *map)
+{
+    const uint8_t n = map->warps_from[WARP_SWAMP_NORTH].map, s = map->warps_from[WARP_SWAMP_SOUTH].map;
+
+    return (n == TANTEGEL || n == GARINHAM) + (s == TANTEGEL || s == GARINHAM);
+}
+
+/* Keyless key chests on land mass lm: overworld caves only, since caves inside Tantegel or Garinham sit behind a
+ * locked door themselves. */
+static int key_sources_on(const dw_map *map, uint8_t lm)
+{
+    static const struct { dw_warp_index warp; uint8_t access; } sources[] = {
+        {WARP_TANTEGEL_BASEMENT, KEY_IN_BASEMENT}, {WARP_ERDRICKS_CAVE, KEY_IN_TABLET},
+        {WARP_MOUNTAIN_CAVE, KEY_IN_MOUNTAIN}, {WARP_GARINS_GRAVE, KEY_IN_GRAVE}
+    };
+    size_t i;
+    int n = 0;
+
+    for (i = 0; i < sizeof(sources) / sizeof(sources[0]); i++) {
+        const dw_warp *sw = &map->warps_from[sources[i].warp];
+
+        if (sw->map == OVERWORLD && map->walkable[sw->x][sw->y] == lm && (map->key_access & sources[i].access))
+            n++;
+    }
+    return n;
+}
+
 static BOOL need_rimuldar(dw_map *map)
 {
-    uint8_t lm, tantegel_lm, garinham_lm;
-    dw_warp warp;
+    const dw_warp *t = &map->warps_from[WARP_TANTEGEL];
+    const int doors = swamp_doors(map);
 
-    warp = map->warps_from[WARP_TANTEGEL];
-    tantegel_lm = map->walkable[warp.x][warp.y];
-    warp = map->warps_from[WARP_GARINHAM];
-    garinham_lm = map->walkable[warp.x][warp.y];
-
-    /* Is swamp cave in tantegel? */
-    if (!swamp_cave_in(map, WARP_TANTEGEL)) {
-        /* Is Garinham on the same mass? If so, does it have swamp cave? */
-        if (garinham_lm != tantegel_lm || !swamp_cave_in(map, WARP_GARINHAM)) {
-            return FALSE;
-        }
-    }
-
-    warp = map->warps_from[WARP_TANTEGEL_BASEMENT];
-    if (warp.map == 1) {
-        lm = map->walkable[warp.x][warp.y];
-        if (lm == tantegel_lm && map->key_access & KEY_IN_BASEMENT) {
-            return FALSE;
-        }
-    }
-
-    warp = map->warps_from[WARP_ERDRICKS_CAVE];
-    if (warp.map == 1) {
-        lm = map->walkable[warp.x][warp.y];
-        if (lm == tantegel_lm && map->key_access & KEY_IN_TABLET) {
-            return FALSE;
-        }
-    }
-
-    warp = map->warps_from[WARP_MOUNTAIN_CAVE];
-    if (warp.map == 1) {
-        lm = map->walkable[warp.x][warp.y];
-        if (lm == tantegel_lm && map->key_access & KEY_IN_MOUNTAIN) {
-            return FALSE;
-        }
-    }
-
-    warp = map->warps_from[WARP_GARINS_GRAVE];
-    if (warp.map == 1) {
-        lm = map->walkable[warp.x][warp.y];
-        if (lm == tantegel_lm && map->key_access & KEY_IN_GRAVE) {
-            return FALSE;
-        }
-    }
-
-    return TRUE;
+    /* Each key opens 1 door, so with both swamp ends in towns 1 key chest is not enough. */
+    return doors && key_sources_on(map, map->walkable[t->x][t->y]) < doors;
 }
 
 /* Vanilla map, Lite shuffle: the rows of vanilla_spots that are towns and caves, and the warp that stands on
@@ -1912,7 +1897,7 @@ static BOOL biome_earth(dw_map *map)
 /* A plain land tile a dock or a raft arrival can use. */
 static BOOL dock_land(dw_tile tile)
 {
-    return tile == TILE_GRASS || tile == TILE_DESERT || tile == TILE_HILL || tile == TILE_TREES;
+    return map_is_plain_land(tile);
 }
 
 /* Picks a dock for a region: a bridge tile on open water, like a pier, with exactly one land tile beside it,
@@ -3332,7 +3317,8 @@ retry_map:
     if (SAFE_START(rom))
         safe_start(&rom->map);
 
-    if ((RANDOM_MAP(rom) || LITE_SHUFFLE(rom) || DEEP_SHUFFLE(rom)) && !places_reachable(rom)) {
+    /* Shuffled chests on a vanilla map move the token, so they are checked too. */
+    if ((RANDOM_MAP(rom) || LITE_SHUFFLE(rom) || DEEP_SHUFFLE(rom) || SHUFFLE_CHESTS(rom)) && !places_reachable(rom)) {
         printf("A place cannot be reached, retrying...\n");
         goto retry_map;
     }
@@ -3851,27 +3837,16 @@ static void z2_deep(dw_rom *rom)
         z2_put(rom, &everything[i], TILE_MOUNTAIN);
 }
 
-/* Can the hero get a key on Tantegel's side? Rimuldar sells them, or a key chest is within reach. */
+/* Can the hero get the keys for the swamp crossing on Tantegel's side? Rimuldar sells them, or enough key
+ * chests are within reach (1 per locked door, at least 1). */
 static BOOL z2_key_reachable(dw_map *map, uint8_t lm)
 {
-    static const struct { dw_warp_index warp; uint8_t access; } sources[] = {
-        {WARP_TANTEGEL_BASEMENT, KEY_IN_BASEMENT}, {WARP_ERDRICKS_CAVE, KEY_IN_TABLET},
-        {WARP_MOUNTAIN_CAVE, KEY_IN_MOUNTAIN}, {WARP_GARINS_GRAVE, KEY_IN_GRAVE}
-    };
     const dw_warp *w = &map->warps_from[WARP_RIMULDAR];
-    size_t i;
+    const int doors = swamp_doors(map);
 
     if (w->map == OVERWORLD && map->walkable[w->x][w->y] == lm)
         return TRUE;
-    for (i = 0; i < sizeof(sources) / sizeof(sources[0]); i++) {
-        const dw_warp *sw = &map->warps_from[sources[i].warp];
-
-        /* Only overworld caves count as keyless sources: caves inside Tantegel or Garinham sit behind a locked door. */
-        if (sw->map == OVERWORLD && map->walkable[sw->x][sw->y] == lm &&
-                (map->key_access & sources[i].access))
-            return TRUE;
-    }
-    return FALSE;
+    return key_sources_on(map, lm) >= (doors > 1 ? doors : 1);
 }
 
 /* With the bridge cut: can every place still be reached and the game finished? Needs find_walkable_area to

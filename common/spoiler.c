@@ -28,6 +28,7 @@
 #define INN_PRICES      0x198c
 #define KEY_RESALE_ADDR 0x196b
 #define SHOP_KEYS       0x0c
+#define SHOP_INN        0x11
 #define PRICE_FAIRY     0x14
 #define SHOP_MAGIC_KEY  0x12
 #define GOLD_CODE       0xe337
@@ -588,7 +589,8 @@ static BOOL has_treasure_guards(dw_rom *rom)
     return FALSE;
 }
 
-static BOOL map_has_dialog(dw_rom *rom, uint8_t map, uint8_t dialog)
+/* Finds an NPC with this dialog on the map; x and y (may be NULL) get its tile (low 5 bits of its 2 first bytes). */
+static BOOL find_dialog_npc(dw_rom *rom, uint8_t map, uint8_t dialog, int *x, int *y)
 {
     size_t tbl, p;
     const size_t bases[] = { NPC_STATIC_PTRS, NPC_MOBILE_PTRS };
@@ -601,10 +603,17 @@ static BOOL map_has_dialog(dw_rom *rom, uint8_t map, uint8_t dialog)
                 continue;
             if (!rom->content[p] && !rom->content[p + 1] && !dialog)
                 continue;
+            if (x) *x = rom->content[p] & 0x1f;
+            if (y) *y = rom->content[p + 1] & 0x1f;
             return TRUE;
         }
     }
     return FALSE;
+}
+
+static BOOL map_has_dialog(dw_rom *rom, uint8_t map, uint8_t dialog)
+{
+    return find_dialog_npc(rom, map, dialog, NULL, NULL);
 }
 
 /* Finds which town currently hosts a shop dialog (handles Vendor Shuffle). */
@@ -614,7 +623,8 @@ static uint8_t find_shopkeeper_map(dw_rom *rom, uint8_t vanilla_map, uint8_t dia
     if (map_has_dialog(rom, vanilla_map, dialog))
         return vanilla_map;
     for (m = TANTEGEL; m <= RIMULDAR; m++) {
-        if (m == vanilla_map)
+        /* The Charlock Inn's innkeeper shares Cantlin's dialog ($14): never report a town shop there. */
+        if (m == vanilla_map || m == CHARLOCK_THRONE_ROOM)
             continue;
         if (map_has_dialog(rom, m, dialog))
             return m;
@@ -1756,6 +1766,8 @@ char *dwr_spoiler_json(dw_rom *rom, uint64_t crc)
                   SCALED_SLIMES(rom) ? "true" : "false");
         /* The byte the ROM's town/palace background probe tests: bit 0 towns, bit 1 palaces. */
         sb_printf(&sb, ",\"townBg\":%d", rom->map.town_bg_enable_addr ? rom->content[rom->map.town_bg_enable_addr] : 0);
+        /* Road metatile subpalette: the byte after the 4 $7A tiles (DW3 and DW4 move it to 3, themes.c). */
+        sb_printf(&sb, ",\"roadPal\":%d", rom->map.has_roads && rom->map.vbridge_entry_addr ? rom->content[rom->map.vbridge_entry_addr + 9] : 0);
         sb_printf(&sb, ",\"goldMin\":%d,\"goldMax\":%d", gold_min, gold_max);
         sb_printf(&sb, ",\"buildMode\":%d,\"buildBonus\":%d", BUILD_OPTIONS(rom), bonus);
         sb_printf(&sb, ",\"maxKeys\":%d,\"maxHerbs\":%d", max_keys_v, max_herbs_v);
@@ -1764,7 +1776,8 @@ char *dwr_spoiler_json(dw_rom *rom, uint64_t crc)
                   CRIT_DL1(rom) ? "true" : "false", CRIT_DL2(rom) ? "true" : "false");
         sb_printf(&sb, ",\"fluteScope\":%d,\"runMechanics\":%d,\"altRunning\":%s",
                   FORMIDABLE_FLUTE(rom), DWX_RUN_MECHANICS(rom),
-                  ALTERNATE_RUNNING(rom) ? "true" : "false");
+                  /* chaos_running installs the map-based run code for either flag */
+                  ALTERNATE_RUNNING(rom) || RANDOM_ENEMY_STATS(rom) ? "true" : "false");
         sb_printf(&sb, ",\"runBank\":%s,\"runBankCap\":%d,\"runBankLevel\":%d",
                   RUN_BANK(rom) ? "true" : "false",
                   RUN_BANK_CAP(rom) ? MIN(RUN_BANK_CAP(rom), 99) : 9, RUN_BANK_LEVEL(rom));
@@ -2066,18 +2079,24 @@ char *dwr_spoiler_json(dw_rom *rom, uint64_t crc)
     /* 9. Inns */
     sb_puts(&sb, "\"inns\":[");
     {
+        int ix = 0, iy = 0;
         static const struct { uint8_t map; uint8_t van; } inn_list[5] = {
             { KOL, 20 }, { BRECCONARY, 6 }, { GARINHAM, 25 }, { CANTLIN, 100 }, { RIMULDAR, 55 }
         };
         for (i = 0; i < 5; i++) {
+            /* Innkeeper dialogs are $11-$15 in INN_PRICES order. The Disguised Dragonlord can take one's place. */
+            uint8_t cur_map = find_shopkeeper_map(rom, inn_list[i].map, (uint8_t)(SHOP_INN + i));
+            uint8_t report_map = cur_map != NO_MAP ? cur_map : inn_list[i].map;
             if (i) sb_putc(&sb, ',');
-            sb_printf(&sb, "{\"map\":%d,\"name\":", inn_list[i].map);
-            sb_jstr(&sb, map_name(inn_list[i].map));
-            sb_printf(&sb, ",\"price\":%d,\"vanilla\":%d}", rom->content[INN_PRICES + i], inn_list[i].van);
+            sb_printf(&sb, "{\"map\":%d,\"name\":", report_map);
+            sb_jstr(&sb, map_name(report_map));
+            sb_printf(&sb, ",\"price\":%d,\"vanilla\":%d,\"present\":%s}", rom->content[INN_PRICES + i],
+                      inn_list[i].van, cur_map != NO_MAP ? "true" : "false");
         }
-        if (INN_IN_CHARLOCK(rom)) {
-            sb_printf(&sb, ",{\"map\":%d,\"name\":\"Charlock (21, 8)\",\"price\":%d,\"vanilla\":100,\"inCharlock\":true}",
-                      CHARLOCK_THRONE_ROOM, rom->content[INN_PRICES + 3]);
+        /* Only when the innkeeper is still there: the Disguised Dragonlord can take its place (dialog $70). */
+        if (INN_IN_CHARLOCK(rom) && find_dialog_npc(rom, CHARLOCK_THRONE_ROOM, (uint8_t)(SHOP_INN + 3), &ix, &iy)) {
+            sb_printf(&sb, ",{\"map\":%d,\"name\":\"Charlock (%d, %d)\",\"price\":%d,\"vanilla\":100,\"inCharlock\":true}",
+                      CHARLOCK_THRONE_ROOM, ix, iy, rom->content[INN_PRICES + 3]);
         }
     }
     sb_puts(&sb, "],");
@@ -2094,7 +2113,8 @@ char *dwr_spoiler_json(dw_rom *rom, uint64_t crc)
             if (i) sb_putc(&sb, ',');
             sb_printf(&sb, "{\"map\":%d,\"name\":", report_map);
             sb_jstr(&sb, map_name(report_map));
-            sb_printf(&sb, ",\"price\":%d,\"vanilla\":%d}", rom->content[KEY_PRICES + i], key_list[i].van);
+            sb_printf(&sb, ",\"price\":%d,\"vanilla\":%d,\"present\":%s}", rom->content[KEY_PRICES + i],
+                      key_list[i].van, cur_map != NO_MAP ? "true" : "false");
         }
     }
     sb_printf(&sb, "],\"resale\":%d},", rom->content[KEY_RESALE_ADDR] / 2);

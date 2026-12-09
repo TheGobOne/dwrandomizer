@@ -34,7 +34,7 @@
 #define FIRST_JINGLE 0x10 /* requests from here on are events */
 /* Sizes of the fixed-bank hooks and bank_map lookup table. */
 #define HOOK_YS_SIZE 10
-#define HOOK_RQ_SIZE 62
+#define HOOK_RQ_SIZE 62 /* the request hook, a far call into bank 7 */
 #define HOOK_FRAME_SIZE 23
 #define HOOK_BM_SIZE 16
 #define REQUEST_BATTLE_RESUME 0x18
@@ -71,6 +71,8 @@ static song_t pack[MAX_SONGS];
 static int pack_count = 0;
 /* Set when the ROM has no room for the pack: the build then goes on as if no pack were loaded. */
 static BOOL music_disabled = FALSE;
+/* Theme music was asked for in a build that left the music out for room: the AP client still gets told. */
+static BOOL theme_music_dropped = FALSE;
 /* TRUE when songs[] currently holds built-in theme music instead of a user-loaded pack. */
 static BOOL theme_music_active = FALSE;
 /* Active theme's built-in jingles and event-hooked SFX (NULL for user packs or themes without SFX). */
@@ -541,6 +543,7 @@ void custom_music_clear(void)
 void custom_music_clear_theme(void)
 {
     int i;
+    theme_music_dropped = FALSE;
     if (!theme_music_active)
         return;
     for (i = 0; i < song_count; i++)
@@ -559,7 +562,7 @@ BOOL custom_music_load_theme(const char *theme_name)
 {
     size_t i, j;
 
-    if (!theme_name || !theme_name[0] || music_disabled)
+    if (!theme_name || !theme_name[0])
         return FALSE;
     /* Always reset prior theme tracks/jingles so retries (including Theme: Random) never leak or duplicate. */
     if (theme_music_active)
@@ -569,6 +572,10 @@ BOOL custom_music_load_theme(const char *theme_name)
         const dwr_theme_music_set_t *set = &dwr_theme_music_sets[i];
         if (strcmp(set->theme_name, theme_name) != 0)
             continue;
+        if (music_disabled) {
+            theme_music_dropped = TRUE;
+            return FALSE;
+        }
         /* Theme music shadows any loaded custom music pack for this build. Keep pack[] intact so a
          * retry or non-music theme can still use the loaded pack. When songs[] holds user-loaded
          * exact picks (pack_count == 0), preserve them into pack[] instead of freeing them. */
@@ -1193,7 +1200,7 @@ static void pick_like_site(dw_rom *rom)
  * The NMI counts a pending tick. The wait runs one tick and leaves the others for later waits (or for the
  * NMI, once three are pending), so the music keeps its speed when the game misses frames.
  * The tick runs before the wait's spin, so an NMI can land on one of its bank switches: the NMI resets the
- * MMC1 shift register before its own switches (see the $FEE3 patch in apply_music), which makes that safe.
+ * MMC1 shift register before its own switches (the frame hook patch in apply_music, below), which makes that safe.
  * Code that never calls the wait (three frames without it) gets its ticks from the NMI. */
 /* After lda RAM_BANKSEL: A = the music bank. Mask to 0..15 and index bank_map in the fixed bank, so any
  * power-on garbage byte in battery RAM still selects a bank holding a valid copy of the driver. */
@@ -1259,8 +1266,10 @@ static BOOL music_wait_loop(dw_rom *rom, uint16_t tail, uint16_t bm)
      * hero is between tiles then: the low 4 bits of the pixel position ($90 x, $92 y) are not 0. Text,
      * menus and battles happen on a tile, so their music keeps its speed: the tick plays a frame later.
      * (Battles, text and walking wait from the same routines, so the caller cannot tell them apart.) */
-    /* The overrun path only writes 1 to SKIP, so one LSR both tests and clears it. */
-    skipj = n; EMIT(0x4e, LO8(MW_SKIP), HI8(MW_SKIP), 0x90, 0);         /* lsr SKIP; bcc run */
+    /* The overrun path only writes 1 to SKIP. Test it with lda and clear it with dec, not lsr: the game's
+     * wait leaves the carry alone, and callers (the Responsive Controls frame hook's php) may rely on that. */
+    skipj = n; EMIT(0xad, LO8(MW_SKIP), HI8(MW_SKIP), 0xf0, 0,          /* lda SKIP; beq run */
+            0xce, LO8(MW_SKIP), HI8(MW_SKIP));                          /* dec SKIP */
     EMIT(0xa5, 0x90, 0x05, 0x92, 0x29, 0x0f);                           /* lda $90; ora $92; and #$0f */
     stepj = n; EMIT(0xf0, 0);                                           /* beq run: on a tile; drop: */
     /* Never two drops in a row: a step that runs late every frame would otherwise get no ticks at all. */
@@ -1288,7 +1297,7 @@ static BOOL music_wait_loop(dw_rom *rom, uint16_t tail, uint16_t bm)
     code[beq + 1] = (uint8_t)(spin - (beq + 2));
     code[beq2 + 1] = (uint8_t)(spin - (beq2 + 2));
     EMIT(0xa5, 0x02, 0xd0, 0xfc);                                       /* spin: lda $02; bne spin */
-    EMIT(0xa9, 0x00, 0x8d, LO8(MW_INWAIT), HI8(MW_INWAIT), 0x60);       /* lda #0; sta INWAIT; rts (A=0, Z set) */
+    EMIT(0x8d, LO8(MW_INWAIT), HI8(MW_INWAIT), 0x60);                   /* sta INWAIT; rts (A=0 and Z set: the spin ends on $02 = 0) */
 #undef EMIT
 
     /* Place all three or none. Without room the build goes on with the music run from the NMI only, which
@@ -1303,7 +1312,7 @@ static BOOL music_wait_loop(dw_rom *rom, uint16_t tail, uint16_t bm)
     if (chk < 0) {
         if (w >= 0) memset(k + w, 0xff, (size_t)n);
         if (h2 >= 0) memset(k + h2, 0xff, (size_t)n1);
-        printf("No room for the music wait loop, the music runs from the frame only.\n");
+        printf("No room for the music wait loop (3 pieces, %d bytes), the music runs from the frame only.\n", n + n1 + n2);
         return FALSE;
     }
     patch(rom, (uint16_t)h2, n1, c);
@@ -1315,46 +1324,17 @@ static BOOL music_wait_loop(dw_rom *rom, uint16_t tail, uint16_t bm)
     return TRUE;
 }
 
-/* The chained hook layout: the request hook in five pieces, the frame hook in two, bank_map, and the $402x
- * hook, joined by jmp, for a fixed bank that only has small gaps (AP builds). No branch crosses a cut.
- * Looked up largest first, so the big pieces get first pick of the gaps. */
-enum { CH_FQ, CH_FS, CH_BM, CH_F1, CH_FR2, CH_FM1, CH_FM2, CH_FR1, CH_YS, CHAIN_PIECES };
-static const uint8_t chain_sizes[CHAIN_PIECES] = {17, 16, HOOK_BM_SIZE, 15, 15, 14, 13, 11, HOOK_YS_SIZE};
+/* The chained hook layout: the frame hook in two pieces joined by jmp, bank_map, and the $402x hook, for a
+ * fixed bank that only has small gaps (AP builds). No branch crosses a cut. Looked up largest first, so the
+ * big pieces get first pick of the gaps. */
+enum { CH_BM, CH_FR2, CH_FR1, CH_YS, CHAIN_PIECES };
+static const uint8_t chain_sizes[CHAIN_PIECES] = {HOOK_BM_SIZE, 15, 11, HOOK_YS_SIZE};
 static int chain_at[CHAIN_PIECES];
 
 #define CH(p) LO8(chain_at[p]), HI8(chain_at[p])
-/* The request hook of apply_music in pieces. Same code, plus the jumps. */
 /* A patch whose byte list must match its declared size: a short list would otherwise be zero-filled. */
 #define PATCH_SIZED(rom, addr, n, ...) do { const uint8_t d_[] = {__VA_ARGS__}; \
     _Static_assert(sizeof d_ == (n), "patch size"); patch((rom), (addr), (n), d_); } while (0)
-
-static void write_chained_request(dw_rom *rom)
-{
-    PATCH_SIZED(rom, (uint16_t)chain_at[CH_F1], 15,
-            0xa2, 0xff, 0x8e, 0x05, 0x60,         /* ldx #$ff, stx $6005 (replaced code) */
-            0xc9, 0x80, 0x90, 0x03,               /* cmp #$80, bcc music */
-            0x4c, CH(CH_FS),                      /* a sound effect */
-            0x4c, CH(CH_FM1));                    /* music */
-    PATCH_SIZED(rom, (uint16_t)chain_at[CH_FS], 16,
-            0xc9, 0x82, 0xd0, 0x08,               /* cmp #$82, bne: not the town footstep */
-            0xa9, 0x00, 0x8d, 0x05, 0x60,         /* lda #0, sta $6005 */
-            0x68, 0x68, 0x60,                     /* pla pla rts */
-            0x8d, LO8(RAM_SFX), HI8(RAM_SFX), 0x60);
-    PATCH_SIZED(rom, (uint16_t)chain_at[CH_FM1], 14,
-            0x8d, LO8(RAM_WANT), HI8(RAM_WANT),
-            0x8d, LO8(RAM_RAW), HI8(RAM_RAW),
-            0xa2, 0x00, 0x8e, LO8(RAM_DELAY), HI8(RAM_DELAY),
-            0x4c, CH(CH_FM2));
-    PATCH_SIZED(rom, (uint16_t)chain_at[CH_FM2], 13,
-            0xe8, 0x8e, LO8(RAM_JINGLE), HI8(RAM_JINGLE),   /* inx: X was 0 */
-            0xae, 0xfb, 0x6b, 0x30, 0x03,         /* ldx SONG ($6BFB), bmi: no pack song playing */
-            0x4c, CH(CH_FQ),
-            0x60);
-    PATCH_SIZED(rom, (uint16_t)chain_at[CH_FQ], 17,
-            0xa2, 0x30, 0x8e, 0x00, 0x40, 0x8e, 0x04, 0x40, 0x8e, 0x0c, 0x40,
-            0xa2, 0x80, 0x8e, 0x08, 0x40,
-            0x60);
-}
 
 /* The frame hook in pieces. FR2 starts with the lda of the bank selector, as the wait loop expects. */
 static void write_chained_frame(dw_rom *rom, uint16_t bm)
@@ -1387,8 +1367,41 @@ static BOOL apply_music(dw_rom *rom)
     int event_song[EVENT_COUNT];
     int chosen[SCENE_COUNT];
     int i, b, id;
-    uint16_t ys, rq, frame, frame_tail, bm;
+    uint16_t ys, frame, frame_tail, bm;
     BOOL chained = FALSE, giant_credits = FALSE;
+    /* Music requests: remember the id and quiet the channels for the new song. */
+    /* The battle sting is part of the game's battle music, so let it play first. */
+    /* The hook runs in bank 7 as a far call from the request routine (bank 1 $81A0), which is itself always
+     * reached by a far call (brk $04 $17), so it runs in the main loop. The handler keeps the caller's bank and
+     * return on the stack, so the 2 calls nest. A, X, Y and the flags come back from the hook. */
+    static const uint8_t rq_code[] = {
+        0xa2, 0xff, 0x8e, 0x05, 0x60,         /* ldx #$ff, stx $6005 (replaced code) */
+        /* cmp #$80, bcc music. A sound effect: keep its number for the driver, which mutes only the
+         * channels that effect uses (gen_driver.py, sfxmask). */
+        /* Effect $82 is the town footstep, which the game plays in its request routine. Return with carry
+         * set, and the call site returns from that routine, so nothing plays. Every other path clears it. */
+        0xc9, 0x80, 0x90, 0x10, 0xc9, 0x82, 0xd0, 0x07,
+        0xa9, 0x00, 0x8d, 0x05, 0x60,                 /* lda #0, sta $6005: the routine's busy flag, as its own end does */
+        0x38, 0x60,                                   /* sec, rts */
+        0x8d, LO8(RAM_SFX), HI8(RAM_SFX), 0x18, 0x60, /* sta SFX, clc, rts */
+        0x8d, LO8(RAM_WANT), HI8(RAM_WANT),           /* music (carry clear from the cmp) */
+        /* New request: the driver wrapper tells shared requests apart by map (gen_driver.py, remap). */
+        0x8d, LO8(RAM_RAW), HI8(RAM_RAW),
+        0xa2, 0x00, 0x8e, LO8(RAM_DELAY), HI8(RAM_DELAY),
+        /* The game's music plays unless the driver starts a song for this request. */
+        0xe8, 0x8e, LO8(RAM_JINGLE), HI8(RAM_JINGLE),   /* inx: X was 0 */
+        /* Quiet the channels only when a pack song was playing (its notes would hang). After the game's
+         * own music, such as the level-up jingle, the last note rings out as in the original game:
+         * cutting it dead clipped the jingle and popped. */
+        0xae, 0xfb, 0x6b, 0x30, 0x10,         /* ldx SONG ($6BFB), bmi: no pack song playing */
+        0xa2, 0x30, 0x8e, 0x00, 0x40, 0x8e, 0x04, 0x40, 0x8e, 0x0c, 0x40,
+        0xa2, 0x80, 0x8e, 0x08, 0x40,
+        0x60};
+    _Static_assert(sizeof(rq_code) == HOOK_RQ_SIZE, "HOOK_RQ_SIZE must match the request hook");
+    /* The fixed-bank hooks of the plain layout: $402x hook, frame hook, bank_map. */
+    static const uint8_t hook_sizes[3] = {HOOK_YS_SIZE, HOOK_FRAME_SIZE, HOOK_BM_SIZE};
+    int hook_at[3] = {-1, -1, -1};
+    uint8_t rq_call[3];
     uint8_t map[32], lo[MAX_PLACED], hi[MAX_PLACED], bnk[MAX_PLACED], dmc[MAX_PLACED];
 
     if (!song_count && !pack_count)
@@ -1616,22 +1629,27 @@ static BOOL apply_music(dw_rom *rom)
         }
     }
     /* If the hooks + bank_map do not all fit, the chained layout is tried (chain_sizes). If that does not fit
-     * either, the original music stays. Better than a build that fails. */
+     * either, the original music stays. Better than a build that fails. The request hook goes in bank 7. */
+    if (!dwr_far_room(rom, HOOK_RQ_SIZE)) {
+        printf("No room for the music hooks, keeping the original music.\n");
+        return FALSE;
+    }
     {
-        static const uint8_t sizes[4] = {HOOK_YS_SIZE, HOOK_RQ_SIZE, HOOK_FRAME_SIZE, HOOK_BM_SIZE};
-        int at[4], k, ok = TRUE;
+        int k, ok = TRUE;
 
-        for (k = 0; k < 4; k++) {
-            at[k] = dwr_try_free_space(rom->content, FIXED_FREE_START, sizes[k]);
-            if (at[k] < 0) {
+        /* The pieces stay held (and are written below at these addresses), so the hooks land where this check
+         * found room: looking them up again in another order could miss a gap the check counted on. */
+        for (k = 0; k < 3; k++) {
+            hook_at[k] = dwr_try_free_space(rom->content, FIXED_FREE_START, hook_sizes[k]);
+            if (hook_at[k] < 0) {
                 ok = FALSE;
                 break;
             }
-            memset(&rom->content[at[k]], 0x00, sizes[k]); /* held while the others are looked up */
+            memset(&rom->content[hook_at[k]], 0x00, hook_sizes[k]);
         }
-        while (--k >= 0)
-            memset(&rom->content[at[k]], 0xff, sizes[k]);
         if (!ok) {
+            while (--k >= 0)
+                memset(&rom->content[hook_at[k]], 0xff, hook_sizes[k]);
             for (k = 0; k < CHAIN_PIECES; k++) {
                 chain_at[k] = dwr_try_free_space(rom->content, FIXED_FREE_START, chain_sizes[k]);
                 if (chain_at[k] < 0)
@@ -1646,6 +1664,19 @@ static BOOL apply_music(dw_rom *rom)
             }
             chained = TRUE; /* the pieces stay held until they are written below */
         }
+    }
+    /* The request hook goes in bank 7 before anything is written, so a failure leaves the ROM as it was. */
+    if (!dwr_far_place(rom, rq_code, (int)sizeof(rq_code), rq_call)) { /* dwr_far_room said it fits */
+        int k;
+
+        for (k = 0; k < (chained ? CHAIN_PIECES : 3); k++) {
+            if (chained)
+                memset(&rom->content[chain_at[k]], 0xff, chain_sizes[k]);
+            else
+                memset(&rom->content[hook_at[k]], 0xff, hook_sizes[k]);
+        }
+        printf("No room for the music hooks, keeping the original music.\n");
+        return FALSE;
     }
 
     for (b = 0; b < music_bank_count; b++) {
@@ -1693,53 +1724,21 @@ static BOOL apply_music(dw_rom *rom)
             10, 11, 12, 13, 14, 5, 3, 4,
             6, 6, 6, 6, 6
         };
-        bm = chained ? (uint16_t)chain_at[CH_BM] : find_free_space(rom->content, FIXED_FREE_START, HOOK_BM_SIZE);
+        bm = (uint16_t)(chained ? chain_at[CH_BM] : hook_at[2]);
         patch(rom, bm, HOOK_BM_SIZE, bank_map_tbl);
     }
 
     /* Game music tracks write to unmapped $402x unless a jingle is playing. */
-    ys = chained ? (uint16_t)chain_at[CH_YS] : find_free_space(rom->content, FIXED_FREE_START, HOOK_YS_SIZE);
+    ys = (uint16_t)(chained ? chain_at[CH_YS] : hook_at[0]);
     vpatch(rom, ys, HOOK_YS_SIZE, 0xad, LO8(RAM_JINGLE), HI8(RAM_JINGLE), 0xd0, 0x02, 0xa0, 0x20,
             0x4c, 0xcb, 0x80);
     vpatch(rom, 0x4071, 2, LO8(ys), HI8(ys));
     vpatch(rom, 0x407e, 2, LO8(ys), HI8(ys));
     vpatch(rom, 0x4085, 2, LO8(ys), HI8(ys));
 
-    /* Music requests: remember the id and quiet the channels for the new song. */
-    /* The battle sting is part of the game's battle music, so let it play first. */
-    if (chained) {
-        rq = (uint16_t)chain_at[CH_F1];
-        write_chained_request(rom);
-    } else {
-        rq = find_free_space(rom->content, FIXED_FREE_START, HOOK_RQ_SIZE);
-        static const uint8_t rq_code[] = {
-            0xa2, 0xff, 0x8e, 0x05, 0x60,         /* ldx #$ff, stx $6005 (replaced code) */
-            /* cmp #$80, bcc music. A sound effect: keep its number for the driver, which mutes only the
-             * channels that effect uses (gen_driver.py, sfxmask). */
-            /* Effect $82 is the town footstep, which the game plays in its request routine. Return from that
-             * routine instead (pla pla rts: this hook's return address, then the routine's), so nothing plays. */
-            0xc9, 0x80, 0x90, 0x10, 0xc9, 0x82, 0xd0, 0x08,
-            0xa9, 0x00, 0x8d, 0x05, 0x60,                 /* lda #0, sta $6005: the routine's busy flag, as its own end does */
-            0x68, 0x68, 0x60,
-            0x8d, LO8(RAM_SFX), HI8(RAM_SFX), 0x60,
-            0x8d, LO8(RAM_WANT), HI8(RAM_WANT),
-            /* New request: the driver wrapper tells shared requests apart by map (gen_driver.py, remap). */
-            0x8d, LO8(RAM_RAW), HI8(RAM_RAW),
-            0xa2, 0x00, 0x8e, LO8(RAM_DELAY), HI8(RAM_DELAY),
-            /* The game's music plays unless the driver starts a song for this request. */
-            0xe8, 0x8e, LO8(RAM_JINGLE), HI8(RAM_JINGLE),   /* inx: X was 0 */
-            /* Quiet the channels only when a pack song was playing (its notes would hang). After the game's
-             * own music, such as the level-up jingle, the last note rings out as in the original game:
-             * cutting it dead clipped the jingle and popped. */
-            0xae, 0xfb, 0x6b, 0x30, 0x10,         /* ldx SONG ($6BFB), bmi: no pack song playing */
-            0xa2, 0x30, 0x8e, 0x00, 0x40, 0x8e, 0x04, 0x40, 0x8e, 0x0c, 0x40,
-            0xa2, 0x80, 0x8e, 0x08, 0x40,
-            0x60};
-        /* The free-space check above reserves HOOK_RQ_SIZE bytes: the two must agree. */
-        _Static_assert(sizeof(rq_code) == HOOK_RQ_SIZE, "HOOK_RQ_SIZE must match the request hook");
-        patch(rom, rq, sizeof(rq_code), rq_code);
-    }
-    vpatch(rom, 0x41a0, 5, 0x20, LO8(rq), HI8(rq), 0xea, 0xea);
+    /* The request hook was placed in bank 7 above (rq_code). brk call : bcs $819F (the rts just before the
+     * routine). $81A5 (tax) uses the A that comes back. */
+    vpatch(rom, 0x41a0, 5, rq_call[0], rq_call[1], rq_call[2], 0xb0, 0xfa);
 
     /* Each frame: the game's sound code, then the driver in its current bank. */
     if (chained) {
@@ -1747,7 +1746,7 @@ static BOOL apply_music(dw_rom *rom)
         frame_tail = (uint16_t)chain_at[CH_FR2];
         write_chained_frame(rom, bm);
     } else {
-        frame = find_free_space(rom->content, FIXED_FREE_START, HOOK_FRAME_SIZE);
+        frame = (uint16_t)hook_at[1];
         vpatch(rom, frame, HOOK_FRAME_SIZE,
                 0xa9, 0x01, 0x20, 0x96, 0xff, 0x20, 0x28, 0x80,
                 0xad, LO8(RAM_BANKSEL), HI8(RAM_BANKSEL), BANK_SELECT(bm),
@@ -1755,7 +1754,7 @@ static BOOL apply_music(dw_rom *rom)
                 0x4c, LO8(FT_WRAP), HI8(FT_WRAP));
         frame_tail = frame + 8;
     }
-    /* The NMI's first bank switch is here. The music's ticks switch banks in the main code too (the wait loop
+    /* The NMI's first bank switch is here, in count_frame (bank_3_patch.asm), which the frame hook patch calls first. The music's ticks switch banks in the main code too (the wait loop
      * below runs them just before an NMI can land), so an NMI can cut a switch after 1 to 4 of its 5 serial
      * writes and its own switch would then load a mix of both. Reset the MMC1 shift register first (bit 7;
      * it also sets the control's PRG mode 3, which the game already uses). The NMI then restores the bank from
@@ -1950,7 +1949,7 @@ void custom_music_apply(dw_rom *rom)
     last_giant_credits = FALSE;
     if (music_disabled) {
         /* Left out for lack of room (dwr_randomize). */
-        if (song_count > 0 || pack_count > 0)
+        if (song_count > 0 || pack_count > 0 || theme_music_dropped)
             dwr_ap_mark_music(rom, 3);
         return;
     }

@@ -411,8 +411,11 @@ static void do_shuffle(dw_rom *rom)
 {
     dungeon_map *charlock = get_map(CHARLOCK);
     dungeon_map *charlock_throne = get_map(CHARLOCK_THRONE_ROOM);
+    int tries = 0;
 
     while (TRUE) {
+        if (++tries > 100000)
+            dwr_give_up("Stair shuffle found no layout that works with these flags.");
         clear_all_flags();
         mt_shuffle(warps_from, (warps_to - warps_from) * 2, sizeof(dw_warp));
         map_dungeon(get_map(GARINS_GRAVE_1), 6, 11, TRUE);

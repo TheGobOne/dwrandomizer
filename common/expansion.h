@@ -20,7 +20,7 @@ enum subroutine {
   DISPLAY_DEATHS = 0xC3BC,
   EXEC_COUNTER_SUB = 0xC2D6,
   EXEC_EXPANSION_SUB = 0xC2D8,
-  EXIT_BATTLE = 0xC4B9,
+  EXIT_BATTLE = 0xC3E8,
   INC_ATTACK_CTR = 0xC29E,
   INC_BONK_CTR = 0xC2BA,
   INC_CRIT_CTR = 0xC2A5,
@@ -28,13 +28,11 @@ enum subroutine {
   INC_DODGE_CTR = 0xC2B3,
   INC_ENEMY_DEATH_CTR = 0xC2EE,
   INC_MISS_CTR = 0xC2AC,
-  INC_TIME_X = 0xC48D,
   INIT_SAVE_RAM = 0xC3AF,
-  MAP_TIME_TABLE = 0xC49B,
-  MODIFY_RUN_RATE = 0xC4DE,
+  MODIFY_RUN_RATE = 0xC40D,
   PLAYER_AMBUSHED = 0xC2D0,
   SCARED_SLIMES = 0xC3A2,
-  SNAPSHOT_TIMER = 0xC4C1,
+  SNAPSHOT_TIMER = 0xC3F0,
   SORT_INV_RECORD_HOOK = 0xC32C,
   SORT_INVENTORY = 0xC321,
   START_DWR_CREDITS = 0xC29A,
@@ -53,8 +51,12 @@ enum subroutine {
 #define SUMMARY_CHECK6_TEXT 0xA9B9
 #define CREDITS_CODE_END 0xBFB9
 #define EXP_BANK_3_END 0x80C4
-#define BANK_3_PATCH_END 0xC4EF
+#define BANK_3_PATCH_END 0xC41E
 #define FIXED_FREE_START 0xC333
+
+#define TIMERS_BANK7 0x8040
+#define TIMERS_BANK7_SIZE 212
+extern const uint8_t timers_bank7[TIMERS_BANK7_SIZE];
 
 void add_hook(dw_rom *rom, enum hooktype type, uint16_t address,
         enum subroutine to_addr);

@@ -640,7 +640,7 @@ static void ap_save_and_load(dw_rom *rom)
             memcpy(&b3[entry - 0x8000], ap_init_code, (size_t)ap_init_len);
             memcpy(&b3[entry - 0x8000 + ap_init_len], go, 3);
         } else {
-            entry = find_free_space(rom->content, FIXED_FREE_START, (uint8_t)(ap_init_len + 3));
+            entry = find_free_space(rom->content, FIXED_FREE_START, (uint16_t)(ap_init_len + 3));
             patch(rom, entry, (size_t)ap_init_len, ap_init_code);
             patch(rom, entry + ap_init_len, 3, go);
         }

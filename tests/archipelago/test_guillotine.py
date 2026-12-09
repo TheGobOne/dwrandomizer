@@ -15,7 +15,8 @@ import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-EXE = next((p for p in (os.path.join(ROOT, "build", "dwrandomizer.exe"), os.path.join(ROOT, "build", "dwrandomizer"))
+# DWR_EXE picks another CLI, as in tests/site_parity.mjs.
+EXE = os.environ.get("DWR_EXE") or next((p for p in (os.path.join(ROOT, "build", "dwrandomizer.exe"), os.path.join(ROOT, "build", "dwrandomizer"))
             if os.path.exists(p)), None)
 ROM = os.environ.get("DWR_VANILLA", "C:/ROMs/vanilla/Dragon Warrior.nes")
 HAVE = EXE is not None and os.path.exists(ROM)

@@ -92,7 +92,8 @@ class RomVersion(unittest.TestCase):
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 # Same CLI, ROM and DWR_REQUIRE_CLI rules as test_normalize_parity.py and test_guillotine.py.
-EXE = next((p for p in (os.path.join(_ROOT, "build", "dwrandomizer.exe"), os.path.join(_ROOT, "build", "dwrandomizer"))
+# DWR_EXE picks another CLI, as in tests/site_parity.mjs.
+EXE = os.environ.get("DWR_EXE") or next((p for p in (os.path.join(_ROOT, "build", "dwrandomizer.exe"), os.path.join(_ROOT, "build", "dwrandomizer"))
             if os.path.isfile(p)), "")
 VANILLA = os.environ.get("DWR_VANILLA", "C:/ROMs/vanilla/Dragon Warrior.nes")
 if not (EXE and os.path.isfile(VANILLA)) and os.environ.get("DWR_REQUIRE_CLI"):

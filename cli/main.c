@@ -396,6 +396,17 @@ int main(int argc, char **argv)
         sprite = "Random";
     }
 
+    /* The site and Archipelago upper-case a code, so lower case is accepted here too. */
+    {
+        static char upper[64];
+        size_t k;
+
+        for (k = 0; flags[k] && k < sizeof(upper) - 1; k++)
+            upper[k] = (char)toupper((unsigned char)flags[k]);
+        upper[k] = '\0';
+        if (flags[k] == '\0')   /* a longer code stays as typed, so the length check refuses it */
+            flags = upper;
+    }
     /* Check the code before the options below decode and re-encode it into a valid one. */
     if (!dwr_flags_valid(flags))
         return 1;

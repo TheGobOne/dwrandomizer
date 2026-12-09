@@ -21,7 +21,8 @@ _spec = importlib.util.spec_from_file_location("dwr_flags", os.path.join(ROOT, "
 F = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(F)
 
-EXE = next((p for p in (os.path.join(ROOT, "build", "dwrandomizer.exe"), os.path.join(ROOT, "build", "dwrandomizer"))
+# DWR_EXE picks another CLI, as in tests/site_parity.mjs.
+EXE = os.environ.get("DWR_EXE") or next((p for p in (os.path.join(ROOT, "build", "dwrandomizer.exe"), os.path.join(ROOT, "build", "dwrandomizer"))
             if os.path.exists(p)), None)
 ROM = os.environ.get("DWR_VANILLA", "C:/ROMs/vanilla/Dragon Warrior.nes")
 BASE = "IVIAAFSEKADQAMAAKACYKYAQAAABKCAEAAIBQAEM74QW"   # Gob Standard

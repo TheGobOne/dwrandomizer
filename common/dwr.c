@@ -159,9 +159,18 @@ BOOL dwr_normalize_flags(uint8_t raw[28])
         raw[25] = 0;
         odd = TRUE;
     }
+    if (raw[25] && (raw[2] & 0x33)) {   /* byte 25 names the biome, so byte 2's biome bits are left over (the site clears them) */
+        raw[2] &= (uint8_t)~0x33;
+        odd = TRUE;
+    }
     if (!raw[25] && biome != 0x00 && biome != 0x01 && biome != 0x10 && biome != 0x11 && biome != 0x22) {
         raw[2] &= (uint8_t)~0x33;
         odd = TRUE;
+    }
+    if (!raw[25] && biome == 0x22 && (raw[0] & 0x03)) {
+        /* The old 40-letter Random (first 4 biomes): read it as Random over every biome, as the site does. */
+        raw[2] &= (uint8_t)~0x33;
+        raw[25] = 0xff;
     }
     if ((raw[26] & 0x0c) == 0x0c) {   /* Z2 shuffle: no 4th mode */
         raw[26] &= (uint8_t)~0x0c;
@@ -206,18 +215,9 @@ static void update_flags(dw_rom *rom)
     if (dwr_normalize_flags(rom->flags))
         printf("Some flag values are not recognized, so those options use their normal setting.\n");
     {
-        /* Snapshot post-normalization flags before tristates roll, also clearing flags forced off by Free Charlock / Run Mechanics. */
+        /* Snapshot post-normalization flags before tristates roll, (dwr_normalize_flags already cleared the ones Free Charlock and Run Mechanics force off). */
         uint8_t typed[28];
         memcpy(typed, rom->flags, 28);
-        if (typed[11] & 0x02) {
-            typed[7]  &= (uint8_t)~0x03;
-            typed[8]  &= (uint8_t)~0x0f;
-            typed[10] &= (uint8_t)~0xc0;
-            typed[16] &= (uint8_t)~0x0c;
-            typed[20] &= (uint8_t)~0xc0;
-        }
-        if ((typed[21] & 0xe0) >> 5)
-            typed[10] &= (uint8_t)~0xc0;
         spoiler_set_typed_flags(typed);
     }
     const uint8_t free_charlock_flag = rom->flags[11] & 0x02;
@@ -248,17 +248,6 @@ static void update_flags(dw_rom *rom)
     /* Free Charlock cannot go with these: Short Charlock, Easy Charlock (exclusive), and Three's Company, Cursed Princess,
      * Radish Finish and Disguised Dragonlord, which depend on the Dragonlord and the ending he gives.
      * Open Charlock is fine beside it. (No Armor and No Sword in Charlock are forced on in dwr_normalize_flags.) */
-    if (free_charlock_flag) {
-        rom->flags[7] &= (uint8_t)~0x03;   /* Short Charlock */
-        rom->flags[8] &= (uint8_t)~0x0f;
-        rom->flags[10] &= (uint8_t)~0xc0;
-        rom->flags[16] &= (uint8_t)~0x0c;
-        rom->flags[20] &= (uint8_t)~0xc0;
-    }
-    /* Run Mechanics replaces the run rate code that Easy Charlock changes, so Easy Charlock would do nothing.
-     * Random counts as on, the same as on the site. */
-    if (DWX_RUN_MECHANICS(rom))
-        rom->flags[10] &= (uint8_t)~0xc0;
     if (RANDOM_MAP(rom) && RANDOM_MAP_SIZE(rom) == 0xc0) {
         rom->flags[13] &= 0x3f;
         rom->flags[13] |= mt_rand(0, 2) << 6;
@@ -1768,26 +1757,27 @@ static void radish_finish(dw_rom *rom)
     if (!RADISH_FINISH(rom))
         return;
 
-    uint16_t newcode = find_free_space(rom->content, FIXED_FREE_START, 32);
+    uint16_t newcode = find_free_space(rom->content, FIXED_FREE_START, 33);
 
     printf("The princess is craving radishes...\n");
 
     // Hook into original dialogue processing code:
     vpatch(rom, 0xd193, 3, 0x4c, newcode & 0xff, (newcode >> 8) & 0xff); // JMP newcode
 
-    vpatch(rom, newcode, 32,
+    vpatch(rom, newcode, 33,
         0x48,       // pha (original code overwritten by hook, part 1/2)
         0xc9, 0x45, // CMP 0x45 is radish dialog control byte
-        0xd0, 0x16, // BNE NEXT
+        0xd0, 0x17, // BNE NEXT
         0xa5, 0xdf, // It is radish dialogue! Check if we rescued Gwaelin. lda zeropage status bits
         0x4a,       // lsr: the Gwaelin bit goes to carry (NEXT reloads A)
-        0x90, 0x11, // bcc NEXT, Player is not carrying Gwaelin, move ahead
+        0x90, 0x12, // bcc NEXT, Player is not carrying Gwaelin, move ahead
 
         0x20, 0xcb, 0xc7, 0x74, // Display radish
         0xa9, 0x03,             // lda window type (command)
         0x20, 0xa2, 0xa7,       // jsr that removes it from screen
         0xa9, 0x00,             // lda window type (popup)
         0x20, 0xa2, 0xa7,       // jsr that removes it from screen
+        0x68,                   // pla: the pha above is never balanced on this path (the original code pulls it later)
         0x4c, 0xb8, 0xcc,       // jmp to ending
 
         // NEXT
@@ -2171,8 +2161,8 @@ static uint16_t place_bank1(dw_rom *rom, const uint8_t *code, uint16_t n)
 
 /**
  * Wraps the cursor of the name entry letters (window $0B: 11 columns, rows 0-5, the last row holds columns
- * 0-6 and 9) on all 4 edges. Part of Menu Wrapping, so it runs after the checksum. It is left out when bank 1
- * has no room for its 42 new bytes: the rest reuses vanilla bytes in place.
+ * 0-6 and 9) on all 4 edges. Part of Menu Wrapping, so it runs after the checksum. Its 42 new bytes go in bank 1,
+ * or the fixed bank when bank 1 is full; with neither it is left out. The rest reuses vanilla bytes in place.
  * $D8/$D9 = cursor column/row, $64F2/$64F3 = its tile offset (1 + 2 * column, 2 + 2 * row for the letters).
  * Call only after the menu wrap code is written: Up and Down come in through its map 0 paths.
  */
@@ -2191,19 +2181,27 @@ static void name_entry_wrap(dw_rom *rom)
         0x20, 0, 0, 0xa5, 0xd9, 0x49, 0x05, 0xaa, 0xca, 0x86, 0xd9, 0x0a, 0x4c, 0x41, 0xaa
     };
     uint8_t *k = rom->content;
-    uint16_t at, lr, ud;
+    uint16_t at, ix, lr, ud;
 
     if (memcmp(&k[0x6a27], down_in, 13) || memcmp(&k[0x6b3f], snap_in, 4) || memcmp(&k[0x6a73], left_in, 4)
             || k[0x6a49] != 0x20 || k[0x6aec] != 0xd0 || k[0x6aff] != 0xf0)
         return;
+    /* Bank 1 first; the fixed bank also works, since bank 1 is mapped whenever this code runs. */
     at = place_bank1(rom, code, sizeof(code));
-    if (!at) {
-        printf("No room in bank 1 to wrap the name entry cursor.\n");
-        return;
+    if (at) {
+        ix = at - 0x4000;
+    } else {
+        const int f = dwr_try_free_space(k, FIXED_FREE_START, sizeof(code));
+        if (f < 0) {
+            printf("No room in bank 1 or the fixed bank to wrap the name entry cursor.\n");
+            return;
+        }
+        ix = at = (uint16_t)f;
+        memcpy(&k[ix], code, sizeof(code));
     }
     lr = at + 0x0d; ud = at + 0x1b;
-    k[at - 0x4000 + 0x0e] = k[at - 0x4000 + 0x1c] = at & 0xff;
-    k[at - 0x4000 + 0x0f] = k[at - 0x4000 + 0x1d] = at >> 8;
+    k[ix + 0x0e] = k[ix + 0x1c] = at & 0xff;
+    k[ix + 0x0f] = k[ix + 0x1d] = at >> 8;
 
     /* The snap to the last row's columns ($AB3F) now runs after a move instead of before a move down, so the
      * wraps can use it: on row 5, column 7 becomes 6 and columns 8-10 become 9. No other window has a column
@@ -2231,7 +2229,7 @@ static void name_entry_wrap(dw_rom *rom)
 /**
  * Enables top to bottom wrapping of the menu cursor. It changes no gameplay, so it runs after the checksum.
  * It writes fixed addresses ($69E0, $6A23 and $7EA0-$7F09, which no other code uses); only name_entry_wrap()
- * takes free space (42 bytes of bank 1).
+ * takes free space (42 bytes of bank 1 or the fixed bank).
  *
  * @param rom The rom struct.
  */
@@ -3211,21 +3209,25 @@ void setup_expansion(dw_rom *rom)
     add_hook(rom, JSR, 0xee54, EXIT_BATTLE);
 
     fill_expansion(rom);
+    /* The frame timers the NMI runs from bank 7 (count_frame in bank_3_patch.asm). */
+    memcpy(&rom->expansion[(7 - 3) * 0x4000 + (TIMERS_BANK7 - 0x8000)], timers_bank7, TIMERS_BANK7_SIZE);
 
     /* Must follow fill_expansion(), which writes zeroed placeholders in bank 4. */
     write_spell_levels(rom);
     rom->expansion[0x4000 + (MAGIC_KEY_ROW - 0x8000)] = NO_KEYS(rom) ? 0 : 1;
     stats_screen_hooks(rom);
+}
 
-    /* The built-in credits song. With a music pack, bank 5 holds pack songs, so it is only added if the pack's
-     * music does not go in (custom_music_apply). It is drawn either way, so seeds keep their other results. */
-    {
-        int track = mt_rand(0, track_count - 1);
-        if (!custom_music_has_pack())
-            add_music(rom, track);
-        else
-            custom_music_set_credits_fallback(track);
-    }
+/* The built-in credits song. With a music pack, bank 5 holds pack songs, so it is only added if the pack's
+ * music does not go in (custom_music_apply). It is drawn either way, so seeds keep their other results.
+ * Runs after the checksum and the time reseed: the pack is a personal option, and the song differs per build. */
+static void credits_song(dw_rom *rom)
+{
+    int track = mt_rand(0, track_count - 1);
+    if (!custom_music_has_pack())
+        add_music(rom, track);
+    else
+        custom_music_set_credits_fallback(track);
 }
 
 
@@ -4853,7 +4855,8 @@ static void auto_doors(dw_rom *rom)
         cpu = (uint16_t)at;
     }
     if (at < 0) {
-        printf("No room for Auto Doors.\n");
+        if (dwr_packing()) /* the first pass runs out often; the tight-packing retry usually fits */
+            printf("No room for Auto Doors.\n");
         dwr_no_room();
     }
     patch(rom, (uint32_t)at, n, code);
@@ -4874,8 +4877,9 @@ static void auto_doors(dw_rom *rom)
  * callee runs. All flags pass out. A call costs about 334 cycles more than a jsr and at its peak 6 more stack bytes
  * (3 while the callee runs). It uses zero page $30-$34 and $37-$39, so only code that runs in the main loop, never
  * in the NMI, may be called this way, and the call site must not keep anything in those bytes.
- * Bank 7 holds nothing else: the call table is the first FAR_SLOTS words from $8000 and the routines follow it,
- * growing up to the reset stub at $BFD8 (add_reset_stubs). */
+ * The call table is the first FAR_SLOTS words from $8000, then the frame timers (TIMERS_BANK7, which the NMI
+ * maps and jumps to directly), and the routines follow them, growing up to the reset stub
+ * at $BFD8 (add_reset_stubs), or up to the Zelda II map at $A000 when that map is on. */
 #define FAR_BANK 7
 #define FAR_TABLE 0x8000
 #define FAR_INDEX 0 /* (FAR_TABLE - $8000) / 2 */
@@ -4884,10 +4888,12 @@ static void auto_doors(dw_rom *rom)
 static int far_used;
 static uint16_t far_next; /* the next free byte below FAR_END */
 
+_Static_assert(TIMERS_BANK7 == FAR_TABLE + 2 * FAR_SLOTS, "the timers sit right after the far-call table");
+
 static void far_reset(void)
 {
     far_used = 0;
-    far_next = FAR_TABLE + 2 * FAR_SLOTS;
+    far_next = TIMERS_BANK7 + TIMERS_BANK7_SIZE; /* the routines go after the frame timers (setup_expansion) */
 }
 
 static BOOL far_free(const uint8_t *b6, uint16_t at, int n)
@@ -5000,6 +5006,16 @@ static BOOL far_place(dw_rom *rom, const uint8_t *code, int n, uint8_t call[3])
     return TRUE;
 }
 
+BOOL dwr_far_room(dw_rom *rom, int n)
+{
+    return far_space(rom, n) != 0;
+}
+
+BOOL dwr_far_place(dw_rom *rom, const uint8_t *code, int n, uint8_t call[3])
+{
+    return far_place(rom, code, n, call);
+}
+
 /* Puts a routine that ends with rts in bank 7, and a 6 byte stub in the fixed bank that makes the far call and
  * then jumps to jmp_to. Returns the stub's address. Stops the build when either bank has no room. */
 static uint16_t far_stub(dw_rom *rom, const uint8_t *body, int n, uint16_t jmp_to)
@@ -5010,6 +5026,11 @@ static uint16_t far_stub(dw_rom *rom, const uint8_t *body, int n, uint16_t jmp_t
     if (!far_place(rom, body, n, call)) {
         printf("Not enough space left for these %d bytes!\n", n);
         dwr_no_room();
+    }
+    if (HI(jmp_to) == 0xff) {   /* the block would end in $FF, which find_free_space reads as free: add a nop */
+        at = find_free_space(rom->content, FIXED_FREE_START, 7);
+        vpatch(rom, at, 7, call[0], call[1], call[2], 0x4c, LO(jmp_to), HI(jmp_to), 0xea);
+        return at;
     }
     at = find_free_space(rom->content, FIXED_FREE_START, 6);
     vpatch(rom, at, 6, call[0], call[1], call[2], 0x4c, LO(jmp_to), HI(jmp_to));
@@ -5199,6 +5220,13 @@ static void stats_screen_hooks(dw_rom *rom)
             0x9d, 0x60, 0x67,           /* sta $6760,x */
             0xca,                       /* dex */
             0x10, 0xfa,                 /* bpl -6 */
+            0xa2, 0x9a,                 /* ldx #$9a: the play timer and stat counters ($662C-$675F, 308 bytes) */
+            0x9d, 0x2b, 0x66,           /* sta $662b,x */
+            0x9d, 0xc5, 0x66,           /* sta $66c5,x */
+            0xca,                       /* dex */
+            0xd0, 0xf7,                 /* bne -9 */
+            0xae, 0x39, 0x60,           /* ldx $6039: give back $F68F's A=$78, X=slot (far calls pass A and X out) */
+            0xa9, 0x78,                 /* lda #$78 */
             0x60                        /* rts */
         };
         if (!far_place(rom, reset_stats, (int)sizeof(reset_stats), call))
@@ -5585,13 +5613,14 @@ static void run_bank(dw_rom *rom)
     /* Window code $F8 is only in the window when Quick Spell is on. */
     if (QUICK_SPELL(rom)) {
         /* Window code $F8: print the last spell's short name, 5 letters from entry `last` of a table whose entry 0
-         * is "-----", so the slot reads as a command before the first cast. The code (30 bytes) and the 55 byte table go in the
-         * fixed bank when they fit. When it is full they go in bank 7 behind a far call, where the code ends with
-         * rts (28 bytes), and a 6 byte stub in the fixed bank makes that call and then jumps to the window's exit
-         * at $A62B. `last` is 0-10, so both asl leave the carry clear for the adc. */
+         * is "-----", so the slot reads as a command before the first cast. The code and the 55 byte table go in bank 7
+         * behind a far call, where the code ends with rts (28 bytes), and a 6 byte stub in the fixed bank makes that
+         * call and then jumps to the window's exit at $A62B. This leaves 79 fixed bank bytes for the music wait loop.
+         * Only when bank 7 is full do they go in the fixed bank (30 bytes of code, ending with jmp $A62B).
+         * `last` is 0-10, so both asl leave the carry clear for the adc. */
         uint8_t body[85];
-        const int at = dwr_try_free_space(rom->content, FIXED_FREE_START, 85);
-        const uint16_t far_at = at < 0 ? far_space(rom, 83) : 0;
+        const uint16_t far_at = far_space(rom, 83);
+        const int at = far_at ? -1 : dwr_try_free_space(rom->content, FIXED_FREE_START, 85);
         const BOOL in_far = at < 0;
         const int code_len = in_far ? 28 : 30, len = code_len + 55;
         const uint16_t base = in_far ? far_at : (uint16_t)at;
@@ -6567,6 +6596,9 @@ static uint64_t dwr_randomize_once(const char* input_file, uint64_t seed, char *
     apply_stuff_to_rom(rom);
     /* Only when the map has a north-south bridge (tile $D) or roads (tile $E). */
     vertical_bridges(rom);
+    /* Gameplay hooks (stats recorders, key shop and cap, new quest, Run Bank), so the checksum covers them. */
+    setup_expansion(rom);
+    run_bank_win_hook(rom);
 
     crc = rom_checksum(rom);
     /* Music and the look of the game come after the checksum and can be packed on their own. */
@@ -6596,9 +6628,8 @@ static uint64_t dwr_randomize_once(const char* input_file, uint64_t seed, char *
         else
             custom_music_load_theme(dwr_get_theme());
     }
-    setup_expansion(rom);
+    credits_song(rom);
     write_seed_summary(rom, crc);
-    run_bank_win_hook(rom);
     {
         /* An Archipelago ROM has little room left in the fixed bank: best fit keeps
          * the large gap for the music wait loop, the last and largest piece. */

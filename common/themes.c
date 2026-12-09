@@ -212,6 +212,19 @@ void dwr_apply_theme(dw_rom *rom)
         memcpy(&rom->content[0x01a46], th->ow_pal, 12);
         memcpy(&rom->content[0x01a56], th->tn_pal, 12);
         memcpy(&rom->content[0x01a66], th->dn_pal, 12);
+        /* Roads ($7A) draw in color 2 of the subpalette in their metatile entry (Subpalette 0 by default). DW3 and
+         * DW4 make Sub 0 color 2 the sea's light blue ($21), so their roads would read as water. Changing that color
+         * turns the sea gray, so their roads use Subpalette 3 instead, whose color 2 is sand ($37, $38). The entry is
+         * 4 tiles then the subpalette, right after the vertical bridge entry (vertical_bridges in dwr.c). */
+        if (rom->map.has_roads && rom->map.vbridge_entry_addr &&
+                (idx == THEME_FIRST_CUSTOM + 1 || idx == THEME_FIRST_CUSTOM + 2)) {
+            uint8_t *road = &rom->content[rom->map.vbridge_entry_addr + 5];
+
+            if (road[0] == 0x7a && road[3] == 0x7a && road[4] == 0x00)
+                road[4] = 0x03;
+            else
+                printf("Road tiles not where expected, so DW3/DW4 roads keep the sea color.\n");
+        }
         /* Put Overworld Town (meta 7) and Castle (meta 9) on Subpalette 1 so they sit on grass
          * with a 1px black outline instead of a black box. Keep masked towns untouched.
          * For Zelda II on a road map, enable terrain-matched Palaces (bit 1) as well so Road,

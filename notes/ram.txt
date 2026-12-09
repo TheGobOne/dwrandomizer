@@ -56,6 +56,14 @@ Address         | Function                | Notes
 0x6000-0x8000   | SRAM                    |
 
 Randomizer RAM (not in the original game; vanilla use of $6900-$6BFF is unverified)
+0x662c-0x662e   | Play timer              | Frames since the hero left map 0, 3 bytes LE (count_frame, run from bank 7)
+0x662c-0x672b   | Timer save block        | Cleared with $62E8, $672C and $6C00 blocks at first-boot SRAM init (init_save_ram)
+0x6760-0x677d   | Item times              | Item discovery timestamps, 10 slots of 3 bytes (ITEM_TIMES); write-once, cleared on Begin a New Quest
+0x6790-0x67ad   | Spell times             | Spell learn timestamps, 10 slots of 3 bytes (SPELL_TIMES)
+0x67b8-0x67ba   | Spell stamp             | Level-up frame snapshot, 3 bytes LE
+0x67bb-0x67bc   | Finishing level         | 16-bit LE
+0x67bd-0x67bf   | Key time                | Magic Key timestamp, 3 bytes LE
+0x67c0          | Item add id             | Item id captured before b3_e01b (transient); $6760-$67C0 is cleared on Begin a New Quest
 0x6800-0x6801   | Return/Whistle index    | Return to Town and Warp Whistle: town indexes
 0x6802          | Visited towns           | Return to Town and Warp Whistle: bit per town (0HRC GKBT; H is Hauksness, set when the hero enters map 3)
 0x6803          | Run attempts            | Run Mechanics: run attempts in this battle minus one (2 bits used)
@@ -89,3 +97,8 @@ Randomizer RAM (not in the original game; vanilla use of $6900-$6BFF is unverifi
 0x6900-0x6AFF   | Music driver work RAM   | Dn-FamiTracker driver BSS (tools/custom-music/gen_driver.py)
 0x6B00-0x6B4D   | Music zero page swap    | Game and driver copies of $D0-$DD
 0x6BF0-0x6BFE   | Music state             | Song address, wait loop counters, bank select, jingle, song, want, current
+0x6c00-0x6c4d   | Time-in counters        | 26 counters of 3 bytes LE (TIME_BASE), stat scroll times
+0x6c4e          | In battle               | 0 field, 1 battle, 2 Dragonlord
+0x6c4f          | Timers frozen           | Nonzero once snapshot_timer freezes the run
+0x6c50-0x6c53   | Idle check              | Last X, Y, map and stationary frame count (0-60); $6C00-$6C53 is cleared on Begin a New Quest
+0x6f00-0x6f02   | Frozen play time        | Copy of $662C-$662E taken by snapshot_timer for the ending
