@@ -8,7 +8,7 @@ DWR's own tests play through FCEUX with an FCEUX connector for Archipelago's Biz
 
 1. Install Archipelago. Its Launcher and BizHawk Client are included.
 2. Install BizHawk (the Archipelago installer can install it).
-3. Get the DWR randomizer (`dwrandomizer.exe`). Note its folder.
+3. Get the DWR randomizer (`dwrandomizer.exe`). Note its folder. On Linux or macOS, build it from the repo instead: `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release` then `cmake --build build --target dwrandomizer`. That makes `build/dwrandomizer` (no `.exe`); use its full path as `randomizer` in step 2.
 4. Make `dwr.apworld`: zip the `archipelago/dwr` folder so the `dwr` folder is at the top of the zip, and rename the zip to `dwr.apworld`. Copy it into the `custom_worlds` folder inside your Archipelago install. Use the `dwr.apworld` and `dwrandomizer.exe` from the same DWR version: the client refuses a ROM from another version.
 5. Keep your vanilla Dragon Warrior ROM somewhere you can find it.
 

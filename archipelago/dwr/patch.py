@@ -53,6 +53,11 @@ class DWRPatch(APAutoPatchInterface):
                 self.text = opened.read(PATCH_TEXT).decode("utf-8")
         rom = options.rom_file
         exe = options.randomizer
+        if os.name != "nt" and str(exe).lower().endswith(".exe"):
+            # host.yaml keeps the default it was first written with, so old files still say .exe.
+            raise RuntimeError(f"host.yaml (dwr_options) randomizer is {exe}, a Windows program. On Linux "
+                               "or macOS, build DWR with cmake and set randomizer to the dwrandomizer "
+                               "file it makes. See docs/ARCHIPELAGO_SETUP.md.")
         missing = [f"{key}: {path}" for key, path in (("rom_file", rom), ("randomizer", exe))
                    if not os.path.isfile(str(path))]
         if missing:
@@ -98,7 +103,7 @@ def check_rom_version(path: str, exe: str) -> None:
         version = sig[5:8].decode(errors="replace") if sig[:5] == b"DWRAP" else "none"
         raise RuntimeError(f"The DWR randomizer at {exe} built an AP version {version} ROM, but this "
                            f"dwr.apworld needs version {MIN_ROM_VERSION.decode()} or newer. Update "
-                           "dwrandomizer.exe to the version that came with this dwr.apworld.")
+                           "the DWR randomizer to the version that came with this dwr.apworld.")
 
 
 # Lines the DWR CLI prints when some or all of the pack is left out.
