@@ -1511,7 +1511,8 @@ function flagsBlock(){
     el('p',{class:'secnote',text:'The flag code alone, with your personal options, for the dwr_flags line of a hand-written YAML.'}),
     /* This remix is not on the official Archipelago servers, so the host needs DWR's world file. The Pages deploy zips archipelago/dwr into it. */
     el('div',{class:'apbtns'},worldBtn),
-    el('p',{class:'secnote',text:'The host needs this world file, since this remix is not built into Archipelago. Players: send it to your host. Host: put it in the custom_worlds folder of your Archipelago install. Use the one from this site, so it matches the ROM it makes.'}));
+    el('p',{class:'secnote',text:'The host needs this world file, since this remix is not built into Archipelago. Players: send it to your host. Host: put it in the custom_worlds folder of your Archipelago install. Use the one from this site, so it matches the ROM it makes.'}),
+    el('p',{class:'secnote',text:'Linux or macOS host: the randomizer must be built from source. Follow step 3 of docs/ARCHIPELAGO_SETUP.md in the repo, then set randomizer in host.yaml to the built file.'}));
   const apPaint=()=>{ const on=AP_SHOWN?AP_REJECT.filter(id=>(State.v[id]|0)===1).map(itemLabel):[], rnd=AP_SHOWN?AP_REJECT.filter(id=>(State.v[id]|0)===2).map(itemLabel):[];
     // At most three names fit the two lines kept for this row, so the rows below do not jump.
     // The title and the screen reader label have them all.
