@@ -1293,6 +1293,12 @@ static void emit_stairs_json(sbuf *sb, dw_rom *rom)
 /* -------------------------------------------------------------------------
  * Flags serialization (every flag with typed vs rolled detection)
  * ------------------------------------------------------------------------- */
+/* The music set that was loaded, with "Random: " when Theme Music Random picked it. */
+static void theme_music_label(char *out, size_t size)
+{
+    snprintf(out, size, "%s%s", dwr_get_theme_music() == 2 ? "Random: " : "", custom_music_theme_name());
+}
+
 static void emit_flag(sbuf *sb, BOOL *first, const char *tab, const char *name,
                       const char *value, BOOL on, BOOL rolled)
 {
@@ -1377,7 +1383,7 @@ static void emit_flags_json(sbuf *sb, dw_rom *rom)
             emit_flag(sb, &first, "Map", "Generated Size", rv < 3 ? size_names[rv] : "?", rv != 0, tv == 3);
         }
     } else {
-        emit_flag(sb, &first, "Map", "Zelda II Map (BETA)", Z2_MAP(rom) ? "On" : "Off", Z2_MAP(rom) != 0, FALSE);
+        emit_flag(sb, &first, "Map", "Zelda II Map", Z2_MAP(rom) ? "On" : "Off", Z2_MAP(rom) != 0, FALSE);
         {
             uint8_t ms = MAP_SHUFFLE(rom);
             emit_flag(sb, &first, "Map", "Map Shuffle", ms < 3 ? map_shuf_names[ms] : "?", ms != 0, FALSE);
@@ -1520,11 +1526,13 @@ static void emit_flags_json(sbuf *sb, dw_rom *rom)
     emit_tri(sb, &first, rom, "Cosmetic", "Noir Mode", 11, 4, TRUE);
     {
         const char *th = dwr_get_theme();
-        emit_flag(sb, &first, "Cosmetic", "Theme", th, strcmp(th, "Classic") != 0, FALSE);
+        emit_flag(sb, &first, "Cosmetic", "Theme", th, strcmp(th, "Classic") != 0, dwr_theme_is_random());
     }
     {
         BOOL theme_mus = !DISABLE_MUSIC(rom) && custom_music_is_theme() && cap_custom_music_count > 0;
-        emit_flag(sb, &first, "Cosmetic", "Theme Music", theme_mus ? dwr_get_theme() : "Off", theme_mus, FALSE);
+        char label[48];
+        theme_music_label(label, sizeof label);
+        emit_flag(sb, &first, "Cosmetic", "Theme Music", theme_mus ? label : "Off", theme_mus, dwr_get_theme_music() == 2);
     }
     emit_flag(sb, &first, "Cosmetic", "Show Death Counter", DEATH_COUNTER(rom) ? "On" : "Off", DEATH_COUNTER(rom) != 0, FALSE);
     emit_flag(sb, &first, "Cosmetic", "Randomize Music", RANDOMIZE_MUSIC(rom) ? "On" : "Off", RANDOMIZE_MUSIC(rom) != 0, FALSE);
@@ -1734,8 +1742,8 @@ char *dwr_spoiler_json(dw_rom *rom, uint64_t crc)
     /* 1. Meta */
     {
         const char *map_mode = RANDOM_MAP(rom) ? "Generated"
-            : Z2_MAP(rom) ? "Zelda II (BETA)"
-            : MAP_SHUFFLE(rom) ? "Vanilla (BETA shuffle)" : "Vanilla";
+            : Z2_MAP(rom) ? "Zelda II"
+            : MAP_SHUFFLE(rom) ? "Vanilla (shuffle)" : "Vanilla";
         const char *map_size = !RANDOM_MAP(rom) ? "Normal"
             : VERY_SMALL_MAP(rom) ? "Very Small" : SMALL_MAP(rom) ? "Small" : "Normal";
         const char *map_shuf = LITE_SHUFFLE(rom) ? "Lite" : DEEP_SHUFFLE(rom) ? "Deep" : "Off";
@@ -2364,7 +2372,9 @@ char *dwr_spoiler_json(dw_rom *rom, uint64_t crc)
                   DISABLE_MUSIC(rom) ? "true" : "false",
                   is_user_pack ? "true" : "false",
                   is_theme_mus ? "true" : "false");
-        sb_jstr(&sb, is_theme_mus ? dwr_get_theme() : "");
+        char label[48];
+        theme_music_label(label, sizeof label);
+        sb_jstr(&sb, is_theme_mus ? label : "");
         sb_puts(&sb, ",\"customTracks\":[");
     }
     for (i = 0; i < cap_custom_music_count; i++) {

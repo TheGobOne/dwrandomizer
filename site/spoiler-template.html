@@ -1894,7 +1894,7 @@ function renderTreasures() {
   const totalCount = D.chests.length + D.searches.length;
 
   const pane = $('[data-pane="treasures"]');
-  pane.innerHTML = wrapVeil("tr_all", `Chests (${D.chests.length}) & Search Spots (${D.searches.length})`, `
+  pane.innerHTML = wrapVeil("tr_all", "Chests & Search Spots", `
     <div class="summary-strip">
       <span class="pill">Chests <b>${D.chests.length}</b></span>
       <span class="pill">Search Spots <b>${activeSearches}/${D.searches.length}</b></span>
@@ -2030,7 +2030,8 @@ function renderPlaces() {
   </table></div>`) : "";
 
   $('[data-pane="places"]').innerHTML =
-    wrapVeil("pl_main", `Overworld Places & Entrances (${D.places.length})`, `
+    wrapVeil("pl_main", "Overworld Places & Entrances", `
+      <div class="summary-strip"><span class="pill">Places <b>${D.places.length}</b></span></div>
       ${summaryHtml}
       <div class="tbl-tools">
         <input type="text" id="pl-q" placeholder="Filter place or original spot..." style="width:260px">
@@ -2166,7 +2167,8 @@ function renderShops() {
     wrapVeil("sh_econ", "Inns & Magic Keys", dealsHtml) +
     salesHtml +
     vendorHtml +
-    wrapVeil("sh_all", `All Town Shops (${D.shops.length})`, `
+    wrapVeil("sh_all", "All Town Shops", `
+      <div class="summary-strip"><span class="pill">Shops <b>${D.shops.length}</b></span></div>
       <div class="tbl-tools">
         <input type="text" id="sh-q" placeholder="Search item or town (e.g. Broad Sword, Silver Shield)..." style="width:340px">
         <select id="sh-kind">

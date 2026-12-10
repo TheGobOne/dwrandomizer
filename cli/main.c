@@ -98,8 +98,8 @@ static void print_usage(const char *command, char *default_flags)
     printf("  --jingles on|off   (on: Don't Mute Jingles, jingles still play with Disable Music)\n");
     printf("  --original-credits on|off   (off: Skip Original Credits)\n");
     printf("  --menu-wrap on|off\n");
-    printf("  --theme <name>   (Classic, Winter, DW2, DW3, DW4, Zelda2, Random)\n");
-    printf("  --theme-music on|off   (on: play matching music for explicit DW2/DW3/DW4/Zelda2 themes, overriding --music; default on)\n");
+    printf("  --theme <name>   (Classic, \"Classic (DW)\" or classic-dw, Winter, DW2, DW3, DW4, Zelda2, Random; Classic turns Zelda2 on the Zelda 2 map, Classic (DW) never does)\n");
+    printf("  --theme-music off|on|random   (on: play matching music for explicit DW2/DW3/DW4/Zelda2 themes, overriding --music; random: the seed picks the DW2, DW3, DW4 or Zelda2 music, overriding --music; default on)\n");
     printf("  --race-card on|off   (on: print version, flags without your personal options, seed and checksum to share)\n");
     printf("\n");
     printf("Sprite should be one of: ");
@@ -119,7 +119,6 @@ static void print_race_card(const char *flags, uint64_t seed, uint64_t crc, int 
 {
     uint8_t raw[28] = {0};
     char code[64] = {0};
-    char beta[64];
     int length;
 
     strncpy(code, flags, 44);
@@ -130,9 +129,6 @@ static void print_race_card(const char *flags, uint64_t seed, uint64_t crc, int 
     code[length] = '\0';
     printf("\nDWR - %s\n", VERSION);
     printf("Flags: %s\n", code);
-    dwr_beta_names(raw, beta, sizeof beta);
-    if (beta[0])   /* Zelda II Map, Shuffle and Lock Tantegel are BETA, as on the site */
-        printf("BETA: %s (maps and shuffles may change in a later version)\n", beta);
     printf("Seed: %"PRIu64"\n", seed);
     if (dwr_title_checksum_left_out())
         printf("Checksum: %016"PRIX64" (this ROM had no room to show it on the title screen)\n", crc);
@@ -328,7 +324,7 @@ int main(int argc, char **argv)
             }
         } else if (!strcmp(argv[1], "--theme-music")) {
             theme_music_cli = 1;
-            dwr_set_theme_music(on_off(argv[1], argv[2]));
+            dwr_set_theme_music(off_on_random(argv[1], argv[2]));
         } else if (!strcmp(argv[1], "--race-card")) {
             race_card = on_off(argv[1], argv[2]);
         } else if (!strcmp(argv[1], "--bank-level")) {
@@ -389,7 +385,7 @@ int main(int argc, char **argv)
     if (!theme_cli && dwr_ap_patch_theme() && !dwr_set_theme(dwr_ap_patch_theme()))
         fprintf(stderr, "Warning: unknown theme \"%s\" in the AP patch; using Classic.\n", dwr_ap_patch_theme());
     if (!theme_music_cli && dwr_ap_patch_theme_music() >= 0)
-        dwr_set_theme_music(dwr_ap_patch_theme_music() != 0);
+        dwr_set_theme_music(dwr_ap_patch_theme_music());
     if (argc > 5) {
         sprite = argv[4];
     } else {

@@ -290,10 +290,6 @@ static void update_flags(dw_rom *rom)
     /* Byte 25 is the biome number for biomes past the first four. BIOME_RANDOM picks any biome. */
     rom->flags[26] &= FLAGS_26_USED;   /* the other bits of byte 26 are unused */
     rom->flags[27] &= FLAGS_27_USED;
-    if (Z2_MAP(rom) || MAP_SHUFFLE(rom))
-        printf("BETA flags on: %s%s%s. A later version may give a different map for this seed.\n",
-                Z2_MAP(rom) ? "Zelda II Map" : "Vanilla Map", LITE_SHUFFLE(rom) ? ", Lite Shuffle" :
-                DEEP_SHUFFLE(rom) ? ", Deep Shuffle" : "", LOCK_TANTEGEL(rom) ? ", Lock Tantegel" : "");
     if (QUICK_SPELL_SWAP(rom) && !QUICK_SPELL(rom)) {
         rom->flags[26] &= 0x7f;
         printf("Swap Quick Spell needs Quick Spell, so it is ignored.\n");
@@ -2587,10 +2583,14 @@ static void dwr_speed_hacks(dw_rom *rom)
         );
     }
 
+    /* Randomize Flute Music is gameplay: the songs differ in length, so the flute takes a different time to play.
+     * Its draw has its own stream, so the flag does not change the rest of the seed. */
+    mt_push(rom->seed ^ UINT64_C(0x6d757369630001));
+    randomize_flute_song(rom);
+    mt_pop();
     /* The faster Fairy Flute song, on its own flag: with or without Speed Hacks. */
-    /* Randomize Flute Music is personal, so this is the original song; the random one is sped up after the checksum. */
     if (FAST_FLUTE(rom))
-        speed_up_flute_song(rom, FALSE);
+        speed_up_flute_song(rom, RANDOMIZE_FLUTE_MUSIC(rom));
 
     if (!SPEED_HACKS(rom))
         return;
@@ -3207,6 +3207,10 @@ void setup_expansion(dw_rom *rom)
     add_hook(rom, JSR, 0xf720, INIT_SAVE_RAM);
     add_hook(rom, JSR, 0xfee0, COUNT_FRAME);
     add_hook(rom, JSR, 0xee54, EXIT_BATTLE);
+    /* Running away leaves battle through $E940's jsr $C6BB and skips $EE54, so IN_BATTLE stayed 1 and every
+     * later field frame counted as Battles (Charlock read 24 seconds for a whole run). The enemy fleeing and a
+     * spike run-away already clear it ($EE54 and bank code, checked in Mesen). $C6BB reads no register. */
+    add_hook(rom, JSR, 0xe940, EXIT_BATTLE);
 
     fill_expansion(rom);
     /* The frame timers the NMI runs from bank 7 (count_frame in bank_3_patch.asm). */
@@ -3963,6 +3967,7 @@ void find_zoom_tile(dw_rom *rom, uint8_t town, uint8_t zoom_data[][3], uint8_t i
 #define SLOT_RETURN 0x6813
 
 static BOOL far_place(dw_rom *rom, const uint8_t *code, int n, uint8_t call[3]);
+static uint16_t far_space_for(dw_rom *rom, int n, int entries);
 
 /**
  * Makes Return send you to the last place you saved or used an inn at
@@ -3983,11 +3988,10 @@ void zoom_and_whistle(dw_rom *rom)
 	const uint16_t ram_v = 0x6802; // List of visited towns (0HRC GKBT, H = Hauksness, bit $40)
 
 	/* Copies the visited towns and Return town into this save slot's own bytes. */
-	uint16_t persist, newcode, address, maps, bits;
+	uint16_t persist, address, maps, bits;
 
 	uint8_t i;
 
-    int code_size = 0;
 
     if (!RETURN_TO_ZOOM(rom) && !WARP_WHISTLE(rom))
         return;
@@ -3998,9 +4002,6 @@ void zoom_and_whistle(dw_rom *rom)
         0xad, ram_v & 0xff, (ram_v >> 8) & 0xff, 0x9d, LO(SLOT_VISITED), HI(SLOT_VISITED),
         0xad, ram_i & 0xff, (ram_i >> 8) & 0xff, 0x9d, LO(SLOT_RETURN), HI(SLOT_RETURN),
         0x60);
-
-	newcode = find_free_space(rom->content, FIXED_FREE_START, WARP_WHISTLE(rom) ? 145 : 98); // Starting address for new code
-	address = newcode;
 
     zoom_data[0][0] = 0x05; // Tantegel throne room
     find_zoom_tile(rom, 4, zoom_data, 0);
@@ -4025,136 +4026,134 @@ void zoom_and_whistle(dw_rom *rom)
     zoom_data[6][0] = 0x03; // Hauksness
     find_zoom_tile(rom, 10, zoom_data, 6);
 
-    // Hooking into return casting code
-    vpatch(rom, 0xdb04, 6,
-		0xad, ram_i & 0xff, (ram_i >> 8) & 0xff, // LDA absolute zoom_i
-        0x20, address & 0xff, (address >> 8) & 0xff // JSR new code to load zoom coords
-    );
-    nop(rom, 0xdb0a, 10); // NOP because we're gonna RTS later on and that stuff will have been done in the new code
-
-	// But wait, if we just want the warp whistle, let the Zoom index always be Tantegel's
-	if (!RETURN_TO_ZOOM(rom))
-		vpatch(rom, 0xdb04, 3, 0xea, 0xa9, 0x00); // NOP, LDA 0 (Tantegel's index)
-    else
-        printf("Sprinkling some DW2 Return action into the seed...\n");
-
-    // New code to set zoom coords from RAM index when casting Return. This is shared by Return-Zoom and Warp-Whistle so index has to be loaded before
-    code_size = 25;
-    vpatch(rom, address, code_size,
-        0x48,       // PHA cause we need the index afterwards
-        0xaa, 0xa8, // TAX, TAY (have the index be in both X and Y)
-        0xbd, (address + code_size) & 0xff, ((address + code_size) >> 8) & 0xff, 0xaa, // LDA,X , TAX --> load the X coord and put it into X
-        0xb9, (address + code_size + 7) & 0xff, ((address + code_size + 7) >> 8) & 0xff, 0xa8, // LDA,Y , TAY --> load the Y coord and put it into Y
-
-        // Put the coords in the right places. This is original code, but with different registers
-        0x86, 0x3A, // LDB06:  STX CharXPos
-        0x86, 0x8E, // LDB08:  STX _CharXPos
-        0x86, 0x90, // LDB0A:  STX CharXPixelsLB
-        0x84, 0x3B, // LDB0E:  STY CharYPos
-        0x84, 0x8F, // LDB10:  STY _CharYPos
-        0x84, 0x92, // LDB12:  STY CharYPixelsLB
-
-        0x68,   // PLA to restore the index into A
-        0x60    // RTS
-    );
-
-    for(i=0; i<7; i++)
+    /* The coordinate loader with its tables, the inn code and the flute code (81 bytes, 125 with the flute) go in
+     * bank 7 behind far calls, which leaves the fixed bank its room for the music wait loop. Only when bank 7 is
+     * full do they go in the fixed bank, called with jsr. Each far call runs right before a vanilla brk 04 17
+     * ($DB29, $D8E1) or right after one ($DDBC), so the zero page the far call uses holds nothing there.
+     * Layout: loader (25), x and y tables (14), inn maps (5), visited bits (7), inn (30), flute (44). */
     {
-        vpatch(rom, address + code_size + i, 1, zoom_data[i][1]);
-        vpatch(rom, address + code_size + 7 + i, 1, zoom_data[i][2]);
+        const int n_load = 51, n_inn = 30, n_flute = WARP_WHISTLE(rom) ? 44 : 0;
+        const int size = n_load + n_inn + n_flute;
+        const uint16_t far_at = far_space_for(rom, size, WARP_WHISTLE(rom) ? 3 : 2);
+        const uint16_t base = far_at ? far_at : find_free_space(rom->content, FIXED_FREE_START, (uint16_t)size);
+        const uint16_t load = base, tab = base + 25, inn = base + n_load, flute = inn + n_inn;
+        uint8_t code[125], call_load[3], call_inn[3], call_flute[3];
+        uint16_t stub;
+
+        maps = tab + 14;
+        bits = maps + 5;
+        {
+            const uint8_t c[] = {
+                /* loader: A = index; sets the coords, keeps A */
+                0x48, 0xaa, 0xa8,                   /* pha, tax, tay */
+                0xbd, LO(tab), HI(tab), 0xaa,       /* lda xs,x : tax */
+                0xb9, LO(tab + 7), HI(tab + 7), 0xa8, /* lda ys,y : tay */
+                0x86, 0x3a, 0x86, 0x8e, 0x86, 0x90, /* stx CharXPos, _CharXPos, CharXPixelsLB */
+                0x84, 0x3b, 0x84, 0x8f, 0x84, 0x92, /* sty CharYPos, _CharYPos, CharYPixelsLB */
+                0x68, 0x60,                         /* pla, rts */
+            };
+            memcpy(code, c, sizeof c);
+        }
+        for (i = 0; i < 7; i++) {
+            code[25 + i] = zoom_data[i][1];
+            code[32 + i] = zoom_data[i][2];
+            code[44 + i] = (uint8_t)(1 << i);     /* visited bit of each zoom_data index (0HRC GKBT) */
+        }
+        for (i = 1; i <= 5; i++)
+            code[38 + i] = zoom_data[i][0];       /* map number of each town with an inn (indexes 1 to 5) */
+        {
+            /* inn: X runs 5 to 1 over the inn towns; no match (an inn outside the five towns) only saves */
+            const uint8_t c[] = {
+                0xa2, 0x05,                         /* ldx #5 */
+                0xa5, 0x45,                         /* lda MapNumber */
+                0xdd, LO(maps - 1), HI(maps - 1),   /* loop: cmp maps-1,x */
+                0xf0, 0x05,                         /* beq found */
+                0xca,                               /* dex */
+                0xd0, 0xf8,                         /* bne loop */
+                0xf0, 0x0c,                         /* beq save (always: X is 0) */
+                0x8e, LO(ram_i), HI(ram_i),         /* found: stx ram_i */
+                0xbd, LO(bits), HI(bits),           /* lda bits,x */
+                0x0d, LO(ram_v), HI(ram_v),         /* ora ram_v */
+                0x8d, LO(ram_v), HI(ram_v),         /* sta ram_v */
+                0x20, LO(persist), HI(persist),     /* save: jsr persist (keep it in this save slot) */
+                0x60,                               /* rts */
+            };
+            _Static_assert(sizeof c == 30, "inn code");
+            memcpy(code + n_load, c, sizeof c);
+        }
+        {
+            /* flute: carry set means the spell fails here (A as the vanilla check left it) */
+            const uint8_t c[] = {
+                0xa5, 0x16, 0xc9, 0x20, 0xf0, 0x06, /* lda MapType : cmp #MAP_DUNGEON : beq fail */
+                0xa5, 0x45, 0xc9, 0x06, 0xd0, 0x01, /* lda MapNumber : cmp #MAP_DLCSTL_BF : bne go */
+                0x60,                               /* fail: rts (carry set by the equal cmp) */
+                0xad, LO(ram_j), HI(ram_j),         /* go: lda ram_j */
+                0x20, LO(load), HI(load),           /* jsr loader (same bank) */
+                0xa8,                               /* tay */
+                /* Step to the next visited town, wrapping 6 to 0. Bit 0 (Tantegel) is always set, so this ends. */
+                0xc8, 0xc0, 0x07, 0x90, 0x02,       /* next: iny : cpy #7 : bcc + */
+                0xa0, 0x00,                         /* ldy #0 */
+                0xb9, LO(bits), HI(bits),           /* +: lda bits,y */
+                0x2d, LO(ram_v), HI(ram_v),         /* and ram_v (did we visit the town?) */
+                0xf0, 0xf1,                         /* beq next */
+                0x8c, LO(ram_j), HI(ram_j),         /* sty ram_j */
+                0xa9, 0x01, 0x85, 0x45,             /* lda #MAP_OVERWORLD : sta MapNumber */
+                0x18, 0x60,                         /* clc, rts */
+            };
+            _Static_assert(sizeof c == 44, "flute code");
+            memcpy(code + n_load + n_inn, c, sizeof c);
+        }
+
+        if (far_at) {
+            /* far_space_for checked the room and slots: these land at load, inn and flute in turn */
+            if (!far_place(rom, code, n_load, call_load) || !far_place(rom, code + n_load, n_inn, call_inn) ||
+                    (n_flute && !far_place(rom, code + n_load + n_inn, n_flute, call_flute)))
+                dwr_no_room();
+        } else {
+            patch(rom, base, (uint16_t)size, code);
+            call_load[0] = call_inn[0] = call_flute[0] = 0x20;
+            call_load[1] = LO(load); call_load[2] = HI(load);
+            call_inn[1] = LO(inn); call_inn[2] = HI(inn);
+            call_flute[1] = LO(flute); call_flute[2] = HI(flute);
+        }
+
+        // Hooking into return casting code: lda zoom_i, then call the loader
+        vpatch(rom, 0xdb04, 6, 0xad, LO(ram_i), HI(ram_i), call_load[0], call_load[1], call_load[2]);
+        nop(rom, 0xdb0a, 10); // the loader did these stores
+        // But wait, if we just want the warp whistle, let the Zoom index always be Tantegel's
+        if (!RETURN_TO_ZOOM(rom))
+            vpatch(rom, 0xdb04, 3, 0xea, 0xa9, 0x00); // NOP, LDA 0 (Tantegel's index)
+        else
+            printf("Sprinkling some DW2 Return action into the seed...\n");
+
+        // Staying at an inn: the inn code, then the vanilla inn music
+        stub = find_free_space(rom->content, FIXED_FREE_START, 9);
+        vpatch(rom, stub, 9, call_inn[0], call_inn[1], call_inn[2],
+            0xa9, 0x15, 0x00, 0x04, 0x17,   /* lda #MSC_INN : brk 04 17 */
+            0x60);
+        vpatch(rom, 0xd8df, 5, 0x20, LO(stub), HI(stub), 0xea, 0xea);
+
+        // Hook at saving to set zoom index to Tantegel
+        address = find_free_space(rom->content, FIXED_FREE_START, 11);
+        vpatch(rom, 0xd43f, 3, 0x20, LO(address), HI(address));
+        vpatch(rom, address, 11,
+            0xa9, 0,                                 // LDA Tantegel index
+            0x8d, LO(ram_i), HI(ram_i),              // STA ram_i
+            0x20, LO(persist), HI(persist),          // keep it in this save slot
+            0x4c, 0x48, 0xf1);                       // Go to vanilla subroutine (tail call)
+
+        if (!WARP_WHISTLE(rom))
+            return;
+        printf("I can't believe it's not a recorder...\n");
+
+        // Replace the flute's "doesn't work" text: fail like the Return spell does, else warp
+        stub = find_free_space(rom->content, FIXED_FREE_START, 11);
+        vpatch(rom, stub, 11, call_flute[0], call_flute[1], call_flute[2],
+            0xb0, 0x03,         /* bcs fizzle */
+            0x4c, 0x14, 0xdb,   /* jmp rest of original return code */
+            0x4c, 0x55, 0xda);  /* fizzle: jmp SpellFizzle */
+        vpatch(rom, 0xddbf, 3, 0x4c, LO(stub), HI(stub));
     }
-    address += code_size + 2*7;
-
-    /* Two tables shared by the inn and the whistle code: the map number of each town with an inn
-     * (zoom_data indexes 1 to 5), and the visited bit of each zoom_data index (0HRC GKBT). */
-    maps = address;
-    for(i=1; i<=5; i++)
-        vpatch(rom, maps + i - 1, 1, zoom_data[i][0]);
-    bits = maps + 5;
-    for(i=0; i<7; i++)
-        vpatch(rom, bits + i, 1, 1 << i);
-    address = bits + 7;
-
-    // Hook to new code to update zoom index in RAM when staying at an inn
-    vpatch(rom, 0xd8df, 5, 0x20, address & 0xff, (address >> 8) & 0xff, 0xea, 0xea); // JSR new code
-
-    /* New code to update zoom index and visited towns in RAM when staying at an inn.
-     * X runs 5 to 1 over the inn towns; no match (an inn outside the five towns) only saves. */
-    code_size = 35;
-    vpatch(rom, address, code_size,
-        0xa2, 0x05,                         // LDX #5
-        0xa5, 0x45,                         // LDA MapNumber
-        0xdd, LO(maps - 1), HI(maps - 1),   // loop: CMP maps-1,X
-        0xf0, 0x05,                         // BEQ found
-        0xca,                               // DEX
-        0xd0, 0xf8,                         // BNE loop
-        0xf0, 0x0c,                         // BEQ save (always: X is 0)
-        0x8e, LO(ram_i), HI(ram_i),         // found: STX ram_i
-        0xbd, LO(bits), HI(bits),           // LDA bits,X (the town's visited bit)
-        0x0d, LO(ram_v), HI(ram_v),         // ORA ram_v
-        0x8d, LO(ram_v), HI(ram_v),         // STA ram_v
-        0x20, LO(persist), HI(persist),     // save: JSR persist (keep it in this save slot)
-        0xa9, 0x15, // LD8DF:  LDA #MSC_INN
-        0x00,       // LD8E1:  BRK
-        0x04, 0x17,
-        0x60        // RTS
-    );
-    address += code_size;
-
-    // Hook at saving to set zoom index to Tantegel
-    vpatch(rom, 0xd43f, 3, 0x20, address & 0xff, (address >> 8) & 0xff); // JSR new code
-
-    // New code to set zoom index to Tantegel when saving
-    code_size = 11;
-    vpatch(rom, address, code_size,
-        0xa9, 0,            // LDA Tantegel index
-        0x8d, ram_i & 0xff, (ram_i >> 8) & 0xff, // STA ram_i
-        0x20, LO(persist), HI(persist), // keep it in this save slot
-        0x4c, 0x48, 0xf1    // Go to vanilla subroutine (tail call)
-    );
-    address += code_size;
-    if (address - newcode > 98) /* the Return to Town part alone must fit the smaller request */
-        printf("Return to Town code is larger than reserved.\n");
-
-    if (!WARP_WHISTLE(rom))
-        return;
-    printf("I can't believe it's not a recorder...\n");
-
-    // Hook to replace "doesn't work" text with JSR to new functionnality
-    vpatch(rom, 0xddbf, 3, 0x4c, address & 0xff, (address >> 8) & 0xff); // JMP new code for flute functionality
-
-    // New code for flute functionality
-    code_size = 47;
-    vpatch(rom, address, code_size,
-        0xa5, 0x16,         // LDAF1:  LDA MapType             ;Is the player in a dungeon?
-        0xc9, 0x20,         // LDAF3:  CMP #MAP_DUNGEON        ;
-        0xf0, 0x06,         // LDAF5:  BEQ ReturnFail          ;If so, branch. Spell fails.
-        0xa5, 0x45,         // LDAF7:  LDA MapNumber           ;Is the player in the bottom of the Dragon Lord's castle?
-        0xc9, 0x06,         // LDAF9:  CMP #MAP_DLCSTL_BF      ;
-        0xd0, 0x03,         // LDAFB:  BNE DoReturn            ;If not, skip the JMP and go do flute stuff
-        0x4c, 0x55, 0xda,   // LDAFD:  JMP SpellFizzle         ;($DA55)Print text indicating spell did not work.
-
-		0xad, ram_j & 0xff, (ram_j >> 8) & 0xff, // LDA absolute zoom_j
-        0x20, newcode & 0xff, (newcode >> 8) & 0xff,   // JSR to code that loads zoom coords from index
-        0xa8,               // TAY: the index
-
-        /* Step to the next visited town, wrapping 6 to 0. Bit 0 (Tantegel) is always set, so this ends. */
-        0xc8,                           // next: INY
-        0xc0, 0x07,                     // CPY #7
-        0x90, 0x02,                     // BCC +
-        0xa0, 0x00,                     // LDY #0
-        0xb9, LO(bits), HI(bits),       // +: LDA bits,Y
-        0x2d, LO(ram_v), HI(ram_v),     // AND ram_v (did we visit the town?)
-        0xf0, 0xf1,                     // BEQ next (-15)
-        0x8c, LO(ram_j), HI(ram_j),     // STY ram_j. We're done, here's the new index!
-
-        0xa9, 0x01,         // LDA #MAP_OVERWORLD      ;Set player's current map as the overworld map.
-        0x85, 0x45,         // STA MapNumber
-        0x4c, 0x14, 0xdb    // JMP rest of original return code
-    );
-    address += code_size;
-    if (address - newcode > 145)
-        printf("Warp Whistle code is larger than reserved.\n");
 
     /* Hauksness counts as visited once the hero walks in. The game's map change copies the new map number
      * from the warp table at $D961 (STA $45, LDA $F462,X); that becomes a far call to a routine that sets
@@ -4923,6 +4922,12 @@ static uint16_t far_space(dw_rom *rom, int n)
     if (far_next + n <= end && far_free(b6, far_next, n))
         return far_next;
     return 0;
+}
+
+/* far_space for n bytes that far_place will split into `entries` routines, each taking a call table slot. */
+static uint16_t far_space_for(dw_rom *rom, int n, int entries)
+{
+    return far_used + entries <= FAR_SLOTS ? far_space(rom, n) : 0;
 }
 
 /* Installs Bank 7 RLE reader shims for the Zelda II overworld ($A000-$BFD7 in Bank 7), and hooks $CDC6
@@ -6346,6 +6351,9 @@ void apply_stuff_to_rom(dw_rom *rom)
     /* The expansion's fixed-bank routines go in first, so new code is placed around them. */
     bank_3_patch(rom);
     free_unused_patch_routines(rom);
+    /* Fixed-address writes into $FF54-$FF8D, the free-space runs search_free_space scans, so they go before any placement. */
+    dwr_fighters_ring(rom);
+    dwr_death_necklace(rom);
 
     show_spells_learned(rom);
     other_patches(rom);
@@ -6377,9 +6385,7 @@ void apply_stuff_to_rom(dw_rom *rom)
     update_drops(rom);
     update_mp_reqs(rom);
     update_enemy_hp(rom);
-    dwr_fighters_ring(rom);
     lower_xp_reqs(rom);
-    dwr_death_necklace(rom);
     text_speeds(rom);
     npc_guillotine(rom);
     dwr_speed_hacks(rom);
@@ -6500,11 +6506,6 @@ static void personal_after_checksum(dw_rom *rom)
     mt_push(rom->seed ^ UINT64_C(0x6d757369630002));
     randomize_music(rom);
     mt_pop();
-    mt_push(rom->seed ^ UINT64_C(0x6d757369630001));
-    randomize_flute_song(rom);
-    mt_pop();
-    if (RANDOMIZE_FLUTE_MUSIC(rom) && FAST_FLUTE(rom))
-        speed_up_flute_song(rom, TRUE);
 }
 
 /**
@@ -6626,7 +6627,12 @@ static uint64_t dwr_randomize_once(const char* input_file, uint64_t seed, char *
 
     skip_vanilla_credits(rom);
     dwr_resolve_theme(rom);
-    if (dwr_get_theme_music() && !DISABLE_MUSIC(rom)) {
+    if (dwr_get_theme_music() == 2 && !DISABLE_MUSIC(rom)) {
+        /* Random: a set picked by the seed, whatever the theme. Chosen on purpose, so it overrides a loaded pack. */
+        const char *set = custom_music_random_theme(rom->seed);
+        printf("Theme Music: Random picked %s.\n", set);
+        custom_music_load_theme(set);
+    } else if (dwr_get_theme_music() && !DISABLE_MUSIC(rom)) {
         if (!dwr_theme_is_explicit() && custom_music_has_user_pack())
             printf("Keeping loaded custom music pack (theme %s was auto-selected).\n", dwr_get_theme());
         else
@@ -6693,26 +6699,11 @@ void dwr_clear_personal(uint8_t raw[28], BOOL flashing)
     raw[8] &= 0xef;     /* Show Key & Herb Counter */
     raw[11] &= 0x0f;    /* Modern Spell Names, Noir Mode */
     raw[14] &= 0x6f;    /* Randomize Music, Show Death Counter */
-    raw[16] &= 0xdf;    /* Randomize Flute Music */
     if (flashing) {
         raw[14] &= 0xd1;    /* Spell Flashing (0x20), Screen Shake (0x02) */
         raw[17] &= 0x7f;    /* Red Flashes */
     }
     raw[27] &= FLAGS_27_USED;   /* keep No Sword in Charlock and Bigger Radiant */
-}
-
-/* The names of the BETA flags that are on (Zelda II Map, Shuffle and Lock Tantegel, as on the site), or "" when none is. */
-void dwr_beta_names(const uint8_t raw[28], char *out, size_t size)
-{
-    const char *const names[3] = {"Zelda II Map", "Shuffle", "Lock Tantegel"};
-    const BOOL on[3] = {(raw[26] & 0x10) != 0, (raw[26] & 0x0c) != 0, (raw[26] & 0x02) != 0};
-    size_t used = 0;
-    int i;
-
-    out[0] = 0;
-    for (i = 0; i < 3; i++)
-        if (on[i] && used < size)
-            used += snprintf(out + used, size - used, "%s%s", used ? ", " : "", names[i]);
 }
 
 /* Turns off personal options in a flag string (the ones the race card leaves out), so a build that is out
@@ -6739,7 +6730,6 @@ static BOOL drop_personal(char *flags, BOOL flashing)
     if (raw[11] & 0x30) strcat(names, ", Noir Mode");
     if (raw[14] & 0x80) strcat(names, ", Randomize Music");
     if (raw[14] & 0x10) strcat(names, ", Show Death Counter");
-    if (raw[16] & 0x20) strcat(names, ", Randomize Flute Music");
     if (raw[3] & 0xc0) strcat(names, ", Menu Wrapping");
     if (flashing) {
         if (raw[14] & 0x20) strcat(names, ", Disable Spell Flashing");
@@ -6808,9 +6798,10 @@ static uint64_t dwr_randomize_tries(const char* input_file, uint64_t seed, char 
             /* No room after the checksum with a music pack: drop the pack before repacking the game
              * code, so the checksum stays the same as a build without the pack. fit_game stays as it is:
              * nothing before the checksum reads the pack, so a game that needed best fit still needs it. */
+            const BOOL was_theme = custom_music_is_theme();
             custom_music_disable(TRUE);
             fit_extras = FALSE;
-            printf("Out of room with the music pack, keeping the original music.\n");
+            printf("Out of room with the %s, keeping the original music.\n", was_theme ? "theme music" : "music pack");
             continue;
         } else if (drop_personal(flags, FALSE) || drop_personal(flags, TRUE)) {
             /* Personal options are not in the checksum, so leaving them out keeps the checksum of a build

@@ -23,7 +23,7 @@ Newly Freed space
 
 Start | End  | Size | Bank | Comments
 -------------------------------------------------------------------------------
-E158  | E19A |  42  | 3    | Freed by the search/take rewrite.
+E142  | E18A |  72  | 3    | Freed by the search/take rewrite (chests.c). Instant Text uses E184-E18A, leaving 66.
 
 ===============================================================================
 
@@ -40,10 +40,10 @@ C4BC  | C4CE |  18  | 3    | Three's Company
 C4CE  | C4E8 |  26  | 3    | Cursed Princess
 C4E8  | C4F5 |  13  | 3    | Scared Metal Slimes
 C7EC  | C815 |  41  | 3    | Window data for new "Begin New Quest" window (older layout: now 39 bytes, in the first fixed bank gap or bank 1 spare room)
-E158  | E16E |  22  | 3    | Scaled Metal Slime XP
 FF7D  | FF8E |  17  | 3    | Fighter's Ring fix
 FF54  | FF57 |   3  | 3    | Fighter's Ring fix
 FF54  | FF73 |  31  | 3    | Death Necklace changes
+(The Fighter's Ring and Death Necklace write these before any free-space search runs.)
 
 Fixed bank changes. Marked (AP) are Archipelago builds only; the rest are in every build.
 -------------------------------------------------------------------------------
@@ -57,5 +57,6 @@ The fixed bank is $C000-$FFFF.
 - ROM size: 256 KB, 16 PRG banks of 16 KB. Banks 0-2 and the fixed bank (15, the last) are the original game; 3 is Archipelago code, 4 and 5 music, 6 the music driver and songs, 7 the far-call routines, 8-14 hold music (6 and 8-14 are music; 7 is far-call code). The game's BRK handler takes the bank from the high nibble of the bank byte (plus 16 if bit 3 is set), and the bank switch at $FF91 writes 5 bits, so every bank up to 15 works with a far call.
 - Quick Spell name routine (all builds): bank 7 first (83 bytes behind a far call, a 6 byte stub in the fixed bank), which leaves room for the music wait loop; the fixed bank (85) only when bank 7 is full.
 - Far call fallbacks (all builds): when the fixed bank has no gap, these go in bank 7 behind a BRK far call (index, bank): Encounter Rate game-start code (13), Run Bank and Quick Spell game-start code (20), Responsive Controls frame hook (58) and the read hook (109, also whenever the map tail is too small in an AP build). Quick Spell names and the two game-start routines still leave a 6 byte stub in the fixed bank. The NPC Guillotine routine stays in the fixed bank. The call is `brk, index, $77`: bank 7 in the high nibble, and a low nibble of 7, which the NMI handler at $FF15 needs to tell a far call from other BRKs. The call table is at $8000 with 32 slots (FAR_SLOTS, index 0 on), then the frame timers at $8040 (212 bytes, expansion/timers_bank7.asm; the NMI maps bank 7 itself after $FDF4 and jumps there, since it cannot use a far call), and the routines follow them, up to $BFD7 (the reset stub sits at $BFD8), or up to $A000 when the Zelda II map is on. Bank 7 also holds the music request hook (62 bytes, a far call from bank 1 $81A0), the stats screen timestamp recorders (stats_screen_hooks, 66 bytes and more) and, with the Zelda II map on, the Zelda II overworld at $A000-$BFD7 (pointer table at $A000, RLE rows from $A0F0) with its 2 row-reader shims. Bank 6 is all music again. The step counter and the step-end routine stay in the fixed bank or the map tail.
+- Return to Town and Warp Whistle (zoom_and_whistle): bank 7 behind far calls, a loader (51 bytes), the inn code (30) and the flute code (44), in 2 or 3 call slots; the fixed bank keeps 4 pieces of 16, 9, 11 and 11 bytes.
 Each of these is checked with find_free_space or dwr_try_free_space. Measured on Gob Standard seeds 2, 7, 10 and 17: music hooks need 52 bytes in 4 pieces.
 

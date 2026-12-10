@@ -39,6 +39,8 @@ void custom_music_clear_theme(void);
 
 /** TRUE when built-in theme music is currently loaded (rather than a user pack). */
 BOOL custom_music_is_theme(void);
+const char *custom_music_theme_name(void);
+const char *custom_music_random_theme(uint64_t seed);
 
 /** TRUE when a user custom music pack is loaded (even if shadowed by theme music). */
 BOOL custom_music_has_user_pack(void);

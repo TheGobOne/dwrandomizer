@@ -763,6 +763,52 @@ class ThemeSlugs(unittest.TestCase):
         # Archipelago refuses a Choice that defines "random" ("cannot be manually assigned").
         self.assertNotIn("option_random", vars(W.Theme))
 
+    def test_classic_dw_reaches_the_cli(self):
+        W = _load_world()
+        self.assertEqual(W.theme_slug_for(W.Theme.option_classic_dw), "classic_dw")
+        src = open(os.path.join(ROOT, "common", "themes.c"), encoding="utf-8").read()
+        self.assertIn('same_ci(name, "classic_dw")', src)
+
+    def test_random_theme_never_picks_classic_dw(self):
+        """AP's own "random" drew from the 6 older themes; adding Classic (DW) must not change a roll."""
+        import random
+        W = _load_world()
+        values = sorted(v for k, v in vars(W.Theme).items() if k.startswith("option_"))
+        W.Theme.name_lookup = {v: k for k, v in vars(W.Theme).items() if k.startswith("option_")}
+        orig_init = W.Theme.__init__
+        W.Theme.__init__ = lambda self, value: setattr(self, "value", value)
+        try:
+            random.seed(11)
+            rolls = [W.Theme.from_text("Random").value for _ in range(300)]
+        finally:
+            W.Theme.__init__ = orig_init
+            del W.Theme.name_lookup
+        random.seed(11)
+        old = [random.choice(values[:6]) for _ in range(300)]
+        self.assertIn(W.Theme.option_classic_dw, values)   # the exclusion below proves nothing without it
+        self.assertNotIn(W.Theme.option_classic_dw, rolls)
+        self.assertEqual(rolls, old)
+
+    def test_theme_music_values(self):
+        """off/on/random_set are 0/1/2 (the .apdwr theme_music line); old YAML true/false still read as on/off."""
+        W = _load_world()
+        TM = sys.modules["dwrworld.options"].ThemeMusic
+        self.assertEqual((TM.option_off, TM.option_on, TM.option_random_set), (0, 1, 2))
+        self.assertEqual((TM.alias_false, TM.alias_true, TM.default), (0, 1, 1))
+        self.assertNotIn("option_random", vars(TM))
+        # The site's YAML writer names each value by its option or alias.
+        site = open(os.path.join(ROOT, "site", "index.html"), encoding="utf-8").read()
+        words = re.findall(r"'([^']*)'", re.search(r"theme_music: '\+\[([^\]]*)\]", site).group(1))
+        self.assertEqual([getattr(TM, "option_" + w, getattr(TM, "alias_" + w, None)) for w in words], [0, 1, 2])
+        # Every AP theme slug the site writes is a Theme option; random is read by Theme.from_text (#85).
+        slugs = [s for s in re.findall(r":'([^']*)'", re.search(r"AP_THEME_SLUG=\{([^}]*)\}", site).group(1)) if s != "random"]
+        self.assertEqual(sorted(slugs), sorted(k[len("option_"):] for k in vars(W.Theme) if k.startswith("option_")))
+        # The world writes the value as is, and the C reader keeps 2.
+        init = open(os.path.join(DWR_DIR, "__init__.py"), encoding="utf-8").read()
+        self.assertIn('lines.append(f"theme_music {theme_music}")', init)
+        c = open(os.path.join(ROOT, "common", "archipelago.c"), encoding="utf-8").read()
+        self.assertRegex(c, r"ap_theme_music = atoi\(line \+ 12\) == 2 \? 2")
+
 
 if __name__ == "__main__":
     unittest.main()

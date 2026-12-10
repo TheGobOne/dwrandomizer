@@ -196,7 +196,7 @@ BOOL dwr_load_ap_patch(const char *path)
         } else if (!strncmp(line, "theme ", 6)) {
             snprintf(ap_theme, sizeof(ap_theme), "%s", line + 6);
         } else if (!strncmp(line, "theme_music ", 12)) {
-            ap_theme_music = atoi(line + 12) ? 1 : 0;
+            ap_theme_music = atoi(line + 12) == 2 ? 2 : atoi(line + 12) ? 1 : 0;   /* 0 off, 1 on, 2 random */
         } else if (sscanf(line, "loc %lx %n", &id, &pos) == 1) {
             if (id >= AP_LOC_BASE && id < AP_LOC_BASE + CHEST_COUNT)
                 n = id - AP_LOC_BASE;

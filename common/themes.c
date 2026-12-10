@@ -16,6 +16,7 @@ const char *const dwr_theme_names[] = {
     "Dragon Warrior IV",
     "Zelda II",
     "Random",
+    "Classic (DW)",   /* after Random, so stored indexes and Random's draw stay the same */
 };
 
 #define THEME_CLASSIC 0
@@ -24,6 +25,7 @@ const char *const dwr_theme_names[] = {
 #define THEME_PUBLIC_CUSTOM_COUNT 4
 #define THEME_ZELDA2  (THEME_FIRST_CUSTOM + 3)
 #define THEME_RANDOM  (THEME_FIRST_CUSTOM + THEME_PUBLIC_CUSTOM_COUNT)
+#define THEME_CLASSIC_DW (THEME_RANDOM + 1)   /* Classic on every map: never Zelda II on the Zelda II map */
 
 /* Maps public custom theme slots (0..3) into dwr_custom_themes[] (keeps unfinished themes hidden). */
 static const int custom_theme_map[THEME_PUBLIC_CUSTOM_COUNT] = { 0, 1, 2, 6 };
@@ -31,7 +33,7 @@ static const int custom_theme_map[THEME_PUBLIC_CUSTOM_COUNT] = { 0, 1, 2, 6 };
 /* -1 = unset (defer to the Winter Theme flag bit for legacy flag codes). */
 static int selected_theme = -1;
 static int resolved_theme_idx = -1;
-static BOOL theme_music_enabled = TRUE;
+static int theme_music_mode = 1;   /* 0 off, 1 the theme's own music, 2 a set picked by the seed */
 static const char *applied_theme = "Classic";
 
 size_t dwr_theme_count(void)
@@ -68,6 +70,8 @@ static int find_theme(const char *name)
         return THEME_FIRST_CUSTOM + 2;
     if (same_ci(name, "zelda2") || same_ci(name, "z2"))
         return THEME_ZELDA2;
+    if (same_ci(name, "classic-dw") || same_ci(name, "classic_dw") || same_ci(name, "classicdw"))
+        return THEME_CLASSIC_DW;
     return -2;
 }
 
@@ -85,17 +89,23 @@ const char *dwr_get_theme(void)
     return applied_theme;
 }
 
-void dwr_set_theme_music(BOOL enabled)
+void dwr_set_theme_music(int mode)
 {
-    theme_music_enabled = enabled ? TRUE : FALSE;
+    theme_music_mode = mode < 0 ? 0 : mode > 2 ? 2 : mode;
 }
 
-BOOL dwr_get_theme_music(void)
+int dwr_get_theme_music(void)
 {
-    return theme_music_enabled;
+    return theme_music_mode;
 }
 
 static BOOL resolved_theme_explicit = FALSE;
+
+/* TRUE when the user picked Theme: Random, so the spoiler veils the roll. */
+BOOL dwr_theme_is_random(void)
+{
+    return selected_theme == THEME_RANDOM;
+}
 
 BOOL dwr_theme_is_explicit(void)
 {
@@ -109,6 +119,13 @@ void dwr_resolve_theme(dw_rom *rom)
     resolved_theme_explicit = FALSE;
     if (idx < 0)
         idx = WINTER_THEME(rom) ? THEME_WINTER : THEME_CLASSIC;
+    if (idx == THEME_CLASSIC_DW) {
+        /* Classic tiles, but named for the log and spoiler; no theme music set has this name. */
+        resolved_theme_explicit = TRUE;
+        resolved_theme_idx = THEME_CLASSIC;
+        applied_theme = dwr_theme_names[THEME_CLASSIC_DW];
+        return;
+    }
     if (idx == THEME_RANDOM) {
         /* Classic, Winter or a custom theme, as Archipelago's random does. From the seed on a side stream, so a
          * seed always gets the same theme and a retry keeps it; the main stream is untouched. Classic then
@@ -192,6 +209,8 @@ void dwr_apply_theme(dw_rom *rom)
     resolved_theme_idx = -1;
     last_applied_theme_idx = idx;
 
+    if (applied_theme == dwr_theme_names[THEME_CLASSIC_DW])
+        printf("Applying %s theme...\n", applied_theme);   /* nothing to patch: the log says it was kept on purpose */
     if (idx <= THEME_CLASSIC || idx >= THEME_RANDOM)
         return;
 

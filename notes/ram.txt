@@ -57,6 +57,7 @@ Address         | Function                | Notes
 
 Randomizer RAM (not in the original game; vanilla use of $6900-$6BFF is unverified)
 0x662c-0x662e   | Play timer              | Frames since the hero left map 0, 3 bytes LE (count_frame, run from bank 7)
+0x662f          | Outside warp            | Dungeon entry warp for the Outside spell under stair shuffle (stair_shuffle.c); rewritten on each dungeon entry, so the New Quest clear is harmless
 0x662c-0x672b   | Timer save block        | Cleared with $62E8, $672C and $6C00 blocks at first-boot SRAM init (init_save_ram)
 0x6760-0x677d   | Item times              | Item discovery timestamps, 10 slots of 3 bytes (ITEM_TIMES); write-once, cleared on Begin a New Quest
 0x6790-0x67ad   | Spell times             | Spell learn timestamps, 10 slots of 3 bytes (SPELL_TIMES)

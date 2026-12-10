@@ -24,7 +24,7 @@ Changes since 1.7.
 
 ## Flags
 
-- Swap Quick Spell, Modern Spell Names, Noir Mode, Show Death Counter, Show Key & Herb Counter, Shuffle Music and Randomize Flute Music are personal options. They change the ROM after the checksum, so they no longer change the seed.
+- Swap Quick Spell, Modern Spell Names, Noir Mode, Show Death Counter, Show Key & Herb Counter and Shuffle Music are personal options. They change the ROM after the checksum, so they no longer change the seed.
 - Summer Sale set to Random in an old flag code now reads as Random on the command line, the site and Archipelago.
 - An old 40-letter code with Random biome now reads as Random over every biome on the command line, as it does on the site.
 - Fixed a flag code whose biome bits were left over when the biome byte was set: the command line and the site now read it the same way.

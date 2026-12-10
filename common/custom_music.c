@@ -77,6 +77,7 @@ static BOOL theme_music_dropped = FALSE;
 static BOOL theme_music_active = FALSE;
 /* Active theme's built-in jingles and event-hooked SFX (NULL for user packs or themes without SFX). */
 static const dwr_theme_sfx_set_t *active_theme_sfx = NULL;
+static const char *active_theme_name = NULL;   /* the theme music set in songs[], for the spoiler */
 /* TRUE when the current ROM's Stat Scroll used 32 KB giant credits across Banks 8+9. */
 static BOOL last_giant_credits = FALSE;
 
@@ -621,6 +622,7 @@ BOOL custom_music_load_theme(const char *theme_name)
         if (song_count > 0) {
             size_t k;
             theme_music_active = TRUE;
+            active_theme_name = set->theme_name;
             active_theme_sfx = NULL;
             for (k = 0; k < DWR_THEME_SFX_SET_COUNT; k++) {
                 if (strcmp(dwr_theme_sfx_sets[k].theme_name, theme_name) == 0) {
@@ -1577,8 +1579,8 @@ static BOOL apply_music(dw_rom *rom)
             int idx;
             if (tj->request_id < 0x11 || tj->request_id > 0x1a || tj->request_id == REQUEST_BATTLE_RESUME)
                 continue;
-            /* Preserve Randomize Flute Music and Fast Flute when either is enabled. */
-            if (tj->request_id == 0x12 && (RANDOMIZE_FLUTE_MUSIC(rom) || FAST_FLUTE(rom)))
+            /* The flute song stays vanilla under Theme Music, whatever Fast Flute or Randomize Flute Music say, so its length does not depend on a personal option. */
+            if (tj->request_id == 0x12)
                 continue;
             if (!tj->data || tj->size < 16 || !module_ok(tj->data, tj->size))
                 continue;
@@ -1995,6 +1997,23 @@ BOOL custom_music_has_pack(void)
 BOOL custom_music_is_theme(void)
 {
     return theme_music_active;
+}
+
+const char *custom_music_theme_name(void)
+{
+    return theme_music_active && active_theme_name ? active_theme_name : "";
+}
+
+/* Theme Music: Random. 1 of the built-in sets, drawn from the seed on a side stream (the main stream and the
+ * checksum are untouched), so a seed and its retries always get the same set, whatever the visual theme. */
+const char *custom_music_random_theme(uint64_t seed)
+{
+    const char *name;
+
+    mt_push(seed ^ UINT64_C(0x7468656d650002));
+    name = dwr_theme_music_sets[mt_rand(0, DWR_THEME_MUSIC_SET_COUNT - 1)].theme_name;
+    mt_pop();
+    return name;
 }
 
 BOOL custom_music_has_user_pack(void)

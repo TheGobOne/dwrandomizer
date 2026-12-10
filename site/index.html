@@ -787,8 +787,8 @@ const TABS = [
    ["nocursorblink","Disable Cursor Blink","The menu cursor arrow stays on instead of blinking.","c"],
    ["nored","Disable Red Flashes","Prevents the screen from flashing when walking on damage tiles.","c"],
    ["noshake","Disable Screen Shake","Keeps the screen still when you take damage.","c"],
-   ["theme","Theme","Changes overworld, town and dungeon palettes and tiles. Dragon Warrior II, III and IV also replace town/castle NPC and Dragonlord sprites. Classic uses Zelda II tiles (and Zelda II music when no music pack is loaded) automatically on the Zelda II Map. Personal option: does not change the checksum. Built-in presets, and personal presets saved without a theme, set it to Classic.","s",["Classic","Winter","Dragon Warrior II","Dragon Warrior III","Dragon Warrior IV","Zelda II"]],
-   ["thememusic","Theme Music","Plays matching game music for themes that include it (Dragon Warrior II, Dragon Warrior III, Dragon Warrior IV, Zelda II) and disables Custom Music Pack while active. Disable Music still mutes all music. Personal option: does not change the checksum.","c"],
+   ["theme","Theme","Changes overworld, town and dungeon palettes and tiles. Dragon Warrior II, III and IV also replace town/castle NPC and Dragonlord sprites. Classic uses Zelda II tiles (and Zelda II music when no music pack is loaded) automatically on the Zelda II Map. Classic (DW) keeps the Dragon Warrior look on every map, the Zelda II Map too. Random lets the seed pick Classic, Winter, Dragon Warrior II, III, IV or Zelda II, the same theme every time for that seed. Personal option: does not change the checksum. Built-in presets, and personal presets saved without a theme, set it to Classic.","s",["Classic","Winter","Dragon Warrior II","Dragon Warrior III","Dragon Warrior IV","Zelda II","Classic (DW)","Random"]],
+   ["thememusic","Theme Music","On: plays matching game music for themes that include it (Dragon Warrior II, Dragon Warrior III, Dragon Warrior IV, Zelda II). Random: the seed picks 1 of those 4 soundtracks, whatever the theme. Either one disables Custom Music Pack while active. Disable Music still mutes all music. Personal option: does not change the checksum.","t"],
    ["winter","Winter Theme","Sometimes, saving Alefgard cannot wait until summer.","c"],
    ["sprite","Player Sprite","Pick a hero sprite, or leave on Random.","s",["Random","Apollyon","Arkista's Ring Christine","Arle Jovis","Arle Lunae","Arle Martis","Arle Mercurii","Arle Rulue","Arle Septem","Arle Solis","Barry Sanders","Blaster Master Jason","Blinky","Blue Baby","Bo Jackson","Bomberman","Clyde","Crystalis Blue Slime","Crystalis Deo","Crystalis Mesia","Crystalis Poison Slime","Crystalis Simea","Crystalis Stom","DQXI Erik","DQXI Jade","DQXI Luminary","DW2 Prince of Cannock","DW2 Prince of Midenhall","DW2 Princess of Moonbrooke","DW3 Cat","DW3 Female Fighter","DW3 Female Goof-off","DW3 Female Merchant","DW3 Female Pilgrim","DW3 Female Sage","DW3 Female Soldier","DW3 Female Wizard","DW3 Ghost","DW3 Hero","DW3 Male Fighter","DW3 Male Goof-off","DW3 Male Merchant","DW3 Male Pilgrim","DW3 Male Sage","DW3 Male Soldier","DW3 Male Wizard","DW4 Alena","DW4 Brey","DW4 Celia","DW4 Cristo","DW4 Doran","DW4 Healie","DW4 Hero","DW4 Heroine","DW4 Mara","DW4 Nara","DW4 Ragnar","DW4 Taloon","DW4 Tov (The Dog)","DW4 Yeti","DoaE Guan Yu","DoaE Huang Zhong","DoaE Jiang Wei","DoaE Lu Bu","DoaE Ma Chao","DoaE Zhang Fei","DoaE Zhao Yun","DoaE Zhuge Liang","Dragonlord","FF Black Belt","FF Black Mage","FF Black Wizard","FF Fighter","FF Knight","FF Master","FF Ninja","FF Red Mage","FF Red Wizard","FF Thief","FF White Mage","FF White Wizard","FF3 Devout","FF3 Magus","FF4 DK Cecil","FF4 Edge","Ghost Lion Maria","Goomba","Gwaelin","Ice Hockey Heavy (Canada)","Ice Hockey Heavy (Czech)","Ice Hockey Heavy (Poland)","Ice Hockey Heavy (Sweden)","Ice Hockey Heavy (USA)","Ice Hockey Heavy (USSR)","Ice Hockey Medium (Canada)","Ice Hockey Medium (Czech)","Ice Hockey Medium (Poland)","Ice Hockey Medium (Sweden)","Ice Hockey Medium (USA)","Ice Hockey Medium (USSR)","Inky","Isaac","Jerry Rice","Kirby","LA Link","LA Marin","Lala","Link","Lolo","LotW Lyll","LotW Meyna","LotW Pochi","LotW Roas","LotW Xemn","Loto","Luigi","Mario","Mega Man","Metal Slime","Mina the Hollower","Ms. Pac-Man","My Melody","Pac-Man","Pinky","Plumplim","Pochacco","Pokemon Claire","Pokemon Falkner","Pokemon Jasmine","Pokemon Lance","Proto Man","Red Slime","Slime","StarTropics Mike","Sue","The Lost","Tuxedo Sam","Waluigi","Wario","Yoshi"]],
    ["customspell","Custom Spell Names","Allow spell names to be changed based on the chosen sprite.","c"],
@@ -841,14 +841,14 @@ function showTier(chip,i){
 function hideTier(){ tierTip().hidden=true; }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') hideTier(); });
 const PRESETS = [
- {id:'standard',name:'Standard',blurb:"juef's Standard flags. Generated Map, shuffled chests, random growth, spells, monster abilities and zones, Fast leveling, Death Necklace, Safer Vanilla runs, Permanent Torch, Repel in Dungeons. The published code also has some personal options on, such as Randomize Flute Music, Skip Original Credits and Menu Wrapping. The code the page shows leaves all personal options out, so it differs from the published one in a few letters.",flags:'IVIAAVCEKACAAAAAAAAAAEAUAAQBAAAAABYCAAAA'},
+ {id:'standard',name:'Standard',blurb:"juef's Standard flags. Generated Map, shuffled chests, random growth, spells, monster abilities and zones, Fast leveling, Death Necklace, Safer Vanilla runs, Permanent Torch, Repel in Dungeons. The published code also has some personal options on, such as Skip Original Credits and Menu Wrapping. The code the page shows leaves all personal options out, so it differs from the published one in a few letters.",flags:'IVIAAVCEKACAAAAAAAAAAEAUAAQBAAAAABYCAAAA'},
  {id:'easy',name:'Easy Standard',blurb:"juef's Easy Standard flags: Standard with a Small map, Very Fast leveling, Short Charlock, Summer Sale, no Magic Keys and no Armor in Charlock. The published code also sets Easy Charlock (turned off by Safer Vanilla runs) and some personal options, which the page leaves out. Both codes also have Alternate Running on, which has no effect in this flag set. So this code differs by a few letters and gives the same checksum, while your own personal options decide the rest of the ROM.",flags:'IVIAAVCFKACACQAACAAAAZAUAAQBAAAAABYCAAAA'},
  {id:'fast',name:'Fast Standard',blurb:"juef's Fast Standard flags. Standard with Very Fast leveling, Instant Text and Speed Hacks. Like Standard, the code the page shows leaves out the personal options in the published code, so it differs from the published one in a few letters.",flags:'IVIAAVCEKACFAAAAAAAAAIAUAAQBAAAAABYCAAAA'},
 ];
 
 /* ---------- state ---------- */
 const PERSONAL = ['nomusic','noflash','nocursorblink','nored','noshake','customspell','skipcredits','winter','jingles','wrap',
-  'quickswap','modernspells','noir','deathctr','keyherb','shufflemusic','flutemusic'];
+  'quickswap','modernspells','noir','deathctr','keyherb','shufflemusic'];
 const FLAG_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 /* A flag code's 28 bytes with the personal options cleared, as a string to compare; '' for a code that is not base32. */
 function gameplayBytes(code){
@@ -984,7 +984,7 @@ const STATE_WORDS = ['off','on','random'];
    (Vanilla), Gold Chest Contents (500-755 G, which the game leaves alone) and Summer Sale Chance (50%). */
 const SELECT_NORMAL={crit:1,goldchest:2,sumsalechance:2};
 function isChanged(it){ const x=State.v[it[0]]|0; if(it[3]==='pack') return !!State.pack;
-  if(it[0]==='thememusic') return !x;
+  if(it[0]==='thememusic') return x!==1;
   if(it[3]!==S) return !!x;
   if(it[0]==='sumsalechance'&&State.v.sale!==2) return false;
   return x!==(SELECT_NORMAL[it[0]]||0); }
@@ -1182,8 +1182,8 @@ function savePicks(){ try{ if(State.pack) localStorage.setItem(PICKS_KEY,JSON.st
 const slotKey=(group,name)=>group+'/'+name;
 const hasTag=(song,tags)=>song.uses.some(u=>tags.some(t=>t.toLowerCase()===String(u).toLowerCase()));
 const THEME_MUSIC_THEMES=new Set(['Dragon Warrior II','Dragon Warrior III','Dragon Warrior IV','Zelda II']);
-function selectedMusicTheme(){ let t=State.find('theme')[4][State.v.theme|0]||'Classic'; if(t==='Classic'&&(State.v.z2map|0)) t='Zelda II'; return THEME_MUSIC_THEMES.has(t)?t:''; }
-function themeMusicName(){ if(!(State.v.thememusic|0)) return ''; const raw=State.find('theme')[4][State.v.theme|0]||'Classic'; if(raw==='Classic') return (State.v.z2map|0)&&!State.pack?'Zelda II':''; return THEME_MUSIC_THEMES.has(raw)?raw:''; }
+function selectedMusicTheme(){ let t=State.find('theme')[4][State.v.theme|0]||'Classic'; if(t==='Random') return 'Random'; /* the seed may pick a theme with music */ if(t==='Classic'&&(State.v.z2map|0)) t='Zelda II'; return THEME_MUSIC_THEMES.has(t)?t:''; }
+function themeMusicName(){ const tm=State.v.thememusic|0; if(!tm) return ''; if(tm===2) return 'a random soundtrack'; const raw=State.find('theme')[4][State.v.theme|0]||'Classic'; if(raw==='Random') return State.pack?'':'the random theme\'s music'; /* a loaded pack wins over an auto-picked theme */ if(raw==='Classic') return (State.v.z2map|0)&&!State.pack?'Zelda II':''; return THEME_MUSIC_THEMES.has(raw)?raw:''; }
 function assignedCount(){ return Object.entries(State.assign||{}).filter(([k,v])=>v!=='').length; }
 function trackBox(){
   const box=el('div',{class:'trackbox'});
@@ -1279,7 +1279,7 @@ const DEPENDS={
   three:{blockedBy:['freecharlock']}, cursed:{blockedBy:['freecharlock']},
   radish:{blockedBy:['freecharlock']}, disguised:{blockedBy:['freecharlock']},
   noarmor:{forcedOnBy:['freecharlock']}, nosword:{forcedOnBy:['freecharlock']},
-  thememusic:{needs:'theme', ok:()=>!!selectedMusicTheme(), watch:['z2map','maptype'], disableWhenOff:true, label:'a theme with music (DW2, DW3, DW4, Zelda II)'}
+  thememusic:{needs:'theme', ok:()=>(State.v.thememusic|0)===2||!!selectedMusicTheme(), watch:['z2map','maptype'], label:'a theme with music (DW2, DW3, DW4, Zelda II), or Random'}
 };
 /* The one list of names a dependency tag can point at. */
 const DEP_NAME={map:'Map Style: Generated',z2map:'Map Style: Zelda II',z2shuffle:'Shuffle',spells:'Random Spell Learning',quickspell:'Quick Spell',guards:'Treasure Guards',nomusic:'Disable Music',sale:'Summer Sale',runmech:'Run Mechanics',freecharlock:'Free Charlock'};
@@ -1403,7 +1403,7 @@ function flashMaster(){
 function tabById(id){ return TABS.find(t=>t.id===id); }
 /* Names the options had before they were renamed. Searched, never shown. */
 const ALIASES={necklace:'Enable Death Necklace',discardflute:['DK Flute','Discardable Flute'],torches:'Enable Torches in Battle',sumsalechance:'Summer Sale Tristate Chance',wrap:'Enable Menu Wrapping',customspell:'Allow Custom Spell Names',
-  flutefast:'Normal Flute Speed',bonk:'Bonk Dmg',lvlrefill:'Levelup Refill',unguarded:'Unguarded OW search spot',fasttext:'Fast Text',maptype:['Random Map','Generated Map'],mapsize:'Random Map Size',theme:['Winter Theme','Season','Palette']};
+  flutefast:'Normal Flute Speed',bonk:'Bonk Dmg',lvlrefill:'Levelup Refill',unguarded:'Unguarded OW search spot',fasttext:'Fast Text',maptype:['Random Map','Generated Map'],mapsize:'Random Map Size',theme:['Winter Theme','Season','Palette'],thememusic:['Random music','Random soundtrack']};
 function matches(it,q){ if(VIA_MAPTYPE.includes(it[0])) return false; q=q.toLowerCase(); return !q||(q.length>=4&&'personal'.startsWith(q)&&(PERSONAL.includes(it[0])||it[0]==='theme'||it[0]==='thememusic'))||it[1].toLowerCase().includes(q)||it[2].toLowerCase().includes(q)||[].concat(ALIASES[it[0]]||[]).some(a=>a.toLowerCase().includes(q))||(Array.isArray(it[4])&&it[4].some(o=>String(o).toLowerCase().includes(q))); }
 
 /* Shared chrome pieces */
@@ -1475,9 +1475,9 @@ function flagsBlock(){
   const syncName=()=>{ const ok=!!slotName(); yamlBtn.disabled=!ok; yamlCopy.disabled=!ok; if(!ok) apSave.textContent='Type a player name first.'; else if(apSave.textContent==='Type a player name first.') apSave.textContent=''; };
   nameIn.addEventListener('input',()=>{ const c=nameIn.value.replace(/[^A-Za-z0-9 _.-]/g,''); if(c!==nameIn.value){ nameIn.value=c; const h=document.getElementById('apnamehelp'); if(h) h.textContent='Removed characters the slot name cannot hold.'; } syncName(); });
   nameIn.addEventListener('change',()=>{ nameIn.value=nameIn.value.replace(/[^A-Za-z0-9 _.-]/g,'').slice(0,16); syncName(); try{ localStorage.setItem('dwr_apname',nameIn.value); }catch(e){} });
-  const AP_THEME_SLUG={'Classic':'classic','Winter':'winter','Dragon Warrior II':'dw2','Dragon Warrior III':'dw3','Dragon Warrior IV':'dw4','Zelda II':'zelda2'};
+  const AP_THEME_SLUG={'Classic':'classic','Winter':'winter','Dragon Warrior II':'dw2','Dragon Warrior III':'dw3','Dragon Warrior IV':'dw4','Zelda II':'zelda2','Classic (DW)':'classic_dw','Random':'random'};
   const yamlText=()=>{ const th=AP_THEME_SLUG[State.find('theme')[4][State.v.theme|0]||'Classic']||'classic';
-    return 'name: '+slotName()+'\ngame: DWR\nDWR:\n  dwr_flags: '+State.flags()+'\n  theme: '+th+'\n  theme_music: '+(State.v.thememusic?'true':'false')+'\n'; };
+    return 'name: '+slotName()+'\ngame: DWR\nDWR:\n  dwr_flags: '+State.flags()+'\n  theme: '+th+'\n  theme_music: '+['false','true','random_set'][State.v.thememusic|0]+'\n'; };
   /* A short line under the buttons says what happened. */
   const apSave=el('p',{class:'secnote',role:'status'});
   /* Save opens the browser's save window where it has one (Chrome and Edge); other browsers download the file. */
@@ -1600,7 +1600,7 @@ function buildOnce(spoiler,gameplayOnly){
   /* A spoiler log changes the checksum, so only the Randomize button asks for one. */
   Module.ccall('dwr_set_spoiler',null,['number'],[spoiler?1:0]);
   if(!Module.ccall('dwr_set_theme','number',['string'],[theme])) { log.push('Warning: unknown theme "'+theme+'", using Classic.'); Module.ccall('dwr_set_theme','number',['string'],['Classic']); }
-  Module.ccall('dwr_set_theme_music',null,['number'],[gameplayOnly?0:(State.v.thememusic?1:0)]);
+  Module.ccall('dwr_set_theme_music',null,['number'],[gameplayOnly?0:(State.v.thememusic|0)]);
   let sum=Module.ccall('dwr_randomize','bigint',['string','bigint','string','string','string'],['/input.nes',BigInt(seed),flags,sprite,'/']);
   if(sum<0n) sum+=18446744073709551616n;
   let data=null;
@@ -1618,7 +1618,7 @@ function buildOnce(spoiler,gameplayOnly){
 }
 /* The space line builds the ROM for the current flags and seed. Randomize reuses that build when nothing has changed. */
 let buildCache=null, sizeCache=null;
-function buildKey(spoiler){ const p=State.pack; return JSON.stringify([State.seed,State.flags(),State.v.sprite|0,State.v.theme|0,State.v.thememusic?1:0,spoiler?1:0,p?[State.packId,p.name,State.assign||{}]:0]); }
+function buildKey(spoiler){ const p=State.pack; return JSON.stringify([State.seed,State.flags(),State.v.sprite|0,State.v.theme|0,State.v.thememusic|0,spoiler?1:0,p?[State.packId,p.name,State.assign||{}]:0]); }
 function buildCached(spoiler){ const key=buildKey(spoiler);
   if(buildCache&&buildCache.rom===State.rom&&buildCache.key===key) return buildCache.res;
   const res=buildOnce(spoiler); buildCache={rom:State.rom,key,res}; return res; }
@@ -1799,7 +1799,7 @@ function presetArea(){
         if(State.lastOk!==false){
           if(State.setSpoiler) State.setSpoiler(p.spoiler===true); /* a preset saved before this option existed means off */
           { const ti=State.find('theme')[4].indexOf(typeof p.theme==='string'?p.theme:'Classic'); if(ti>=0) State.set('theme',ti); } /* a preset saved without a theme means Classic */
-          if(typeof p.thememusic==='boolean') State.set('thememusic',p.thememusic?1:0);
+          if(typeof p.thememusic==='boolean'||p.thememusic===2) State.set('thememusic',p.thememusic===2?2:p.thememusic?1:0); /* Random is saved as 2 */
           if(typeof p.sprite==='string'){ const si=State.find('sprite')[4].indexOf(p.sprite); if(si>=0) State.set('sprite',si); }
         } }}),
       el('button',{type:'button',class:'mini presetdel','aria-label':'Delete preset '+p.name,text:'X',onclick:e=>{
@@ -1819,7 +1819,7 @@ function presetArea(){
     const list=savedPresets().filter(x=>x.name.toLowerCase()!==n.toLowerCase());
     list.push({name:n,flags:State.flags(false),personal:true,spoiler:!!State.spoiler,
       theme:State.find('theme')[4][State.v.theme|0]||'Classic',
-      thememusic:!!(State.v.thememusic|0),
+      thememusic:(State.v.thememusic|0)===2?2:!!(State.v.thememusic|0),
       sprite:State.find('sprite')[4][State.v.sprite|0]||'Random'});
     if(storePresets(list)) say(''); else say('This browser would not save it.');
     name.value=''; paint();
@@ -1864,7 +1864,7 @@ function summaryList(){
   /* Counts only is on until the player turns it off. */
   let compact=true; try{ compact=localStorage.getItem(KEY)!=='0'; }catch(e){}
   function line(it){ const x=State.v[it[0]]|0;
-    if(it[0]==='thememusic') return el('li',null,it[1]+': Off');
+    if(it[0]==='thememusic') return el('li',null,it[1]+': '+(x===2?'Random':'Off'));
     if(it[3]===S) return el('li',null,it[1]+': '+it[4][x]);
     return el('li',null,it[1],(x===2?' (random)':''),it[4]==='bank'?' ['+BANK_LEVELS[State.bankLevel].name+', cap '+State.bankCap+']':''); }
   function lines(t){ const rows=t.items.filter(it=>it[3]!=='pack'&&it[0]!=='sprite'&&isActive(it)).map(line);
@@ -1899,7 +1899,7 @@ try{ const saved=localStorage.getItem('dwrTheme');
   if(saved!==null){ const i=State.find('theme')[4].indexOf(saved); if(i>=0) State.v.theme=i; }
   else if(State.v.winter|0){ State.v.theme=1; }
   State.v.winter=(State.v.theme|0)===1?1:0; }catch(e){}
-try{ const tm=localStorage.getItem('dwrThemeMusic'); State.v.thememusic=(tm===null)?1:(tm==='1'?1:0); }catch(e){}
+try{ const tm=localStorage.getItem('dwrThemeMusic'); State.v.thememusic=(tm===null)?1:tm==='2'?2:(tm==='1'?1:0); }catch(e){}
 /* The address carries the flags and seed, so copying it shares the setup. */
 try{ const q=new URLSearchParams(location.hash.slice(1)), f=q.get('f'), sd=q.get('s'), ver=q.get('v');
   /* A link sets the gameplay flags. The reader's own personal options are kept, and the page says so when the link asked for others. */
@@ -1922,7 +1922,7 @@ State.on(()=>{ try{ const v=dwrVersion(); if(!v) return; history.replaceState(nu
 State.on(()=>{ try{ localStorage.setItem(COMFORT_KEY,JSON.stringify(Object.fromEntries(COMFORT.map(id=>[id,State.v[id]?1:0])))); }catch(e){} });
 State.on(()=>{ try{ localStorage.setItem('dwrSprite',State.find('sprite')[4][State.v.sprite|0]||'Random'); }catch(e){} });
 State.on(()=>{ try{ localStorage.setItem('dwrTheme',State.find('theme')[4][State.v.theme|0]||'Classic'); }catch(e){} });
-State.on(()=>{ try{ localStorage.setItem('dwrThemeMusic',State.v.thememusic?'1':'0'); }catch(e){} });
+State.on(()=>{ try{ localStorage.setItem('dwrThemeMusic',String(State.v.thememusic|0)); }catch(e){} });
 FileStore.get('pack').then(p=>{ if(p&&!State.pack){ try{ const songs=songsFromPack(p.text); if(songs.length) setPack({name:p.name,songs,text:p.text}); }catch(e){} } });
 
 /* Accessible tabs: roving tabindex, arrows/Home/End, aria-selected. orient: 'h' or 'v' */
@@ -2121,7 +2121,7 @@ const CHANGELOG=[
     'Spoiler Log on gives a different world for the same flags and seed, so a racer cannot build a spoiler log for a race seed.',
     'Zelda II Map is no longer BETA. Dragon Warrior III and IV roads on the Zelda II map are sand-colored, so they no longer read as sea.',
     'Theme: Random can pick Classic too, and a seed keeps its theme on a retry.',
-    'Swap Quick Spell, Modern Spell Names, Noir Mode, both counters, Shuffle Music and Randomize Flute Music are personal options, and music flags no longer change the seed.',
+    'Swap Quick Spell, Modern Spell Names, Noir Mode, both counters and Shuffle Music are personal options, and music flags no longer change the seed.',
     'Spoiler log: shows the preset a seed was made with, floor maps use the tile art from the ROM, exact run odds in the Bestiary, and the World Map has no black band.',
     'Fixed seeds where the swamp crossing could not get its keys, the Radish ending, and the music wait loop with Responsive Controls on.',
     'Archipelago builds with Run Bank, Hurtmore Doors and Warp Whistle keep their theme music in most seeds.',
@@ -2256,7 +2256,7 @@ function checkSpace(){ spaceTimer=null;
       .map(m=>LOG_SLOT[m[1]]).filter(n=>n&&State.assign&&State.assign[slotKey('Tracks',n)]!=null)
       .map(n=>({name:n,key:slotKey('Tracks',n)})):[];
     const missed=((r.picks&&r.picks.missed)||[]).concat(handMissed), moved=(State.autoDefaulted||[]).concat(missed.map(m=>m.name)); State.autoDefaulted=null;
-    const left=lastLog.filter(t=>/, keeping the|no room/i.test(t)&&!/no room for its song|retrying/i.test(t)).concat(log.filter(t=>/^Out of room with the music pack/.test(t))).map(t=>t.replace(/\.$/,''))
+    const left=lastLog.filter(t=>/, keeping the|no room/i.test(t)&&!/no room for its song|retrying/i.test(t)).concat(log.filter(t=>/^Out of room with the (music pack|theme music)/.test(t))).map(t=>t.replace(/\.$/,''))
       .concat(moved.map(n=>n+' set to Default: no room for its song'));
     if(missed.length&&State.assign){ if(!State.badSlots) State.badSlots=new Set();
       missed.forEach(m=>{ delete State.assign[m.key]; State.badSlots.add(m.key); }); State.autoDefaulted=moved; savePicks(); State.emit('assign'); }

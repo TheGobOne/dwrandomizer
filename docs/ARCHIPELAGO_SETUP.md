@@ -50,6 +50,8 @@ DWR:
   theme_music: true
 ```
 
+`theme` is `classic`, `winter`, `dw2`, `dw3`, `dw4`, `zelda2`, `classic_dw` or `random` (`random` never picks `classic_dw`). `theme_music` is `false` (off), `true` (on, the music of the theme) or `random_set` (the seed picks the DW2, DW3, DW4 or Zelda II music). `theme_music: random` is a coin flip between `false` and `true`, not `random_set`.
+
 Paste your own flag string in place of the example. Use "Copy full code" in the Archipelago tab on the site. Your personal options (such as Disable Music, Disable Red Flashes, Theme and Theme Music) carry into the YAML from the site; Player Sprite is not stored in the YAML.
 
 The Flags box, Copy and the page link hold gameplay flags only, so they leave out personal options such as Disable Red Flashes, Disable Spell Flashing and Disable Screen Shake, and the Archipelago ROM then has them off. Archipelago rejects these 7 flags when they are on: Random Chest Locations, Stair Shuffle, Cursed Princess, Three's Company, Radish Finish, Disguised Dragonlord and Zelda II Map. A flag set to Random is turned off instead, with a warning in the generation log. Under the Flags box, a line counts the rejected flags that are on, and the Archipelago tab names them.

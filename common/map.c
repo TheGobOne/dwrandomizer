@@ -592,6 +592,14 @@ static BOOL spot_cuts_land(dw_map *map, int x, int y)
 }
 
 /* Extra rules for where a town or cave may go on a random map. */
+/* Charlock's moat (3 tiles out from the castle) is the swamp the open bridge crosses, so places and the token stay out. */
+static BOOL in_charlock_moat(const dw_map *map, int x, int y)
+{
+    const dw_warp *charlock = &map->warps_from[WARP_CHARLOCK];
+
+    return abs(x - charlock->x) <= 3 && abs(y - charlock->y) <= 3;
+}
+
 static BOOL new_biome_spot(dw_map *map, int x, int y)
 {
     const dw_warp *charlock = &map->warps_from[WARP_CHARLOCK];
@@ -612,6 +620,8 @@ static BOOL new_biome_spot(dw_map *map, int x, int y)
     dx = x - (charlock->x + 3);
     dy = y - charlock->y;
     if (abs(dx) + abs(dy) <= 1)
+        return FALSE;
+    if (OPEN_CHARLOCK(map) && in_charlock_moat(map, x, y))
         return FALSE;
     /* The Lake island is Charlock's alone. */
     if (BIOME(map) == BIOME_LAKE) {
@@ -3307,7 +3317,8 @@ retry_map:
     if (RANDOM_MAP(rom) || SHUFFLE_CHESTS(rom)) {
         /* The token can't be under a pier or any other entrance, where the hero never stands. */
         for (i = 0; is_entrance(rom->map.tiles[rom->search_table->x[0]][rom->search_table->y[0]]) ||
-                rom->map.tiles[rom->search_table->x[0]][rom->search_table->y[0]] == TILE_BRIDGE; i++) {
+                rom->map.tiles[rom->search_table->x[0]][rom->search_table->y[0]] == TILE_BRIDGE ||
+                (OPEN_CHARLOCK(rom) && in_charlock_moat(&rom->map, rom->search_table->x[0], rom->search_table->y[0])); i++) {
             if (i > 1000 || !map_find_land(&rom->map, largest, next, &rom->search_table->x[0],
                     &rom->search_table->y[0], TRUE))
                 goto retry_map;

@@ -143,11 +143,18 @@ class HandCopies(unittest.TestCase):
     def test_site_theme_lists_match_c(self):
         src = open(os.path.join(ROOT, "common", "themes.c"), encoding="utf-8").read()
         c_names = [n for n in re.findall(r'"([^"]*)"', re.search(r"dwr_theme_names\[\]\s*=\s*\{(.*?)\}", src, re.S).group(1))
-                   if n != "Random"]   # only the CLI and AP offer Random
-        options = re.findall(r'"([^"]*)"', re.search(r'\["theme","Theme",.*?"s",\[([^\]]*)\]\]', SITE).group(1))
-        slugs = re.findall(r"'([^']*)':", re.search(r"AP_THEME_SLUG=\{([^}]*)\}", SITE).group(1))
+                   if n != "Random"]   # Random's place in the list differs per layer, so compare without it
+        options = [n for n in re.findall(r'"([^"]*)"', re.search(r'\["theme","Theme",.*?"s",\[([^\]]*)\]\]', SITE).group(1)) if n != "Random"]
+        slugs = [n for n in re.findall(r"'([^']*)':", re.search(r"AP_THEME_SLUG=\{([^}]*)\}", SITE).group(1)) if n != "Random"]
         self.assertEqual(options, c_names)
         self.assertEqual(slugs, c_names)
+
+    def test_site_theme_music_sets_match_c(self):
+        src = open(os.path.join(ROOT, "common", "theme_music_data.h"), encoding="utf-8").read()
+        c_sets = re.findall(r'\{ "([^"]+)", tm_\w+_songs,', re.search(r"dwr_theme_music_sets\[\]\s*=\s*\{(.*?)\n\};", src, re.S).group(1))
+        site = re.findall(r"'([^']*)'", re.search(r"THEME_MUSIC_THEMES=new Set\(\[([^\]]*)\]\)", SITE).group(1))
+        self.assertEqual(len(c_sets), 4)
+        self.assertEqual(site, c_sets)
 
     def test_gob_standard_copies_match(self):
         site = re.search(r"\{name:'Gob Standard',flags:'([A-Z2-7]+)'\}", SITE).group(1)

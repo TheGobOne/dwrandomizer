@@ -121,7 +121,7 @@ Swap Alefgard's palettes, tiles, NPCs, soundtrack, and NES sound effects with 1 
       <h3><img src="site/sprites/Link.png" width="22" alt=""> Worlds &amp; Map Generation</h3>
       <ul>
         <li><strong>13 Generated Biomes:</strong> Continents (Remix), Caldera, Wasteland, Riverlands, Lake, Earth, Westeros, Highlands, Provinces, Isles, Serpent, Labyrinth, and Fjords.</li>
-        <li><strong>Zelda II Map &amp; Shuffle (BETA):</strong> Play on the Zelda II overworld, or run Lite/Deep town &amp; cave shuffle with optional Lock Tantegel.</li>
+        <li><strong>Zelda II Map &amp; Shuffle:</strong> Play on the Zelda II overworld, or run Lite/Deep town &amp; cave shuffle with optional Lock Tantegel.</li>
         <li><strong>Safe Start &amp; Charlock Safety:</strong> Clear swamp within 3 tiles of Tantegel and keep Erdrick's Sword out of Charlock chests.</li>
       </ul>
     </td>
@@ -223,7 +223,7 @@ Follow **[docs/ARCHIPELAGO_SETUP.md](docs/ARCHIPELAGO_SETUP.md)** for full setup
 
 | Feature | Summary |
 |---|---|
-| **Themes** | 6 visual themes (`Classic`, `Winter`, `Dragon Warrior II`, `Dragon Warrior III`, `Dragon Warrior IV`, `Zelda II`) plus `Random`, with custom NES palettes, tiles, NPCs, and built-in Theme Music & SFX (`DW2`, `DW3`, `DW4`, `Zelda II`). |
+| **Themes** | 7 visual themes (`Classic`, `Winter`, `Dragon Warrior II`, `Dragon Warrior III`, `Dragon Warrior IV`, `Zelda II`, `Classic (DW)` for the Dragon Warrior look on the Zelda II map) plus `Random`, with custom NES palettes, tiles, NPCs, and built-in Theme Music & SFX (`DW2`, `DW3`, `DW4`, `Zelda II`, or Random to let the seed pick 1). |
 | **Custom Music** | Load a JSON5 pack of FamiTracker modules; tagged scenes and events play your songs. |
 | **Biome** | 13 generated map shapes: Continents (Remix), Caldera, Wasteland, Riverlands, Lake, Earth, Westeros, Highlands, Provinces, Isles, Serpent, Labyrinth, and Fjords (requires Generated Map). |
 | **Safe Start** | Swamp within 3 tiles of Tantegel becomes grass (except within 3 tiles of Charlock). |
@@ -241,8 +241,8 @@ Follow **[docs/ARCHIPELAGO_SETUP.md](docs/ARCHIPELAGO_SETUP.md)** for full setup
 | **Fast Hills** | A step onto a hill takes as long as a step onto grass. |
 | **No Sword in Charlock** | Erdrick's Sword is never in a chest in Charlock Castle. |
 | **Bigger Radiant** | Radiant's full radius-7 light lasts 160 steps before shrinking (twice the original 80) and starts growing from radius 5 in a cave instead of 3. |
-| **Zelda II Map (BETA)** | Uses the Zelda II overworld map. Cannot combine with Generated Map. |
-| **Shuffle (BETA)** | Lite or Deep shuffle of towns and caves on the Vanilla or Zelda II map, plus Lock Tantegel. Cannot combine with Generated Map. |
+| **Zelda II Map** | Uses the Zelda II overworld map. Cannot combine with Generated Map. |
+| **Shuffle** | Lite or Deep shuffle of towns and caves on the Vanilla or Zelda II map, plus Lock Tantegel. Cannot combine with Generated Map. |
 | **Disable Cursor Blink** | Keeps the menu cursor arrow solid instead of blinking. |
 | **Fast Flute** | Plays only the climbing scale from the Fairy Flute song, with or without Speed Hacks. |
 | **Discard Flute** | With a full inventory, lets you drop the flute for a new item or sell it to a shop for 1 G. |

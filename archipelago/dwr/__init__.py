@@ -172,7 +172,7 @@ class DWRWorld(World):
         theme_val = getattr(theme_opt, "value", 0) if theme_opt is not None else 0
         theme_slug = theme_slug_for(theme_val)
         tm_opt = getattr(self.options, "theme_music", None)
-        theme_music_on = bool(getattr(tm_opt, "value", 1)) if tm_opt is not None else True
+        theme_music = int(getattr(tm_opt, "value", 1)) if tm_opt is not None else 1   # 0 off, 1 on, 2 random set
         lines = [
             f"slot {self.multiworld.player_name[player]}",
             f"flags {self.flags_text}",
@@ -182,7 +182,7 @@ class DWRWorld(World):
         ]
         if theme_slug != "classic":
             lines.append(f"theme {theme_slug}")
-        lines.append(f"theme_music {1 if theme_music_on else 0}")
+        lines.append(f"theme_music {theme_music}")
         for location in self.multiworld.get_locations(player):
             if location.address is None or location.item is None:
                 continue
