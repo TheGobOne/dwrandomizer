@@ -39,7 +39,7 @@ class RejectedFlags(unittest.TestCase):
         self.assertEqual(site_bits, apworld_bits)
 
 
-GOB_STANDARD = "IVIAAFSEKADQAMAAKACYKYAQAAABKCAEAAIBQAEM74QW"
+GOB_STANDARD = "IVIAAFSEKADQCIAACACYKYAAAAABKCAEAAIBQAEIBEQW"
 
 
 def with_bits(code, byte, mask, value):
@@ -95,7 +95,7 @@ def _with(code, byte, clear, value):
 
 
 class UnknownValues(unittest.TestCase):
-    GOB = "IVIAAFSEKADQAMAAKACYKYAQAAABKCAEAAIBQAEM74QW"
+    GOB = "IVIAAFSEKADQCIAACACYKYAAAAABKCAEAAIBQAEIBEQW"
 
     def test_a_normal_code_has_none(self):
         self.assertEqual(flags.unknown_values(self.GOB), [])

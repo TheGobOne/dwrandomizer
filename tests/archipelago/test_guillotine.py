@@ -24,7 +24,7 @@ if not HAVE and os.environ.get("DWR_REQUIRE_CLI"):
     raise RuntimeError("test_guillotine needs the CLI and the vanilla ROM")
 
 BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
-GOB = "IVIAAFSEKADQAMAAKACYKYAQAAABKCAEAAIBQAEM74QW"   # Gob Standard; byte 24 bit 0x80 is NPC Guillotine
+GOB = "IVIAAFSEKADQCIAACACYKYAAAAABKCAEAAIBQAEIBEQW"   # Gob Standard; byte 24 bit 0x80 is NPC Guillotine
 CALL_SITE = 0xD11E      # JSR $C04A in the talk code, which the flag points at the routine
 ORIGINAL = 0xC04A
 TABLE = 0x0300          # where the model puts the map's NPC table
