@@ -591,8 +591,8 @@ static BOOL spot_cuts_land(dw_map *map, int x, int y)
     return FALSE;
 }
 
-/* Extra rules for where a town or cave may go on a random map. */
-/* Charlock's moat (3 tiles out from the castle) is the swamp the open bridge crosses, so places and the token stay out. */
+/* The 3-tile box around Charlock: the swamp ring the open bridge crosses, then water and the block ring.
+ * Places and the token stay out of it on a generated map. */
 static BOOL in_charlock_moat(const dw_map *map, int x, int y)
 {
     const dw_warp *charlock = &map->warps_from[WARP_CHARLOCK];
@@ -600,6 +600,7 @@ static BOOL in_charlock_moat(const dw_map *map, int x, int y)
     return abs(x - charlock->x) <= 3 && abs(y - charlock->y) <= 3;
 }
 
+/* Extra rules for where a town or cave may go on a random map. */
 static BOOL new_biome_spot(dw_map *map, int x, int y)
 {
     const dw_warp *charlock = &map->warps_from[WARP_CHARLOCK];
@@ -3157,7 +3158,6 @@ static BOOL places_reachable(dw_rom *rom)
 static void safe_start(dw_map *map)
 {
     const dw_warp *t = &map->warps_from[WARP_TANTEGEL];
-    const dw_warp *c = &map->warps_from[WARP_CHARLOCK];
     static const struct { dw_warp_index warp; int town; } towns[] = {
         {WARP_BRECCONARY, BRECCONARY}, {WARP_GARINHAM, GARINHAM}, {WARP_KOL, KOL},
         {WARP_RIMULDAR, RIMULDAR}, {WARP_CANTLIN, CANTLIN}, {WARP_HAUKSNESS, HAUKSNESS}};
@@ -3174,7 +3174,7 @@ static void safe_start(dw_map *map)
         for (x = t->x - SAFE_START_RADIUS; x <= t->x + SAFE_START_RADIUS; x++) {
             if (map_ob(x) || map_ob(y))
                 continue;
-            if (abs(x - c->x) <= 3 && abs(y - c->y) <= 3)
+            if (in_charlock_moat(map, x, y))
                 continue;
             if (map->tiles[x][y] == TILE_SWAMP)
                 map->tiles[x][y] = TILE_GRASS;
@@ -3318,7 +3318,7 @@ retry_map:
         /* The token can't be under a pier or any other entrance, where the hero never stands. */
         for (i = 0; is_entrance(rom->map.tiles[rom->search_table->x[0]][rom->search_table->y[0]]) ||
                 rom->map.tiles[rom->search_table->x[0]][rom->search_table->y[0]] == TILE_BRIDGE ||
-                (OPEN_CHARLOCK(rom) && in_charlock_moat(&rom->map, rom->search_table->x[0], rom->search_table->y[0])); i++) {
+                (RANDOM_MAP(rom) && OPEN_CHARLOCK(rom) && in_charlock_moat(&rom->map, rom->search_table->x[0], rom->search_table->y[0])); i++) {
             if (i > 1000 || !map_find_land(&rom->map, largest, next, &rom->search_table->x[0],
                     &rom->search_table->y[0], TRUE))
                 goto retry_map;

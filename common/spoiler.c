@@ -1367,6 +1367,7 @@ static void emit_flags_json(sbuf *sb, dw_rom *rom)
     emit_tri(sb, &first, rom, "Gameplay", "Heal/Hurt Before \"More\"", 2, 6, TRUE);
     emit_tri(sb, &first, rom, "Gameplay", "Stair Shuffle", 2, 2, TRUE);
     emit_juef_tri(sb, &first, "Gameplay", "Random Spell Costs", t[23] & 3, RANDOM_SPELL_COSTS(rom));
+    emit_flag(sb, &first, "Gameplay", "Randomize Flute Music", RANDOMIZE_FLUTE_MUSIC(rom) ? "On" : "Off", RANDOMIZE_FLUTE_MUSIC(rom) != 0, FALSE);
     {
         uint8_t tv = (t[24] & 0x1c) >> 2, rv = BUILD_OPTIONS(rom);
         emit_flag(sb, &first, "Gameplay", "Build Options", rv < 4 ? build_names[rv] : "?", rv != 0, tv == 4);
@@ -1533,14 +1534,16 @@ static void emit_flags_json(sbuf *sb, dw_rom *rom)
         char label[48];
         theme_music_label(label, sizeof label);
         BOOL rolled = dwr_get_theme_music() == 2 && !DISABLE_MUSIC(rom);
-        if (rolled && !theme_mus)   /* Random picked Classic: no theme music was loaded */
-            snprintf(label, sizeof label, "Random: %s", custom_music_random_theme(rom->seed));
-        emit_flag(sb, &first, "Cosmetic", "Theme Music", theme_mus || rolled ? label : "Off", theme_mus || rolled,
-                  dwr_get_theme_music() == 2);
+        if (rolled && !theme_mus) {   /* Random picked Classic, or its set was left out for lack of room */
+            const char *pick = custom_music_random_theme(rom->seed);
+            snprintf(label, sizeof label, strcmp(pick, "Classic") ? "Random: %s (left out, no room)" : "Random: %s", pick);
+        }
+        emit_flag(sb, &first, "Cosmetic", "Theme Music", theme_mus || rolled ? label : "Off",
+                  theme_mus || (rolled && !strstr(label, "left out")),
+                  rolled || (dwr_get_theme_music() == 1 && theme_mus && dwr_theme_is_random()));   /* On follows a rolled theme */
     }
     emit_flag(sb, &first, "Cosmetic", "Show Death Counter", DEATH_COUNTER(rom) ? "On" : "Off", DEATH_COUNTER(rom) != 0, FALSE);
     emit_flag(sb, &first, "Cosmetic", "Randomize Music", RANDOMIZE_MUSIC(rom) ? "On" : "Off", RANDOMIZE_MUSIC(rom) != 0, FALSE);
-    emit_flag(sb, &first, "Cosmetic", "Randomize Flute Music", RANDOMIZE_FLUTE_MUSIC(rom) ? "On" : "Off", RANDOMIZE_FLUTE_MUSIC(rom) != 0, FALSE);
     emit_flag(sb, &first, "Cosmetic", "Disable Music", DISABLE_MUSIC(rom) ? "On" : "Off", DISABLE_MUSIC(rom) != 0, FALSE);
     emit_flag(sb, &first, "Cosmetic", "Don't Mute Jingles", DONT_MUTE_JINGLES(rom) ? "On" : "Off", DONT_MUTE_JINGLES(rom) != 0, FALSE);
     {

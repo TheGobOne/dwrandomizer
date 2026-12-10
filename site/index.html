@@ -1183,14 +1183,14 @@ const slotKey=(group,name)=>group+'/'+name;
 const hasTag=(song,tags)=>song.uses.some(u=>tags.some(t=>t.toLowerCase()===String(u).toLowerCase()));
 const THEME_MUSIC_THEMES=new Set(['Dragon Warrior II','Dragon Warrior III','Dragon Warrior IV','Zelda II']);
 function selectedMusicTheme(){ let t=State.find('theme')[4][State.v.theme|0]||'Classic'; if(t==='Random') return 'Random'; /* the seed may pick a theme with music */ return THEME_MUSIC_THEMES.has(t)?t:''; }
-function themeMusicName(){ const tm=State.v.thememusic|0; if(!tm) return ''; if(tm===2) return 'a random soundtrack'; const raw=State.find('theme')[4][State.v.theme|0]||'Classic'; if(raw==='Random') return State.pack?'':'the random theme\'s music'; /* a loaded pack wins over an auto-picked theme */ return THEME_MUSIC_THEMES.has(raw)?raw:''; }
+function themeMusicName(){ const tm=State.v.thememusic|0; if(!tm) return ''; if(tm===2) return 'a random soundtrack'; const raw=State.find('theme')[4][State.v.theme|0]||'Classic'; if(raw==='Random') return State.pack?'':'the random theme\'s music (if it has any)'; /* a loaded pack wins over an auto-picked theme */ return THEME_MUSIC_THEMES.has(raw)?raw:''; }
 function assignedCount(){ return Object.entries(State.assign||{}).filter(([k,v])=>v!=='').length; }
 function trackBox(){
   const box=el('div',{class:'trackbox'});
   const only=el('input',{type:'checkbox',id:'taggedonly'}); only.checked=State.taggedOnly!==false;
   only.addEventListener('change',()=>{ State.taggedOnly=only.checked; paint(); });
   const cols=el('div',{class:'trackcols'});
-  const packOff=()=>!!(State.v.nomusic|0)||!!themeMusicName();
+  const packOff=()=>!!(State.v.nomusic|0)||((State.v.thememusic|0)!==2&&!!themeMusicName());
   function fill(sel,group,slot){ const songs=State.pack?State.pack.songs:[], key=slotKey(group,slot[0]), cur=(State.assign||{})[key]??'';
     const tagged=[],other=[]; songs.forEach((s,i)=>(hasTag(s,slot[1])?tagged:other).push(i));
     const opt=i=>el('option',{value:i,text:songs[i].name});
@@ -1235,7 +1235,7 @@ function packControls(){
   function unknownTags(p){ const seen=new Set(); p.songs.forEach(s=>s.uses.forEach(u=>seen.add(String(u).toLowerCase())));
     return [...seen].filter(u=>!KNOWN_TAGS.has(u)).sort(); }
   function paint(){ const p=State.pack, tm=themeMusicName();
-    if(!p){ status.classList.toggle('warn',!!tm&&!State.v.nomusic); status.textContent=tm&&!State.v.nomusic?('Theme Music is on for '+tm+'. Custom music packs are disabled while Theme Music is on.'):'No pack loaded. Game music plays as normal.'; return; }
+    if(!p){ status.classList.toggle('warn',!!tm&&!State.v.nomusic); status.textContent=tm&&!State.v.nomusic?('Theme Music is on for '+tm+'. '+((State.find('theme')[4][State.v.theme|0]||'')==='Random'?'A loaded music pack plays instead, since the theme was picked by the seed.':'Custom music packs are disabled while Theme Music is on.')):'No pack loaded. Game music plays as normal.'; return; }
     const all=unknownTags(p), gone=all.filter(u=>OLD_TAGS[u]==='(removed)'), bad=all.filter(u=>OLD_TAGS[u]!=='(removed)'), old=bad.filter(u=>OLD_TAGS[u]);
     status.classList.toggle('warn',!!(State.v.nomusic||tm||bad.length||gone.length));
     const head=State.v.nomusic?'Disable Music is on, so the pack is left out of the ROM. ':tm?('Theme Music is on for '+tm+', so the custom music pack is disabled. '):'';
@@ -1279,7 +1279,7 @@ const DEPENDS={
   three:{blockedBy:['freecharlock']}, cursed:{blockedBy:['freecharlock']},
   radish:{blockedBy:['freecharlock']}, disguised:{blockedBy:['freecharlock']},
   noarmor:{forcedOnBy:['freecharlock']}, nosword:{forcedOnBy:['freecharlock']},
-  thememusic:{needs:'theme', ok:()=>(State.v.thememusic|0)===2||!!selectedMusicTheme(), watch:['z2map','maptype'], label:'a theme with music (DW2, DW3, DW4, Zelda II), or Random'}
+  thememusic:{needs:'theme', ok:()=>(State.v.thememusic|0)===2||!!selectedMusicTheme(), label:'a theme with music (DW2, DW3, DW4, Zelda II), or Random'}
 };
 /* The one list of names a dependency tag can point at. */
 const DEP_NAME={map:'Map Style: Generated',z2map:'Map Style: Zelda II',z2shuffle:'Shuffle',spells:'Random Spell Learning',quickspell:'Quick Spell',guards:'Treasure Guards',nomusic:'Disable Music',sale:'Summer Sale',runmech:'Run Mechanics',freecharlock:'Free Charlock'};
@@ -1590,7 +1590,7 @@ function buildOnce(spoiler,gameplayOnly){
   const theme=gameplayOnly?'Classic':(State.find('theme')[4][State.v.theme|0]||'Classic');
   FS.writeFile('/input.nes',State.rom.bytes);
   Module.ccall('custom_music_clear',null,[],[]);
-  const effectiveThemeMusic=!!themeMusicName();
+  const effectiveThemeMusic=(State.v.thememusic|0)!==2&&!!themeMusicName();   /* Random: C keeps the pack on a Classic pick */
   const picks=(State.pack&&!effectiveThemeMusic)?chosenPack(seed):{count:0};
   if(picks.count){
     FS.writeFile('/pack.json5',picks.text);

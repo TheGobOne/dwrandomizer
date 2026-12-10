@@ -17,7 +17,7 @@ Changes since 1.7.1.
 - The site's Theme list has Random. It picks 1 of the 6 themes from the seed, the same pool as the command line.
 - Theme Music is Off, On or Random. Random picks Dragon Warrior II, III or IV, or Zelda II music, or the original music (Classic), from the seed, whatever the theme. The spoiler log shows it as Random: <soundtrack>.
 - Archipelago: `theme_music: random_set` picks the same way.
-- Randomize Flute Music is a gameplay flag again, not a personal option, so it is part of the seed (the songs differ in length). With Theme Music on, the flute song stays the vanilla one.
+- Randomize Flute Music is a gameplay flag again, not a personal option, so it is part of the seed (the songs differ in length). Theme Music never replaces the flute song, so a Randomize Flute Music song still plays.
 
 ## Generated map
 

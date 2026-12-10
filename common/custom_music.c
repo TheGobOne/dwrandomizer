@@ -1579,7 +1579,7 @@ static BOOL apply_music(dw_rom *rom)
             int idx;
             if (tj->request_id < 0x11 || tj->request_id > 0x1a || tj->request_id == REQUEST_BATTLE_RESUME)
                 continue;
-            /* The flute song stays vanilla under Theme Music, whatever Fast Flute or Randomize Flute Music say, so its length does not depend on a personal option. */
+            /* Theme Music never replaces the flute song, whatever Fast Flute or Randomize Flute Music say. */
             if (tj->request_id == 0x12)
                 continue;
             if (!tj->data || tj->size < 16 || !module_ok(tj->data, tj->size))

@@ -4028,8 +4028,9 @@ void zoom_and_whistle(dw_rom *rom)
 
     /* The coordinate loader with its tables, the inn code and the flute code (81 bytes, 125 with the flute) go in
      * bank 7 behind far calls, which leaves the fixed bank its room for the music wait loop. Only when bank 7 is
-     * full do they go in the fixed bank, called with jsr. Each far call runs right before a vanilla brk 04 17
-     * ($DB29, $D8E1) or right after one ($DDBC), so the zero page the far call uses holds nothing there.
+     * full do they go in the fixed bank, called with jsr. Each far call runs right before a brk 04 17
+     * ($DB29, and the inn stub's own copy of the one at $D8E1) or right after one ($DDBC), so the zero page the far
+     * call uses holds nothing there.
      * Layout: loader (25), x and y tables (14), inn maps (5), visited bits (7), inn (30), flute (44). */
     {
         const int n_load = 51, n_inn = 30, n_flute = WARP_WHISTLE(rom) ? 44 : 0;
@@ -6632,8 +6633,8 @@ static uint64_t dwr_randomize_once(const char* input_file, uint64_t seed, char *
          * Classic is one of the picks: no theme music, so the game's own music (or a loaded pack) stays. */
         const char *set = custom_music_random_theme(rom->seed);
         printf("Theme Music: Random picked %s.\n", set);
-        if (strcmp(set, "Classic"))
-            custom_music_load_theme(set);
+        if (strcmp(set, "Classic") && !custom_music_load_theme(set))
+            printf("Theme Music: Random's %s was left out (no room), keeping the original music.\n", set);
     } else if (dwr_get_theme_music() && !DISABLE_MUSIC(rom)) {
         if (!dwr_theme_is_explicit() && custom_music_has_user_pack())
             printf("Keeping loaded custom music pack (theme %s was auto-selected).\n", dwr_get_theme());

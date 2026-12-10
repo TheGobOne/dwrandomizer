@@ -821,8 +821,8 @@ const NAV_GROUPS = [
     title: "World & Maps",
     tabs: [
       { id: "overworld", label: "World Map",  badge: () => ({ text: "120x120" }) },
-      { id: "floors",    label: "Floor Maps", badge: () => ({ text: String(D.floors.length) }) },
-      { id: "places",    label: "Places",     badge: () => ({ text: String(D.places.length) }) },
+      { id: "floors",    label: "Floor Maps", badge: () => ({ text: veilMode ? "\u2022" : String(D.floors.length) }) },
+      { id: "places",    label: "Places",     badge: () => ({ text: veilMode ? "\u2022" : String(D.places.length) }) },
       {
         id: "stairs", label: "Dungeons",
         badge: () => (!veilMode && D.stairs.shuffled) ? { text: "SHUFFLED", hl: true } : { text: "4" }
@@ -844,7 +844,7 @@ const NAV_GROUPS = [
           return { text: `${done}/${total}` };
         }
       },
-      { id: "shops", label: "Shops & Inns", badge: () => ({ text: String(D.shops.length) }) },
+      { id: "shops", label: "Shops & Inns", badge: () => ({ text: veilMode ? "\u2022" : String(D.shops.length) }) },
     ],
   },
   {
@@ -2825,7 +2825,7 @@ function renderFlags() {
   const musicMode = D.special.music.disabled
     ? "Disabled"
     : hasThemeMusic
-      ? (customTracks.length ? `Theme Music: ${themeMusicLabel} (${customTracks.length} ${customTracks.length === 1 ? "track" : "tracks"})` : `Theme Music: ${themeMusicLabel}`)
+      ? (customTracks.length ? `${themeMusicLabel.startsWith("Random: ") ? "Theme Music " : "Theme Music: "}${themeMusicLabel} (${customTracks.length} ${customTracks.length === 1 ? "track" : "tracks"})` : `${themeMusicLabel.startsWith("Random: ") ? "Theme Music " : "Theme Music: "}${themeMusicLabel}`)
       : hasCustomPack
         ? (customTracks.length ? `Custom Music Pack (${customTracks.length} ${customTracks.length === 1 ? "track" : "tracks"})` : "Custom Music Pack")
         : D.special.music.randomized ? "Randomized" : "Vanilla";
