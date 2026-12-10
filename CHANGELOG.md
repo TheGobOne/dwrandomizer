@@ -1,3 +1,11 @@
+# 1.7.2 - Charlock timer, Classic on the Zelda II map, Theme Music Random #
+
+* Running away from a battle no longer keeps the battle timer running, so Charlock and field times are right. Every seed gets a new checksum.
+* Classic keeps the Dragon Warrior look on the Zelda II map. Pick the Zelda II theme for the Zelda II look.
+* Theme Music is Off, On or Random. Random picks Dragon Warrior II, III or IV, Zelda II or the original music from the seed. The site's Theme list has Random.
+* Randomize Flute Music is a gameplay flag again, so it is part of the seed.
+* With Open Charlock on a Generated Map, towns, caves and the token no longer land in Charlock's moat.
+
 # 1.7.1 - Zelda II out of beta, spoiler and seed fixes #
 
 * Zelda II Map is no longer BETA. Dragon Warrior III and IV roads on the Zelda II map are sand-colored, so they no longer read as sea.

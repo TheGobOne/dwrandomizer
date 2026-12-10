@@ -2097,7 +2097,7 @@ function heroWin(){
   return el('section',{class:'win herowin'},el('h2',{text:'Sprite'}),pic,el('div',{class:'herosel'},prev,s,next),animRow);
 }
 scr.append(...skipLinks(),
- el('section',{class:'win title'},el('h1',null,'DRAGON WARRIOR RANDOMIZER - ',el('span',{class:'gobone',text:'THEGOBONE'}),' REMIX V1.7.1')),
+ el('section',{class:'win title'},el('h1',null,'DRAGON WARRIOR RANDOMIZER - ',el('span',{class:'gobone',text:'THEGOBONE'}),' REMIX V1.7.2')),
  el('section',{class:'win'},el('h2',{text:'Setup'}),
    el('div',{class:'idrow'},el('div',{class:'idfields'},el('div',{class:'row romrow'},el('label',{text:'ROM'}),rb.label,rb.input,rb.name,rb.status,rb.forget),el('div',{class:'row flagsrow'},el('label',{for:'flags',text:'Flags'}),fb.flags),fb.ap,
    el('div',{class:'row seedrow'},el('label',{for:'seed',text:'Seed'}),fb.seed,fb.rnd,fb.err),
@@ -2117,6 +2117,13 @@ const apCount=()=>{ const s=el('span',{class:'count apmark'}); const p=()=>{ con
   s.replaceChildren(bad?'✗':'✓',el('span',{class:'sr',text:bad?' a flag Archipelago refuses is on':' ok'})); }; State.on(p); p(); return s; };
 /* Patch notes. Put each new update first in CHANGELOG with a new id: the tab glows for anyone who has not opened that id yet. */
 const CHANGELOG=[
+  {id:'2026-12-10-1.7.2',title:'Version 1.7.2',notes:[
+    'Running away from a battle no longer keeps the battle timer running, so Charlock and field times are right. Every seed gets a new checksum.',
+    'Classic keeps the Dragon Warrior look on the Zelda II map. Pick the Zelda II theme for the Zelda II look.',
+    'Theme Music is Off, On or Random. Random picks Dragon Warrior II, III or IV, Zelda II or the original music from the seed. The Theme list has Random.',
+    'Randomize Flute Music is a gameplay flag again, so it is part of the seed.',
+    'With Open Charlock on a Generated Map, towns, caves and the token no longer land in Charlock\'s moat.',
+  ]},
   {id:'2026-12-09-1.7.1',title:'Version 1.7.1',notes:[
     'Spoiler Log on gives a different world for the same flags and seed, so a racer cannot build a spoiler log for a race seed.',
     'Zelda II Map is no longer BETA. Dragon Warrior III and IV roads on the Zelda II map are sand-colored, so they no longer read as sea.',

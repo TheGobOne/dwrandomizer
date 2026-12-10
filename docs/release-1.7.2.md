@@ -1,4 +1,4 @@
-# Dragon Warrior Randomizer, TheGobOne Remix 1.7.2 (draft)
+# Dragon Warrior Randomizer, TheGobOne Remix 1.7.2
 
 Build your own ROM at https://thegobone.github.io/dwrandomizer/ (you supply your own vanilla Dragon Warrior ROM).
 

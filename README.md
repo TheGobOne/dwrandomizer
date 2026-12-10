@@ -1,7 +1,7 @@
 <div align="center">
 
 <a href="https://thegobone.github.io/dwrandomizer/">
-  <img src="docs/assets/banner.svg" alt="Dragon Warrior Randomizer - TheGobOne Remix v1.7.1" width="920">
+  <img src="docs/assets/banner.svg" alt="Dragon Warrior Randomizer - TheGobOne Remix v1.7.2" width="920">
 </a>
 
 <br>
@@ -47,8 +47,9 @@
   <img src="docs/assets/divider.svg" alt="" width="920">
 </div>
 
-## <img src="site/sprites/Red%20Slime.png" width="24" alt=""> What's New in v1.7.1
+## <img src="site/sprites/Red%20Slime.png" width="24" alt=""> What's New in v1.7.2
 
+- **v1.7.2 — Patch:** Running away from a battle no longer keeps the battle timer running (every seed gets a new checksum), Classic keeps the Dragon Warrior look on the Zelda II map, Theme Music can be Random, Randomize Flute Music is gameplay again, and Open Charlock keeps places out of Charlock's moat. → [Release Notes](docs/release-1.7.2.md)
 - **v1.7.1 — Patch:** Zelda II Map is no longer BETA, Dragon Warrior III and IV roads on the Zelda II map no longer read as sea, a swamp key fix for seeds where Garinham is on another land mass, a Spoiler Log build gets its own world so race seeds stay safe, more personal options, and spoiler log and site fixes. → [Release Notes](docs/release-1.7.1.md)
 - **v1.7 — Seed Summary, Zelda II Roads & Interiors:** A 1-screen Seed Summary after the ending with new stats and timers, Safe Roads, darker terracotta Zelda II interiors and rotated bridges, re-leveled theme music, name entry wrapping and preset resets, and Archipelago theme fixes. → [Release Notes](docs/release-1.7.md)
 - **v1.6.1 — Authentic Theme SFX:** Fixed Dragon Warrior II, III, and IV Theme Music sound effects so Spell Cast, Outside, Return, and Critical Hit match their authentic NES sounds. → [Release Notes](docs/release-1.6.1.md)
