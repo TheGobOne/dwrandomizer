@@ -223,7 +223,7 @@ Follow **[docs/ARCHIPELAGO_SETUP.md](docs/ARCHIPELAGO_SETUP.md)** for full setup
 
 | Feature | Summary |
 |---|---|
-| **Themes** | 7 visual themes (`Classic`, `Winter`, `Dragon Warrior II`, `Dragon Warrior III`, `Dragon Warrior IV`, `Zelda II`, `Classic (DW)` for the Dragon Warrior look on the Zelda II map) plus `Random`, with custom NES palettes, tiles, NPCs, and built-in Theme Music & SFX (`DW2`, `DW3`, `DW4`, `Zelda II`, or Random to let the seed pick 1). |
+| **Themes** | 6 visual themes (`Classic`, `Winter`, `Dragon Warrior II`, `Dragon Warrior III`, `Dragon Warrior IV`, `Zelda II`) plus `Random`, with custom NES palettes, tiles, NPCs, and built-in Theme Music & SFX (`DW2`, `DW3`, `DW4`, `Zelda II`, or Random to let the seed pick 1). |
 | **Custom Music** | Load a JSON5 pack of FamiTracker modules; tagged scenes and events play your songs. |
 | **Biome** | 13 generated map shapes: Continents (Remix), Caldera, Wasteland, Riverlands, Lake, Earth, Westeros, Highlands, Provinces, Isles, Serpent, Labyrinth, and Fjords (requires Generated Map). |
 | **Safe Start** | Swamp within 3 tiles of Tantegel becomes grass (except within 3 tiles of Charlock). |

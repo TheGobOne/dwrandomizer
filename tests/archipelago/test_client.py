@@ -763,32 +763,6 @@ class ThemeSlugs(unittest.TestCase):
         # Archipelago refuses a Choice that defines "random" ("cannot be manually assigned").
         self.assertNotIn("option_random", vars(W.Theme))
 
-    def test_classic_dw_reaches_the_cli(self):
-        W = _load_world()
-        self.assertEqual(W.theme_slug_for(W.Theme.option_classic_dw), "classic_dw")
-        src = open(os.path.join(ROOT, "common", "themes.c"), encoding="utf-8").read()
-        self.assertIn('same_ci(name, "classic_dw")', src)
-
-    def test_random_theme_never_picks_classic_dw(self):
-        """AP's own "random" drew from the 6 older themes; adding Classic (DW) must not change a roll."""
-        import random
-        W = _load_world()
-        values = sorted(v for k, v in vars(W.Theme).items() if k.startswith("option_"))
-        W.Theme.name_lookup = {v: k for k, v in vars(W.Theme).items() if k.startswith("option_")}
-        orig_init = W.Theme.__init__
-        W.Theme.__init__ = lambda self, value: setattr(self, "value", value)
-        try:
-            random.seed(11)
-            rolls = [W.Theme.from_text("Random").value for _ in range(300)]
-        finally:
-            W.Theme.__init__ = orig_init
-            del W.Theme.name_lookup
-        random.seed(11)
-        old = [random.choice(values[:6]) for _ in range(300)]
-        self.assertIn(W.Theme.option_classic_dw, values)   # the exclusion below proves nothing without it
-        self.assertNotIn(W.Theme.option_classic_dw, rolls)
-        self.assertEqual(rolls, old)
-
     def test_theme_music_values(self):
         """off/on/random_set are 0/1/2 (the .apdwr theme_music line); old YAML true/false still read as on/off."""
         W = _load_world()

@@ -16,7 +16,6 @@ const char *const dwr_theme_names[] = {
     "Dragon Warrior IV",
     "Zelda II",
     "Random",
-    "Classic (DW)",   /* after Random, so stored indexes and Random's draw stay the same */
 };
 
 #define THEME_CLASSIC 0
@@ -25,7 +24,6 @@ const char *const dwr_theme_names[] = {
 #define THEME_PUBLIC_CUSTOM_COUNT 4
 #define THEME_ZELDA2  (THEME_FIRST_CUSTOM + 3)
 #define THEME_RANDOM  (THEME_FIRST_CUSTOM + THEME_PUBLIC_CUSTOM_COUNT)
-#define THEME_CLASSIC_DW (THEME_RANDOM + 1)   /* Classic on every map: never Zelda II on the Zelda II map */
 
 /* Maps public custom theme slots (0..3) into dwr_custom_themes[] (keeps unfinished themes hidden). */
 static const int custom_theme_map[THEME_PUBLIC_CUSTOM_COUNT] = { 0, 1, 2, 6 };
@@ -70,8 +68,6 @@ static int find_theme(const char *name)
         return THEME_FIRST_CUSTOM + 2;
     if (same_ci(name, "zelda2") || same_ci(name, "z2"))
         return THEME_ZELDA2;
-    if (same_ci(name, "classic-dw") || same_ci(name, "classic_dw") || same_ci(name, "classicdw"))
-        return THEME_CLASSIC_DW;
     return -2;
 }
 
@@ -119,24 +115,13 @@ void dwr_resolve_theme(dw_rom *rom)
     resolved_theme_explicit = FALSE;
     if (idx < 0)
         idx = WINTER_THEME(rom) ? THEME_WINTER : THEME_CLASSIC;
-    if (idx == THEME_CLASSIC_DW) {
-        /* Classic tiles, but named for the log and spoiler; no theme music set has this name. */
-        resolved_theme_explicit = TRUE;
-        resolved_theme_idx = THEME_CLASSIC;
-        applied_theme = dwr_theme_names[THEME_CLASSIC_DW];
-        return;
-    }
     if (idx == THEME_RANDOM) {
         /* Classic, Winter or a custom theme, as Archipelago's random does. From the seed on a side stream, so a
-         * seed always gets the same theme and a retry keeps it; the main stream is untouched. Classic then
-         * follows the Zelda II map rule below, still auto-selected. */
+         * seed always gets the same theme and a retry keeps it; the main stream is untouched. Classic stays
+         * Classic on the Zelda II map too. */
         mt_push(rom->seed ^ UINT64_C(0x7468656d650001));
         idx = THEME_CLASSIC + (int)mt_rand(0, THEME_PUBLIC_CUSTOM_COUNT + 1);
         mt_pop();
-        if (idx <= THEME_CLASSIC && Z2_MAP(rom))
-            idx = THEME_ZELDA2;
-    } else if (idx <= THEME_CLASSIC && Z2_MAP(rom)) {
-        idx = THEME_ZELDA2;
     } else {
         resolved_theme_explicit = TRUE;
     }
@@ -209,8 +194,6 @@ void dwr_apply_theme(dw_rom *rom)
     resolved_theme_idx = -1;
     last_applied_theme_idx = idx;
 
-    if (applied_theme == dwr_theme_names[THEME_CLASSIC_DW])
-        printf("Applying %s theme...\n", applied_theme);   /* nothing to patch: the log says it was kept on purpose */
     if (idx <= THEME_CLASSIC || idx >= THEME_RANDOM)
         return;
 

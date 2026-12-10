@@ -13,23 +13,23 @@ Changes since 1.7.1.
 
 ## Themes and music
 
-- Classic (DW) is a new theme. It keeps the Dragon Warrior look on the Zelda II map too. Plain Classic still switches to the Zelda II look there.
-- Theme: Random on the site picks 1 of the 6 original themes, the same pool as the command line. Classic (DW) is not in the pool.
-- Theme Music is Off, On or Random. Random picks Dragon Warrior II, III or IV, or Zelda II music from the seed, whatever the theme.
-- Randomize Flute Music is a gameplay flag again, not a personal option, so it is part of the seed. With Theme Music on, the flute song stays the vanilla one.
+- Classic keeps the Dragon Warrior look on the Zelda II map. Before, Classic switched to the Zelda II tiles and music there. Pick the Zelda II theme for that look.
+- The site's Theme list has Random. It picks 1 of the 6 themes from the seed, the same pool as the command line.
+- Theme Music is Off, On or Random. Random picks Dragon Warrior II, III or IV, or Zelda II music, or the original music (Classic), from the seed, whatever the theme. The spoiler log shows it as Random: <soundtrack>.
+- Archipelago: `theme_music: random_set` picks the same way.
+- Randomize Flute Music is a gameplay flag again, not a personal option, so it is part of the seed (the songs differ in length). With Theme Music on, the flute song stays the vanilla one.
 
-## Zelda II map and shuffle
+## Generated map
 
-- Zelda II map, Shuffle and Lock Tantegel no longer say BETA in the command line race card, the build log, the spoiler log or the docs.
-- With Open Charlock on a Generated Map, towns, caves, the token and the Return point no longer land inside Charlock's moat.
+- With Open Charlock, towns, caves and the token no longer land in Charlock's moat.
 
 ## Spoiler log
 
-- The veiled Flags & Audio badge no longer shows how many flags are on when Theme or Theme Music is Random, so it does not reveal the roll.
+- Veiled Chests & Search Spots, Overworld Places and All Town Shops panels no longer show their counts in the title. The counts are inside the veil.
 
 ## Fixes
 
 - The fighter's ring and Death Necklace code are placed before any free space is claimed, so later patches cannot land on their bytes.
-- The Theme Music log line names the theme music when that is what got dropped, not a music pack.
+- Return to Town and Warp Whistle code moves to bank 7 when it has room, leaving the fixed bank room for the music wait loop.
+- The out-of-room log line names the theme music when that is what got dropped, not a music pack.
 - The Standard preset text no longer calls Randomize Flute Music a personal option.
-- Notes for free space and RAM are up to date.

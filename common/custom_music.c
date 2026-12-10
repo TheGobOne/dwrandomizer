@@ -2004,15 +2004,18 @@ const char *custom_music_theme_name(void)
     return theme_music_active && active_theme_name ? active_theme_name : "";
 }
 
-/* Theme Music: Random. 1 of the built-in sets, drawn from the seed on a side stream (the main stream and the
- * checksum are untouched), so a seed and its retries always get the same set, whatever the visual theme. */
+/* Theme Music: Random. 1 of the built-in sets, or "Classic" (no theme music), drawn from the seed on a side stream
+ * (the main stream and the checksum are untouched), so a seed and its retries always get the same pick, whatever
+ * the visual theme. */
 const char *custom_music_random_theme(uint64_t seed)
 {
     const char *name;
+    int pick;
 
     mt_push(seed ^ UINT64_C(0x7468656d650002));
-    name = dwr_theme_music_sets[mt_rand(0, DWR_THEME_MUSIC_SET_COUNT - 1)].theme_name;
+    pick = (int)mt_rand(0, DWR_THEME_MUSIC_SET_COUNT);   /* the last value is Classic */
     mt_pop();
+    name = pick < (int)DWR_THEME_MUSIC_SET_COUNT ? dwr_theme_music_sets[pick].theme_name : "Classic";
     return name;
 }
 

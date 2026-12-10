@@ -25,8 +25,7 @@ class ProgressionMark(Toggle):
 
 class Theme(Choice):
     """Visual theme for the ROM (palettes, 8x8 map tiles, and DW2/DW3/DW4 NPC sprites).
-    classic_dw is Classic that never turns into Zelda II on the Zelda II map.
-    "random" picks 1 of the first 6 (classic to zelda2), as before classic_dw was added."""
+    "random" picks 1 of these (Archipelago does that itself; a Choice may not define it)."""
     display_name = "Theme"
     option_classic = 0
     option_winter = 1
@@ -34,24 +33,16 @@ class Theme(Choice):
     option_dw3 = 3
     option_dw4 = 4
     option_zelda2 = 5
-    option_classic_dw = 6
     alias_dragon_warrior_ii = 2
     alias_dragon_warrior_iii = 3
     alias_dragon_warrior_iv = 4
     alias_zelda_ii = 5
     default = 0
 
-    @classmethod
-    def from_text(cls, text: str) -> "Theme":
-        # A Choice may not define "random", so leave classic_dw out of it here: a random roll gives what it gave before.
-        if text.lower() == "random":
-            return cls(random.choice([v for v in cls.name_lookup if v != cls.option_classic_dw]))
-        return super().from_text(text)
-
 
 class ThemeMusic(Choice):
     """off, on (music that matches the theme: DW2, DW3, DW4 or Zelda II), or random_set (the seed picks the DW2, DW3,
-    DW4 or Zelda II music, whatever the theme). On by default. true and false still work, as when this was on or off."""
+    DW4 or Zelda II music, or none (Classic), whatever the theme). On by default. true and false still work, as when this was on or off."""
     display_name = "Theme Music"
     option_off = 0
     option_on = 1

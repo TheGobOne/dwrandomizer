@@ -1532,7 +1532,11 @@ static void emit_flags_json(sbuf *sb, dw_rom *rom)
         BOOL theme_mus = !DISABLE_MUSIC(rom) && custom_music_is_theme() && cap_custom_music_count > 0;
         char label[48];
         theme_music_label(label, sizeof label);
-        emit_flag(sb, &first, "Cosmetic", "Theme Music", theme_mus ? label : "Off", theme_mus, dwr_get_theme_music() == 2);
+        BOOL rolled = dwr_get_theme_music() == 2 && !DISABLE_MUSIC(rom);
+        if (rolled && !theme_mus)   /* Random picked Classic: no theme music was loaded */
+            snprintf(label, sizeof label, "Random: %s", custom_music_random_theme(rom->seed));
+        emit_flag(sb, &first, "Cosmetic", "Theme Music", theme_mus || rolled ? label : "Off", theme_mus || rolled,
+                  dwr_get_theme_music() == 2);
     }
     emit_flag(sb, &first, "Cosmetic", "Show Death Counter", DEATH_COUNTER(rom) ? "On" : "Off", DEATH_COUNTER(rom) != 0, FALSE);
     emit_flag(sb, &first, "Cosmetic", "Randomize Music", RANDOMIZE_MUSIC(rom) ? "On" : "Off", RANDOMIZE_MUSIC(rom) != 0, FALSE);

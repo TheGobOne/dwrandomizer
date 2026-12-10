@@ -6628,10 +6628,12 @@ static uint64_t dwr_randomize_once(const char* input_file, uint64_t seed, char *
     skip_vanilla_credits(rom);
     dwr_resolve_theme(rom);
     if (dwr_get_theme_music() == 2 && !DISABLE_MUSIC(rom)) {
-        /* Random: a set picked by the seed, whatever the theme. Chosen on purpose, so it overrides a loaded pack. */
+        /* Random: a set picked by the seed, whatever the theme. Chosen on purpose, so it overrides a loaded pack.
+         * Classic is one of the picks: no theme music, so the game's own music (or a loaded pack) stays. */
         const char *set = custom_music_random_theme(rom->seed);
         printf("Theme Music: Random picked %s.\n", set);
-        custom_music_load_theme(set);
+        if (strcmp(set, "Classic"))
+            custom_music_load_theme(set);
     } else if (dwr_get_theme_music() && !DISABLE_MUSIC(rom)) {
         if (!dwr_theme_is_explicit() && custom_music_has_user_pack())
             printf("Keeping loaded custom music pack (theme %s was auto-selected).\n", dwr_get_theme());
