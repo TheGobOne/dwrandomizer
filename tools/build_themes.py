@@ -161,11 +161,12 @@ def build_theme_tiles():
         "..11....", ".1111..1", "31111.31", "33111.31",
         ".333..33", ".......3", "..1111..", ".111111.",
     ])
+    # DW2 hill from the NES overworld (VGMaps rip, 16 px metatile): brown draws as Sub 2 orange, peach stripes as black.
     put_16(t, HILL_IDS, [
-        "11111.1111111.11", "11.1111111111111", "1111111.2.111111", "111111.2.22111.1",
-        "1.111...22.21111", "1111.....22.2111", "111...2.2222.211", "11....2..2.22.21",
-        "1....2..222.22.2", "....22...2...22.", "....2....22.2.22", "....2.....2..2.2",
-        "...2.......2..2.", "1..............1", "11..111....11111", "1111111111111111",
+        "11111.1111111.11", "11.1111111111111", "11111113.3111111", "1111113.3..111.1",
+        "1.111333..3.1111", "1111.3333..3.111", "111.33.3....3.11", "11.333.33.3..3.1",
+        "1.3.3.33...3..3.", ".3.3..3.3..33..3", "3.33.3.33....3..", ".3.3.33.33..3.3.",
+        "..3.33.3333..3..", "1..3....333....1", "11..111....11111", "1111111111111111",
     ])
     put_16(t, MTN_IDS, [
         "33333.2333333.33", "33.3..1333333333", "3333.21233323333", "3333.212332123.3",
@@ -948,7 +949,7 @@ THEME_SPECS = [
      [0x30,0x0E,0x0E, 0x37,0x07,0x17, 0x0E,0x0E,0x0E, 0x0E,0x0E,0x0E]),
 
     ("Dragon Warrior IV", "dw4", "Cobalt sea, emerald meadows, Endor stone towns, teal-slate dungeons",
-     [0x30,0x21,0x12, 0x10,0x00,0x1A, 0x1A,0x0A,0x27, 0x1A,0x38,0x12],
+     [0x30,0x21,0x12, 0x10,0x00,0x2A, 0x2A,0x1A,0x27, 0x2A,0x38,0x12],
      [0x30,0x21,0x12, 0x00,0x10,0x15, 0x1A,0x0A,0x27, 0x1A,0x38,0x12],
      [0x30,0x0E,0x0E, 0x10,0x00,0x0C, 0x0E,0x0E,0x0E, 0x0E,0x0E,0x0E]),
 
@@ -968,7 +969,7 @@ THEME_SPECS = [
      [0x30,0x0E,0x0E, 0x2C,0x0C,0x1C, 0x0E,0x0E,0x0E, 0x0E,0x0E,0x0E]),
 
     ("Zelda II", "zelda2", "Azure Hyrule sea, lime-green plains, brown peaks, warm terracotta houses and Blue Palaces",
-     [0x30,0x28,0x21, 0x30,0x17,0x29, 0x29,0x19,0x17, 0x30,0x36,0x21],
+     [0x30,0x28,0x21, 0x30,0x17,0x29, 0x29,0x19,0x17, 0x30,0x28,0x21],
      [0x30,0x28,0x21, 0x37,0x16,0x07, 0x29,0x19,0x17, 0x30,0x36,0x21],
      [0x30,0x0E,0x0E, 0x31,0x21,0x01, 0x0E,0x0E,0x0E, 0x0E,0x0E,0x0E]),
 
@@ -1147,7 +1148,7 @@ def build_theme_npcs():
     }
 
 
-HILL_SUB2_THEMES = {"Dragon Warrior III", "Dragon Warrior IV", "Zelda II"}
+HILL_SUB2_THEMES = {"Dragon Warrior II", "Dragon Warrior III", "Dragon Warrior IV", "Zelda II"}
 FOREST_4TILE_THEMES = {"Zelda II"}
 
 
