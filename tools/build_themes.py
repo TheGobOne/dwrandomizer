@@ -581,13 +581,13 @@ def build_theme_tiles():
         ".2111.121.111.2.", ".2111.111.111.2.", ".22222222222222.", "................",
     ])
     # Bridge: FF1's white arched bridge (VGMaps FinalFantasy-World(Unmarked).png, metatile at 2432,2432), turned
-    # 90 degrees clockwise because FF1's runs north-south. Sub 0 (vanilla bridge entry): white $30 -> c1,
+    # 90 degrees counter-clockwise because FF1's runs north-south (arch side up). Sub 0 (vanilla bridge entry): white $30 -> c1,
     # river $21 and $31 -> c3.
     put_16(t, BRIDGE_IDS, [
-        "...3333333333...", "111..........111", "..111111111111..", "11..11111111..11",
-        "1111........1111", "1111111111111111", "1111111111111111", "1111111111111111",
-        "1111111111111111", "1111111111111111", ".11111111111111.", "1..1111111111..1",
-        "111..........111", ".1111111111111..", "3...11111111..33", "3333........3333",
+        "3333........3333", "3...11111111..33", ".1111111111111..", "111..........111",
+        "1..1111111111..1", ".11111111111111.", "1111111111111111", "1111111111111111",
+        "1111111111111111", "1111111111111111", "1111111111111111", "1111........1111",
+        "11..11111111..11", "..111111111111..", "111..........111", "...3333333333...",
     ])
     out["Final Fantasy I"] = t
 
@@ -616,22 +616,22 @@ def build_theme_tiles():
         "33333322", "33222333", "22333332", "32232223",
         "33322233", "22333223", "23333332", "32332222",
     ])
-    # Forest (1248,256), all 4 quarters (4-tile forest): dark $19 -> c3, light $29 -> c2, green $1A -> c1.
+    # Forest (1248,256), rounded corners on the rip block (A), all 4 quarters (4-tile forest). Dark $19 -> c3, light $29 -> c2, green $1A -> c1; grass is c1-free.
     t[0x7F] = encode_tile([
-        "23..3333", "1233...3", "31133.33", "13333313",
+        "11..3333", "1.33...3", ".1133.33", "13333313",
         "2233.33.", "23..33..", "333..3.3", ".3..3.3.",
     ])
     t[0x78] = encode_tile([
-        "3.133..3", "3133333.", "3133..33", "...1131.",
+        "3.133.11", "313333.1", "3133..3.", "...1131.",
         "3.233333", ".3313333", ".1233333", ".2333333",
     ])
     t[0x80] = encode_tile([
         "3.2...33", ".2333...", ".2333..3", "..233..3",
-        "3.....3.", "33..32.3", "3..32333", "3.....32",
+        "3.....3.", ".3..32.3", "1..32333", "11....32",
     ])
     t[0x79] = encode_tile([
         "..3.23.3", "...233..", "3..23333", "....3233",
-        "..3...3.", "2..333.3", "33......", "33..31..",
+        "..3...3.", "2..333..", "33.....1", "33..3.11",
     ])
     # Floor and wall from FF2 (Fynn throne room, PPU read in FCEUX): floor $2E (top-left of $2E $2F / $30 $31,
     # FF2 colour 08), wall block $26 $27 / $28 $29 (FF2 colours 10 30). Sub 1 is 08 10 30 so both keep their colours.
@@ -639,11 +639,12 @@ def build_theme_tiles():
         "1111....", "111....1", "1....111", "....1111",
         "1111..11", "111111.1", "1111111.", "111111..",
     ])
+    # Hill: FF2 has no hill tile, so this is a drawn pair of angular boulders on grass, faceted light and dark. Sub 2 (HILL_SUB2_THEMES): green $1A -> c1, light $29 -> c2, dark $19 -> c3.
     put_16(t, HILL_IDS, [
-        "1111112211111111", "1112222211111111", "12222...11111111", "222.22..11111111",
-        "2....22221111111", "22222...21111111", ".22....222111111", "...2....22111111",
-        "......22....2211", "22222222....2211", "2222..22.2222221", "....222122....21",
-        ".....22122222221", "22.22221222..222", ".22..2112......2", "...22211......22",
+        "1111111111111111", "1111111111111111", "1111111111111111", "1111111111111111",
+        "1111111...111111", "1111...122.11111", "111.1122233.1111", "11.112233311.111",
+        "11.2223.11...111", "11.233....223.11", "1.233.11.23332.1", "1.33.122.33211.1",
+        "1..............1", "1111111111111111", "1111111111111111", "1111111111111111",
     ])
     # Mountain: FF2's rock fill (VGMaps rip, 2400,48). Sub 1: white $30 -> c1, gray $10 -> c2.
     put_16(t, MTN_IDS, [
@@ -1211,6 +1212,8 @@ def write_header(tiles_by_theme, npcs_by_theme):
         # Overworld battle scenes use Sub 3 c3 as sky behind the left hills, so it must match Sub 0 c3.
         assert owp[11] == owp[2], f"{name}: ow_pal[11] (0x{owp[11]:02x}) != ow_pal[2] (0x{owp[2]:02x})"
         tmap = tiles_by_theme[name]
+        # $51 and $E3 hold the north-south bridge bottom; the battle backdrop uses $B2 in place of $E3 (vertical_bridges in dwr.c).
+        assert not {0x51, 0xB2, 0xE3} & set(tmap), f"{name}: theme redraws $51, $B2 or $E3"
         check_ids = (0xA1,) if name in HILL_SUB2_THEMES else ((0xA1,) + HILL_IDS)
         for tid in check_ids:
             if tid in tmap:

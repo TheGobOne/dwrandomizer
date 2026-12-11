@@ -720,11 +720,10 @@ function buildOverworldBase() {
     return 1;
   };
   const hasRoads = nib.includes(0xe);
-  const vbridge2 = meta[look[6] * 5 + 1] === 0x78;
   for (let y = 0; y < 120; y++) for (let x = 0; x < 120; x++) {
     const n = nib[y * 120 + x];
     if (n === 0xd) {
-      if (D.meta.verticalBridges) put(x, y, vbridge2 ? [0x55, 0x56, 0x55, 0x56] : [0x55, 0x56, 0x79, 0x78], meta[look[0xb] * 5 + 4]);
+      if (D.meta.verticalBridges) put(x, y, [0x55, 0x56, 0xe3, 0x51],meta[look[0xb] * 5 + 4]);
       else put(x, y, [0, 1, 0, 1], 0, VBRIDGE_TILES);
       continue;
     }

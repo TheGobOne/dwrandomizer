@@ -2898,8 +2898,9 @@ static void begin_quest_checksum(dw_rom *rom, uint64_t crc)
  * The two places that look up a block's four tiles ($A9E6 and $AE2B) use the vertical bridge's tiles when the
  * flag is set, the block is a bridge and the map is the overworld. The flag is cleared at the start of $AC17,
  * so the Rainbow Bridge (set without the lookup) is never drawn as a vertical one. The shore check at $ABE8
- * counts water and bridge tiles as water (no foam beside them); it now counts tile $D too. The tiles are 2 blank,
- * unused slots ($55, $56, $79 and $78) of the background pattern table. They hold the vanilla east-west bridge
+ * counts water and bridge tiles as water (no foam beside them); it now counts tile $D too. The tiles are spare slots
+ * of the background pattern table: blank $55 and $56, $51 (an unused copy of the opening quote $50) and $E3
+ * (a battle backdrop copy of solid $B2), which leaves $78/$79 for 4-tile forests. They hold the vanilla east-west bridge
  * turned 90 degrees, so the north-south bridge is the same art as the across bridge.
  */
 /* The spare end of the overworld map in bank 0 ($9D5D-$A652), for code that only bank 0 code calls.
@@ -2913,7 +2914,7 @@ static void vertical_bridges(dw_rom *rom)
 {
     const uint16_t flag = 0x6816;
     /* Top left, top right, bottom left, bottom right: the vanilla bridge turned 90 degrees. */
-    const uint8_t tiles[4] = {0x55, 0x56, 0x79, 0x78};   /* not $57: text uses it */
+    const uint8_t tiles[4] = {0x55, 0x56, 0xe3, 0x51};   /* not $57: text uses it */
     /* 4 tiles of 16 bytes: the vanilla bridge's pixels turned 90 degrees clockwise. */
     static const uint8_t art[64] = {
         0xf0, 0x78, 0xa4, 0xbc, 0xd2, 0xde, 0xd2, 0xde, 0x07, 0x03, 0x81, 0x81, 0xc0, 0xc0, 0xc0, 0xc0,
@@ -2935,6 +2936,9 @@ static void vertical_bridges(dw_rom *rom)
     rom->map.vbridge_entry_addr = 0;
     if (!rom->map.vertical_bridges && !rom->map.has_roads)
         return;
+    /* The battle backdrop's 3 uses of $E3 become $B2 (same solid tile, no theme redraws either), so $E3 is free. */
+    if (rom->map.vertical_bridges)
+        memset(&rom->content[0x1ccc], 0xb2, 3);
 
     if (rom->map.has_roads) {
         int whole = map_tail_space(rom, 407);
@@ -2989,7 +2993,7 @@ static void vertical_bridges(dw_rom *rom)
                 0x00, 0x38, 0x60, 0xc9, 0x00, 0xd0, 0x04, 0xa9, 0x01, 0x38, 0x60, 0xc9,
                 0x10, 0xd0, 0x04, 0xa9, 0x03, 0x38, 0x60, 0xc9, 0x60, 0xf0, 0x08, 0xc9,
                 0x70, 0xf0, 0x04, 0xc9, 0x20, 0xd0, 0x04, 0xa9, 0x02, 0x38, 0x60, 0x18,
-                0x60, 0x55, 0x56, 0x79, 0x78, 0x00, 0x7a, 0x7a, 0x7a, 0x7a, 0x00, 0xfc,
+                0x60, 0x55, 0x56, 0xe3, 0x51, 0x00, 0x7a, 0x7a, 0x7a, 0x7a, 0x00, 0xfc,
                 0xfd, 0xfe, 0xff, 0x00, 0x82, 0x83, 0x84, 0x85, 0x01, 0xfc, 0xfd, 0xfe,
                 0xff, 0x02, 0xfc, 0xfd, 0xfe, 0xff, 0x03, 0x8a, 0x8b, 0x8c, 0x8d, 0x00,
                 0x8a, 0x8b, 0x8c, 0x8d, 0x01, 0x8a, 0x8b, 0x8c, 0x8d, 0x02, 0x8a, 0x8b,
