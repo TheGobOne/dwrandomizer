@@ -33,6 +33,9 @@ class Theme(Choice):
     option_dw3 = 3
     option_dw4 = 4
     option_zelda2 = 5
+    option_ff1 = 6
+    option_ff2 = 7
+    option_zelda1 = 8
     alias_dragon_warrior_ii = 2
     alias_dragon_warrior_iii = 3
     alias_dragon_warrior_iv = 4

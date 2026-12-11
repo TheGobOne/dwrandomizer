@@ -71,6 +71,12 @@ static int find_theme(const char *name)
         return THEME_FIRST_CUSTOM + 2;
     if (same_ci(name, "zelda2") || same_ci(name, "z2"))
         return THEME_ZELDA2;
+    if (same_ci(name, "ff1"))
+        return THEME_FIRST_CUSTOM + 4;
+    if (same_ci(name, "ff2"))
+        return THEME_FIRST_CUSTOM + 5;
+    if (same_ci(name, "zelda1"))
+        return THEME_FIRST_CUSTOM + 6;
     return -2;
 }
 

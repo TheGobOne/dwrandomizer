@@ -1475,7 +1475,7 @@ function flagsBlock(){
   const syncName=()=>{ const ok=!!slotName(); yamlBtn.disabled=!ok; yamlCopy.disabled=!ok; if(!ok) apSave.textContent='Type a player name first.'; else if(apSave.textContent==='Type a player name first.') apSave.textContent=''; };
   nameIn.addEventListener('input',()=>{ const c=nameIn.value.replace(/[^A-Za-z0-9 _.-]/g,''); if(c!==nameIn.value){ nameIn.value=c; const h=document.getElementById('apnamehelp'); if(h) h.textContent='Removed characters the slot name cannot hold.'; } syncName(); });
   nameIn.addEventListener('change',()=>{ nameIn.value=nameIn.value.replace(/[^A-Za-z0-9 _.-]/g,'').slice(0,16); syncName(); try{ localStorage.setItem('dwr_apname',nameIn.value); }catch(e){} });
-  const AP_THEME_SLUG={'Classic':'classic','Winter':'winter','Dragon Warrior II':'dw2','Dragon Warrior III':'dw3','Dragon Warrior IV':'dw4','Zelda II':'zelda2','Random':'random'};
+  const AP_THEME_SLUG={'Classic':'classic','Winter':'winter','Dragon Warrior II':'dw2','Dragon Warrior III':'dw3','Dragon Warrior IV':'dw4','Zelda II':'zelda2','Final Fantasy I':'ff1','Final Fantasy II':'ff2','The Legend of Zelda':'zelda1','Random':'random'};
   const yamlText=()=>{ const th=AP_THEME_SLUG[State.find('theme')[4][State.v.theme|0]||'Classic']||'classic';
     return 'name: '+slotName()+'\ngame: DWR\nDWR:\n  dwr_flags: '+State.flags()+'\n  theme: '+th+'\n  theme_music: '+['false','true','random_set'][State.v.thememusic|0]+'\n'; };
   /* A short line under the buttons says what happened. */
