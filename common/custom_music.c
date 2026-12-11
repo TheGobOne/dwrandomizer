@@ -1582,6 +1582,10 @@ static BOOL apply_music(dw_rom *rom)
             /* Theme Music never replaces the flute song, whatever Fast Flute or Randomize Flute Music say. */
             if (tj->request_id == 0x12)
                 continue;
+            /* $14 is the death jingle. The DW2-DW4 sets hold church and prayer tunes there (revive music), so
+             * death keeps DW1's own song until a real death track is picked for each set. */
+            if (tj->request_id == 0x14)
+                continue;
             if (!tj->data || tj->size < 16 || !module_ok(tj->data, tj->size))
                 continue;
             copy = malloc(tj->size);

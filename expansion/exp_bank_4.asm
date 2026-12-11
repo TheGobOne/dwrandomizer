@@ -1309,7 +1309,7 @@ summary_combat_rows:
     .word $6636
     .db "Dodges  "
     .word $6638
-    .db "Blocks  "
+    .db "Runblock"              ; the "s" is printed by sum_print_stat_entry
     .word $663c
 summary_magic_rows:
     .db "Heals   "
@@ -1531,6 +1531,16 @@ sum_print_stat_entry:       ; NAME_PTR -> 10-byte entry (8-char label + 2-byte a
     cmp #<$6804
     bne +
     inx
++   lda TMP_ADDR            ; Runblocks ($663c): 9-char label, 3 digits (it never passes 99)
+    cmp #<$663c
+    bne +
+    lda TMP_ADDR+1
+    cmp #>$663c
+    bne +
+    lda #'s'
+    jsr convert_character
+    jsr put_tile            ; keeps X
+    dex
 +   jsr print_bcd_x
     lda NAME_PTR
     clc
@@ -2132,6 +2142,9 @@ stats_data:
     .db INSTR_PLAY_TIME
 
     .db INSTR_WAIT, 240
+    .db INSTR_WAIT, 240     ; 10 more seconds (600 frames) on the last screen before the summary
+    .db INSTR_WAIT, 240
+    .db INSTR_WAIT, 120
     .db INSTR_FINISH
 
 stats_done:
