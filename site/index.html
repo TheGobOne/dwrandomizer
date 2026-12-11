@@ -1067,7 +1067,7 @@ const BANK_ROOM=8414, MAX_MUSIC_SONGS=24;
 /* Banks 6, 8..14, 5, 3, then bank 4 below and above the credits code (pick_room in custom_music.c).
    Even banks stop below the 32 KB reset stub at $BFD8 (40 bytes less), odd banks below vectors at $BFFA (6 less).
    A StatScroll song larger than bank 6 spans banks 8+9 in 32 KB mode (up to GIANT_CREDITS_ROOM). */
-const BANK5_ROOM=8408, BANK4_LOW=222, BANK4_HIGH=28, GIANT_CREDITS_ROOM=24792;
+const BANK5_ROOM=8408, BANK4_LOW=222, BANK4_HIGH=4, GIANT_CREDITS_ROOM=24792;
 const ROOMS=[BANK_ROOM-40,BANK_ROOM-40,BANK_ROOM-6,BANK_ROOM-40,BANK_ROOM-6,BANK_ROOM-40,BANK_ROOM-6,BANK_ROOM-40,BANK5_ROOM,BANK_ROOM-6,BANK4_LOW,BANK4_HIGH];
 /* The order custom_music_apply places songs in, which decides what fits. */
 const PLACE_ORDER=['StatScroll','Overworld','Encounter','Charlock','Cave','Town','Tantegel','Dragonlord','Title','OriginalCredits','CharlockFinalFloor','Hauksness'];
