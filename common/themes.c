@@ -15,18 +15,21 @@ const char *const dwr_theme_names[] = {
     "Dragon Warrior III",
     "Dragon Warrior IV",
     "Zelda II",
+    "Final Fantasy I",
+    "Final Fantasy II",
+    "The Legend of Zelda",
     "Random",
 };
 
 #define THEME_CLASSIC 0
 #define THEME_WINTER  1
 #define THEME_FIRST_CUSTOM 2
-#define THEME_PUBLIC_CUSTOM_COUNT 4
+#define THEME_PUBLIC_CUSTOM_COUNT 7
 #define THEME_ZELDA2  (THEME_FIRST_CUSTOM + 3)
 #define THEME_RANDOM  (THEME_FIRST_CUSTOM + THEME_PUBLIC_CUSTOM_COUNT)
 
 /* Maps public custom theme slots (0..3) into dwr_custom_themes[] (keeps unfinished themes hidden). */
-static const int custom_theme_map[THEME_PUBLIC_CUSTOM_COUNT] = { 0, 1, 2, 6 };
+static const int custom_theme_map[THEME_PUBLIC_CUSTOM_COUNT] = { 0, 1, 2, 6, 3, 4, 5 };
 
 /* -1 = unset (defer to the Winter Theme flag bit for legacy flag codes). */
 static int selected_theme = -1;

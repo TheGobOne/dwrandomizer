@@ -45,7 +45,7 @@ The quickest way is the site: open the Archipelago tab, type a player name and c
 name: MyName
 game: DWR
 DWR:
-  dwr_flags: IVIAAFSEKADQCIAACACYKYAAAAABKCAEAAIBQAEIBEQW
+  dwr_flags: IVIAAFSEKADQCIAACACYKYAAAAABKCAEAAIBQAEM74QW
   theme: classic
   theme_music: true
 ```
@@ -58,7 +58,7 @@ The Flags box, Copy and the page link hold gameplay flags only, so they leave ou
 
 When you connect, the BizHawk Client logs which Random flags were turned off, and the generation spoiler log lists them too.
 
-The example string (`IVIAAFSEKADQCIAACACYKYAAAAABKCAEAAIBQAEIBEQW`) is the default APWorld `dwr_flags` string (`Gob Standard`, 44 letters) with none of the rejected flags. Of the personal options (each one is marked "Personal option" in `docs/FLAGS.md`), it has none on. The site also includes `Gob Standard` under Personal Presets (`IVIAAFSEKADQCIAACACYKYAAAAABKCAEAAIBQAEIBEQW`). Paste your own string if you want different flags. Free Charlock, when enabled, changes the logic as below.
+The example string (`IVIAAFSEKADQCIAACACYKYAAAAABKCAEAAIBQAEM74QW`) is the default APWorld `dwr_flags` string (`Gob Standard`, 44 letters) with none of the rejected flags. Of the personal options (each one is marked "Personal option" in `docs/FLAGS.md`), it has none on. The site also includes `Gob Standard` under Personal Presets (`IVIAAFSEKADQCIAACACYKYAAAAABKCAEAAIBQAEM74QW`). Paste your own string if you want different flags. Free Charlock, when enabled, changes the logic as below.
 
 The logic puts the Charlock chests and the Dragonlord behind the Stones of Sunlight, Staff of Rain and Erdrick's Token, the items the Rainbow Drop needs, even with Open Charlock or Free Charlock. With No Armor in Charlock on it keeps your own Erdrick's Armor out of Charlock chests, and with No Sword in Charlock on, your own Erdrick's Sword. With Free Charlock it also keeps your own Erdrick's Sword, Erdrick's Armor, Silver Harp, Stones of Sunlight, Staff of Rain and Erdrick's Token out of Charlock chests.
 
