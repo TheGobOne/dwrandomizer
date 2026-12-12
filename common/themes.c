@@ -28,7 +28,7 @@ const char *const dwr_theme_names[] = {
 #define THEME_ZELDA2  (THEME_FIRST_CUSTOM + 3)
 #define THEME_RANDOM  (THEME_FIRST_CUSTOM + THEME_PUBLIC_CUSTOM_COUNT)
 
-/* Maps public custom theme slots (0..3) into dwr_custom_themes[] (keeps unfinished themes hidden). */
+/* Maps public custom theme slots (0..6) into dwr_custom_themes[] (keeps unfinished themes hidden). */
 static const int custom_theme_map[THEME_PUBLIC_CUSTOM_COUNT] = { 0, 1, 2, 6, 3, 4, 5 };
 
 /* -1 = unset (defer to the Winter Theme flag bit for legacy flag codes). */
@@ -221,18 +221,20 @@ void dwr_apply_theme(dw_rom *rom)
         memcpy(&rom->content[0x01a46], th->ow_pal, 12);
         memcpy(&rom->content[0x01a56], th->tn_pal, 12);
         memcpy(&rom->content[0x01a66], th->dn_pal, 12);
-        /* Roads ($7A) draw in color 2 of the subpalette in their metatile entry (Subpalette 0 by default). DW3 and
-         * DW4 make Sub 0 color 2 the sea's light blue ($21), so their roads would read as water. Changing that color
-         * turns the sea gray, so their roads use Subpalette 3 instead, whose color 2 is sand ($37, $38). The entry is
-         * 4 tiles then the subpalette, right after the vertical bridge entry (vertical_bridges in dwr.c). */
+        /* Roads ($7A) draw in color 2 of the subpalette in their metatile entry (Subpalette 0 by default). DW3, DW4,
+         * FF1 and FF2 make Sub 0 color 2 the sea's light blue, and Zelda 1 makes it the ground color, so their roads
+         * would read as water or vanish. Changing that color would change the sea, so their roads use Subpalette 3
+         * instead, whose color 2 is sand or brown ($37, $38, $17). The entry is 4 tiles then the subpalette, right
+         * after the vertical bridge entry (vertical_bridges in dwr.c). */
         if (rom->map.has_roads && rom->map.vbridge_entry_addr &&
-                (idx == THEME_FIRST_CUSTOM + 1 || idx == THEME_FIRST_CUSTOM + 2)) {
+                (idx == THEME_FIRST_CUSTOM + 1 || idx == THEME_FIRST_CUSTOM + 2 ||
+                 idx == THEME_FIRST_CUSTOM + 4 || idx == THEME_FIRST_CUSTOM + 5 || idx == THEME_FIRST_CUSTOM + 6)) {
             uint8_t *road = &rom->content[rom->map.vbridge_entry_addr + 5];
 
             if (road[0] == 0x7a && road[3] == 0x7a && road[4] == 0x00)
                 road[4] = 0x03;
             else
-                printf("Road tiles not where expected, so DW3/DW4 roads keep the sea color.\n");
+                printf("Road tiles not where expected, so this theme's roads keep the Subpalette 0 color.\n");
         }
         /* Put Overworld Town (meta 7) and Castle (meta 9) on Subpalette 1 so they sit on grass
          * with a 1px black outline instead of a black box. Keep masked towns untouched.

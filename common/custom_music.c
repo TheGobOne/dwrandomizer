@@ -1602,6 +1602,12 @@ static BOOL apply_music(dw_rom *rom)
             s.data = copy;
             s.size = tj->size;
             s.bank = -1;
+            /* The jingle wait loops until the song halts, so a jingle without a halt would hang the game. */
+            if (!song_stops(&s)) {
+                printf("  Jingle %s has no halt, keeping the original jingle.\n", tj->title);
+                free(copy);
+                continue;
+            }
             idx = song_count;
             songs[song_count++] = s;
             if (place(&songs[idx], next, order, &placed, idx)) {

@@ -5828,7 +5828,6 @@ static void danger_meter(dw_rom *rom)
 
     /* Grass no longer alternates, and zone 0 no longer cancels half its fights. */
     vpatch(rom, 0xce63, 4, 0xa9, 0x1f, 0xd0, 0x96);
-    vpatch(rom, 0xcebf, 3, 0x4c, 0x04, 0xcf);
 
     /* New and continued games start halfway to a fight. */
     start_target = (low[rate] + high[rate]) / 2;
