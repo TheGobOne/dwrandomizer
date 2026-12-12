@@ -14,6 +14,7 @@ import glob
 import logging
 import os
 import shutil
+import sys
 import subprocess
 import tempfile
 import zipfile
@@ -53,7 +54,7 @@ class DWRPatch(APAutoPatchInterface):
                 self.text = opened.read(PATCH_TEXT).decode("utf-8")
         rom = options.rom_file
         exe = options.randomizer
-        if os.name != "nt" and str(exe).lower().endswith(".exe"):
+        if sys.platform != "win32" and str(exe).lower().endswith(".exe"):
             # host.yaml keeps the default it was first written with, so old files still say .exe.
             raise RuntimeError(f"host.yaml (dwr_options) randomizer is {exe}, a Windows program. On Linux "
                                "or macOS, build DWR with cmake and set randomizer to the dwrandomizer "

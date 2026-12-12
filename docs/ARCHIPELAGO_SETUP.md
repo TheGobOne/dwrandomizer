@@ -50,7 +50,7 @@ DWR:
   theme_music: true
 ```
 
-`theme` is `classic`, `winter`, `dw2`, `dw3`, `dw4`, `zelda2` or `random`. `theme_music` is `false` (off), `true` (on, the music of the theme) or `random_set` (the seed picks the DW2, DW3, DW4 or Zelda II music, or none). `theme_music: random` is a coin flip between `false` and `true`, not `random_set`.
+`theme` is `classic`, `winter`, `dw2`, `dw3`, `dw4`, `zelda2`, `ff1`, `ff2`, `zelda1` or `random`. `theme_music` is `false` (off), `true` (on, the music of the theme) or `random_set` (the seed picks the DW2, DW3, DW4 or Zelda II music, or none). `theme_music: random` is a coin flip between `false` and `true`, not `random_set`.
 
 Paste your own flag string in place of the example. Use "Copy full code" in the Archipelago tab on the site. Your personal options (such as Disable Music, Disable Red Flashes, Theme and Theme Music) carry into the YAML from the site; Player Sprite is not stored in the YAML.
 

@@ -44,8 +44,8 @@ class Theme(Choice):
 
 
 class ThemeMusic(Choice):
-    """off, on (music that matches the theme: DW2, DW3, DW4 or Zelda II), or random_set (the seed picks the DW2, DW3,
-    DW4 or Zelda II music, or none (Classic), whatever the theme). On by default. true and false still work, as when this was on or off."""
+    """off, on (music that matches the theme: DW2, DW3, DW4, Zelda II, FF1, FF2 or Zelda 1), or random_set (the seed picks
+    the DW2, DW3, DW4 or Zelda II music, or none (Classic), whatever the theme). On by default. true and false still work, as when this was on or off."""
     display_name = "Theme Music"
     option_off = 0
     option_on = 1

@@ -208,7 +208,7 @@ If the Dragonlord stays in his vanilla spot (a small chance), there is no hint: 
 If Princess Gwaelin is the Dragonlord, rescue her and return her to the King first: she only stands in the throne room after that. She does not come down the stairs at the end, and the King says something different.
 
 
-#### Randomized Flute Music ####
+#### Randomize Flute Music ####
 
 Randomizes the Fairy Flute song that is played when using the flute in a battle or on the overworld. The new song is chosen at random from over 60 possible songs (including the original). Since their lengths are variable, the song is tied to the seed number, not to give an advantage in a race situation. The songs are all between 2.4 and 8.2 seconds long, averaging about 5 seconds, and the original song is about 5 seconds long. For a preview of the songs or to know where they are from, see #community-contributions channel on Discord (Flute Toots thread). Major thanks to AsmadiGames for the initial work on this, as well as a handful of flute songs. It is a gameplay flag: it is in the shared flag code and the checksum, so racers on the same seed get the same song.
 
