@@ -99,7 +99,7 @@ static void print_usage(const char *command, char *default_flags)
     printf("  --original-credits on|off   (off: Skip Original Credits)\n");
     printf("  --menu-wrap on|off\n");
     printf("  --theme <name>   (Classic, Winter, DW2, DW3, DW4, Zelda2, FF1, FF2, Zelda1, Random)\n");
-    printf("  --theme-music off|on|random   (on: play matching music for explicit DW2/DW3/DW4/Zelda2 themes, overriding --music; random: the seed picks the DW2, DW3, DW4 or Zelda2 music, or none (Classic); a pick overrides --music; default on)\n");
+    printf("  --theme-music off|on|random   (on: play matching music for explicit DW2/DW3/DW4/Zelda2/FF1/FF2/Zelda1 themes, overriding --music; random: the seed picks the DW2, DW3, DW4, Zelda2, FF1, FF2 or Zelda1 music, or none (Classic); a pick overrides --music; default on)\n");
     printf("  --race-card on|off   (on: print version, flags without your personal options, seed and checksum to share)\n");
     printf("\n");
     printf("Sprite should be one of: ");
