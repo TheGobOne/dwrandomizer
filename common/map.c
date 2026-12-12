@@ -3530,8 +3530,8 @@ static const uint8_t z2_zones[32] = {
  * Plain: every place in its Zelda II spot. Lite: towns trade places with towns and caves with caves; Tantegel
  * moves among the palaces. Deep: all of them mix. Lock Tantegel keeps Tantegel in the starting palace.
  * Entrances without a place become mountain, so nothing says "Thou cannot enter here".
- * Bridges are all stored as across bridges, as in the base game: the 2 single bridges at (16,52) and (105,29)
- * would otherwise need the 80-byte vertical bridge code, which a full ROM may have no room for.
+ * The 2 single bridges at (16,52) and (105,29) run north-south, so map_encoded_tile writes them as tile $D and
+ * they draw with the vertical bridge tiles (vertical_bridges in dwr.c).
  * --------------------------------------------------------------------------------------------------------- */
 
 typedef struct {

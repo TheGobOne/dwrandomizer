@@ -1512,7 +1512,7 @@ function flagsBlock(){
     /* This remix is not on the official Archipelago servers, so the host needs DWR's world file. The Pages deploy zips archipelago/dwr into it. */
     el('div',{class:'apbtns'},worldBtn),
     el('p',{class:'secnote',text:'The host needs this world file, since this remix is not built into Archipelago. Players: send it to your host. Host: put it in the custom_worlds folder of your Archipelago install. Use the one from this site, so it matches the ROM it makes.'}),
-    el('p',{class:'secnote',text:'Linux or macOS host: the randomizer must be built from source. Follow step 3 of docs/ARCHIPELAGO_SETUP.md in the repo, then set randomizer in host.yaml to the built file.'}));
+    el('p',{class:'secnote'},'Linux or macOS host: the randomizer must be built from source. Follow step 3 of ',el('a',{href:'https://github.com/TheGobOne/dwrandomizer/blob/main/docs/ARCHIPELAGO_SETUP.md',target:'_blank',rel:'noopener',text:'docs/ARCHIPELAGO_SETUP.md'}),', then set randomizer in host.yaml to the built file.'));
   const apPaint=()=>{ const on=AP_SHOWN?AP_REJECT.filter(id=>(State.v[id]|0)===1).map(itemLabel):[], rnd=AP_SHOWN?AP_REJECT.filter(id=>(State.v[id]|0)===2).map(itemLabel):[];
     // At most three names fit the two lines kept for this row, so the rows below do not jump.
     // The title and the screen reader label have them all.
@@ -2236,7 +2236,7 @@ function searchWin(){
       el('p',{class:'legend',text:legendFor(hits.flatMap(x=>x.items))}),
       el('div',{class:'opts'},hits.flatMap(x=>[el('h3',{class:'optsec',text:x.t.long}),...x.t.sections.filter(s=>s.note&&s.ids.some(id=>x.items.some(it=>it[0]===id))).map(s=>el('p',{class:'secnote',text:s.note})),...x.items.map(it=>control(it))])))); }
   inp.addEventListener('input',show); chg.addEventListener('change',show); rmx.addEventListener('change',show);
-  document.addEventListener('keydown',e=>{ if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)){ e.preventDefault(); inp.focus(); inp.select(); } });
+  document.addEventListener('keydown',e=>{ if((e.key==='k'||e.key==='K')&&(e.ctrlKey||e.metaKey)&&!e.altKey||e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)){ e.preventDefault(); inp.focus(); inp.select(); } });
   inp.addEventListener('keydown',e=>{ if(e.key==='Escape'&&(inp.value||chg.checked||rmx.checked)){ e.preventDefault(); inp.value=''; chg.checked=false; rmx.checked=false; show(); } });
   /* Choosing a category ends the search. */
   const clearSearch=()=>{ inp.value=''; chg.checked=false; rmx.checked=false; note.textContent=''; };
