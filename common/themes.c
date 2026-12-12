@@ -17,19 +17,18 @@ const char *const dwr_theme_names[] = {
     "Zelda II",
     "Final Fantasy I",
     "Final Fantasy II",
-    "The Legend of Zelda",
     "Random",
 };
 
 #define THEME_CLASSIC 0
 #define THEME_WINTER  1
 #define THEME_FIRST_CUSTOM 2
-#define THEME_PUBLIC_CUSTOM_COUNT 7
+#define THEME_PUBLIC_CUSTOM_COUNT 6
 #define THEME_ZELDA2  (THEME_FIRST_CUSTOM + 3)
 #define THEME_RANDOM  (THEME_FIRST_CUSTOM + THEME_PUBLIC_CUSTOM_COUNT)
 
-/* Maps public custom theme slots (0..6) into dwr_custom_themes[] (keeps unfinished themes hidden). */
-static const int custom_theme_map[THEME_PUBLIC_CUSTOM_COUNT] = { 0, 1, 2, 6, 3, 4, 5 };
+/* Maps public custom theme slots (0..5) into dwr_custom_themes[] (keeps unfinished themes hidden). */
+static const int custom_theme_map[THEME_PUBLIC_CUSTOM_COUNT] = { 0, 1, 2, 5, 3, 4 };
 
 /* -1 = unset (defer to the Winter Theme flag bit for legacy flag codes). */
 static int selected_theme = -1;
@@ -75,8 +74,6 @@ static int find_theme(const char *name)
         return THEME_FIRST_CUSTOM + 4;
     if (same_ci(name, "ff2"))
         return THEME_FIRST_CUSTOM + 5;
-    if (same_ci(name, "zelda1"))
-        return THEME_FIRST_CUSTOM + 6;
     return -2;
 }
 
@@ -222,13 +219,12 @@ void dwr_apply_theme(dw_rom *rom)
         memcpy(&rom->content[0x01a56], th->tn_pal, 12);
         memcpy(&rom->content[0x01a66], th->dn_pal, 12);
         /* Roads ($7A) draw in color 2 of the subpalette in their metatile entry (Subpalette 0 by default). DW3, DW4,
-         * FF1 and FF2 make Sub 0 color 2 the sea's light blue, and Zelda 1 makes it the ground color, so their roads
-         * would read as water or vanish. Changing that color would change the sea, so their roads use Subpalette 3
+         * FF1 and FF2 make Sub 0 color 2 the sea's light blue, so their roads would read as water. Changing that color would change the sea, so their roads use Subpalette 3
          * instead, whose color 2 is sand or brown ($37, $38, $17). The entry is 4 tiles then the subpalette, right
          * after the vertical bridge entry (vertical_bridges in dwr.c). */
         if (rom->map.has_roads && rom->map.vbridge_entry_addr &&
                 (idx == THEME_FIRST_CUSTOM + 1 || idx == THEME_FIRST_CUSTOM + 2 ||
-                 idx == THEME_FIRST_CUSTOM + 4 || idx == THEME_FIRST_CUSTOM + 5 || idx == THEME_FIRST_CUSTOM + 6)) {
+                 idx == THEME_FIRST_CUSTOM + 4 || idx == THEME_FIRST_CUSTOM + 5)) {
             uint8_t *road = &rom->content[rom->map.vbridge_entry_addr + 5];
 
             if (road[0] == 0x7a && road[3] == 0x7a && road[4] == 0x00)

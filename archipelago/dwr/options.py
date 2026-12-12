@@ -35,7 +35,6 @@ class Theme(Choice):
     option_zelda2 = 5
     option_ff1 = 6
     option_ff2 = 7
-    option_zelda1 = 8
     alias_dragon_warrior_ii = 2
     alias_dragon_warrior_iii = 3
     alias_dragon_warrior_iv = 4
@@ -44,7 +43,7 @@ class Theme(Choice):
 
 
 class ThemeMusic(Choice):
-    """off, on (music that matches the theme: DW2, DW3, DW4, Zelda II, FF1, FF2 or Zelda 1), or random_set (the seed picks
+    """off, on (music that matches the theme: DW2, DW3, DW4, Zelda II, FF1 or FF2), or random_set (the seed picks
     the DW2, DW3, DW4 or Zelda II music, or none (Classic), whatever the theme). On by default. true and false still work, as when this was on or off."""
     display_name = "Theme Music"
     option_off = 0

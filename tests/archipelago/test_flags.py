@@ -154,7 +154,7 @@ class HandCopies(unittest.TestCase):
         c_sets = re.findall(r'\{ "([^"]+)", tm_\w+_songs,', re.search(r"dwr_theme_music_sets\[\]\s*=\s*\{(.*?)\n\};", src, re.S).group(1))
         site = re.findall(r"'([^']*)'", re.search(r"THEME_MUSIC_THEMES=new Set\(\[([^\]]*)\]\)", SITE).group(1))
         public = int(re.search(r"#define DWR_THEME_MUSIC_RANDOM_COUNT (\d+)", src).group(1))   # Random picks every set in the table
-        self.assertEqual(public, 7)
+        self.assertEqual(public, len(c_sets))   # Random picks every set in the table
         self.assertEqual(sorted(site), sorted(c_sets))   # every set is an explicit theme; Random picks the first `public`
 
     def test_gob_standard_copies_match(self):

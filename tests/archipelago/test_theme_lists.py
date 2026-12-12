@@ -24,12 +24,12 @@ def public_theme_names():
 class ThemeLists(unittest.TestCase):
     def test_cli_theme_help_lists_every_alias(self):
         help_line = re.search(r'printf\("  --theme <name>[^\n]*', read("cli", "main.c")).group(0).lower()
-        for alias in ("dw2", "dw3", "dw4", "zelda2", "winter", "classic", "ff1", "ff2", "zelda1", "random"):
+        for alias in ("dw2", "dw3", "dw4", "zelda2", "winter", "classic", "ff1", "ff2", "random"):
             self.assertIn(alias, help_line, f"--theme help does not list {alias}")
 
     def test_cli_theme_music_help_names_every_music_set(self):
         help_line = re.search(r'printf\("  --theme-music[^\n]*', read("cli", "main.c")).group(0)
-        for name in ("DW2", "DW3", "DW4", "Zelda2", "FF1", "FF2", "Zelda1"):
+        for name in ("DW2", "DW3", "DW4", "Zelda2", "FF1", "FF2"):
             self.assertIn(name, help_line, f"--theme-music help does not name {name}")
 
     def test_readme_themes_row_names_every_theme(self):
