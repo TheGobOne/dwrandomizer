@@ -723,7 +723,7 @@ function buildOverworldBase() {
   for (let y = 0; y < 120; y++) for (let x = 0; x < 120; x++) {
     const n = nib[y * 120 + x];
     if (n === 0xd) {
-      if (D.meta.verticalBridges) put(x, y, [0x55, 0x56, 0xe3, 0x51],meta[look[0xb] * 5 + 4]);
+      if (D.meta.verticalBridges && D.meta.vbridgeTiles) put(x, y, D.meta.vbridgeTiles, meta[look[0xb] * 5 + 4]);
       else put(x, y, [0, 1, 0, 1], 0, VBRIDGE_TILES);
       continue;
     }
@@ -2804,6 +2804,7 @@ function renderFlags() {
         <span class="pill">Version <b>${esc(D.meta.version)}</b></span>
         <span class="pill">Seed <b>${esc(D.meta.seed)}</b></span>
         ${D.meta.presetName ? `<span class="pill">Preset <b>${esc(D.meta.presetName)}</b></span>` : ''}
+        ${flagByName("Theme") ? `<span class="pill">Theme <b>${esc(flagByName("Theme").value)}</b></span>` : ''}
         <span class="pill">Checksum <b>${esc(D.meta.checksum.slice(0, 6))}</b><span style="color:var(--muted)">${esc(D.meta.checksum.slice(6))}</span></span>
         ${D.meta.titleChecksumShown === false ? '<span class="pill warn"><b>Omitted from Title Screen</b></span>' : ''}
         ${D.meta.apMode ? `<span class="pill cyan">Archipelago <b>${esc(D.meta.apSlot || "(unspecified)")}</b></span>` : ''}

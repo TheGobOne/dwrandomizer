@@ -13915,11 +13915,11 @@ static const dwr_theme_music_set_t dwr_theme_music_sets[] = {
     { "Dragon Warrior III", tm_dw3_songs, sizeof(tm_dw3_songs) / sizeof(tm_dw3_songs[0]) },
     { "Dragon Warrior IV", tm_dw4_songs, sizeof(tm_dw4_songs) / sizeof(tm_dw4_songs[0]) },
     { "Zelda II", tm_z2_songs, sizeof(tm_z2_songs) / sizeof(tm_z2_songs[0]) },
-    { "Final Fantasy II", tm_ff2_songs, sizeof(tm_ff2_songs) / sizeof(tm_ff2_songs[0]) },   /* theme hidden: kept out of Random */
-    { "Final Fantasy I", tm_ff1_songs, sizeof(tm_ff1_songs) / sizeof(tm_ff1_songs[0]) },   /* theme hidden: kept out of Random */
-    { "The Legend of Zelda", tm_z1_songs, sizeof(tm_z1_songs) / sizeof(tm_z1_songs[0]) },   /* theme hidden: kept out of Random */
+    { "Final Fantasy II", tm_ff2_songs, sizeof(tm_ff2_songs) / sizeof(tm_ff2_songs[0]) },
+    { "Final Fantasy I", tm_ff1_songs, sizeof(tm_ff1_songs) / sizeof(tm_ff1_songs[0]) },
+    { "The Legend of Zelda", tm_z1_songs, sizeof(tm_z1_songs) / sizeof(tm_z1_songs[0]) },
 };
 #define DWR_THEME_MUSIC_SET_COUNT (sizeof(dwr_theme_music_sets) / sizeof(dwr_theme_music_sets[0]))
-#define DWR_THEME_MUSIC_RANDOM_COUNT 4   /* public sets only (DW2, DW3, DW4, Zelda II); Random never picks a hidden theme */
+#define DWR_THEME_MUSIC_RANDOM_COUNT 7   /* Random picks from the first 7 sets (DW2, DW3, DW4, Zelda II, FF2, FF1, Zelda 1); Classic is the next value */
 
 #endif

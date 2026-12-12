@@ -33,4 +33,3 @@ Changes since 1.7.1.
 - Return to Town and Warp Whistle code moves to bank 7 when it has room, leaving the fixed bank room for the music wait loop.
 - The out-of-room log line names the theme music when that is what got dropped, not a music pack.
 - The Standard preset text no longer calls Randomize Flute Music a personal option.
-- Archipelago on Linux: the host default now points to a Linux randomizer build, and the setup guide has the build steps.

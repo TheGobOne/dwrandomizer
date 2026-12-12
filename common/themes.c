@@ -270,9 +270,9 @@ void dwr_apply_theme(dw_rom *rom)
         /* Rotate the theme's 16x16 horizontal bridge ($9B..$9E) 90 degrees clockwise into the
          * vertical bridge tiles ($55 TL, $56 TR, $E3 BL, $51 BR, see vertical_bridges in dwr.c)
          * when north-south bridges exist. $78/$79 stay free for 4-tile forest. */
-        if (rom->map.vertical_bridges) {
+        if (rom->map.vertical_bridges && rom->map.vbridge_entry_addr) {
             static const uint8_t vbridge_src[4] = {0x9d, 0x9b, 0x9e, 0x9c};
-            static const uint8_t vbridge_dst[4] = {0x55, 0x56, 0xe3, 0x51};
+            const uint8_t *vbridge_dst = &rom->content[rom->map.vbridge_entry_addr];   /* the 4 tiles the ROM draws */
             uint8_t vrot[16];
             int b;
             for (b = 0; b < 4; b++) {

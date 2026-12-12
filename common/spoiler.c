@@ -1783,6 +1783,10 @@ char *dwr_spoiler_json(dw_rom *rom, uint64_t crc)
         sb_printf(&sb, ",\"townBg\":%d", rom->map.town_bg_enable_addr ? rom->content[rom->map.town_bg_enable_addr] : 0);
         /* Road metatile subpalette: the byte after the 4 $7A tiles (DW3 and DW4 move it to 3, themes.c). */
         sb_printf(&sb, ",\"roadPal\":%d", rom->map.has_roads && rom->map.vbridge_entry_addr ? rom->content[rom->map.vbridge_entry_addr + 9] : 0);
+        if (rom->map.vbridge_entry_addr) {
+            const uint8_t *vb = &rom->content[rom->map.vbridge_entry_addr];
+            sb_printf(&sb, ",\"vbridgeTiles\":[%d,%d,%d,%d]", vb[0], vb[1], vb[2], vb[3]);
+        }
         sb_printf(&sb, ",\"goldMin\":%d,\"goldMax\":%d", gold_min, gold_max);
         sb_printf(&sb, ",\"buildMode\":%d,\"buildBonus\":%d", BUILD_OPTIONS(rom), bonus);
         sb_printf(&sb, ",\"maxKeys\":%d,\"maxHerbs\":%d", max_keys_v, max_herbs_v);

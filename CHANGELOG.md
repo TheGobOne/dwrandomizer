@@ -5,7 +5,6 @@
 * Theme Music is Off, On or Random. Random picks Dragon Warrior II, III or IV, Zelda II or the original music from the seed. The site's Theme list has Random.
 * Randomize Flute Music is a gameplay flag again, so it is part of the seed.
 * With Open Charlock on a Generated Map, towns, caves and the token no longer land in Charlock's moat.
-* Archipelago on Linux: the host default now points to a Linux randomizer build, and the setup guide has the build steps.
 
 # 1.7.1 - Zelda II out of beta, spoiler and seed fixes #
 

@@ -153,9 +153,9 @@ class HandCopies(unittest.TestCase):
         src = open(os.path.join(ROOT, "common", "theme_music_data.h"), encoding="utf-8").read()
         c_sets = re.findall(r'\{ "([^"]+)", tm_\w+_songs,', re.search(r"dwr_theme_music_sets\[\]\s*=\s*\{(.*?)\n\};", src, re.S).group(1))
         site = re.findall(r"'([^']*)'", re.search(r"THEME_MUSIC_THEMES=new Set\(\[([^\]]*)\]\)", SITE).group(1))
-        public = int(re.search(r"#define DWR_THEME_MUSIC_RANDOM_COUNT (\d+)", src).group(1))   # the FF1, FF2 and Zelda 1 music sets stay out of Random
-        self.assertEqual(public, 4)
-        self.assertEqual(sorted(site), sorted(c_sets))   # every set is an explicit theme; Random picks only the first `public`
+        public = int(re.search(r"#define DWR_THEME_MUSIC_RANDOM_COUNT (\d+)", src).group(1))   # Random picks every set in the table
+        self.assertEqual(public, 7)
+        self.assertEqual(sorted(site), sorted(c_sets))   # every set is an explicit theme; Random picks the first `public`
 
     def test_gob_standard_copies_match(self):
         site = re.search(r"\{name:'Gob Standard',flags:'([A-Z2-7]+)'\}", SITE).group(1)
