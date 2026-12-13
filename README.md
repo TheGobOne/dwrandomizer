@@ -49,7 +49,7 @@
 
 ## <img src="site/sprites/Red%20Slime.png" width="24" alt=""> What's New in v1.7.3
 
-- **v1.7.3 — Final Fantasy themes:** Final Fantasy I and II themes with their own music, more accurate DW2 and DW3 themes, Theme Music Random across 6 soundtracks, darker DW2 caves, and a bridge fix. → [Release Notes](docs/release-1.7.3.md)
+- **v1.7.3 — Final Fantasy themes:** Final Fantasy I and II themes with their own music, more accurate DW2 and DW3 themes, darker DW2 caves, and a bridge fix. → [Release Notes](docs/release-1.7.3.md)
 - **v1.7.2 — Patch:** Running away from a battle no longer keeps the battle timer running (every seed gets a new checksum), Classic keeps the Dragon Warrior look on the Zelda II map, Theme Music can be Random, Randomize Flute Music is gameplay again, and Open Charlock keeps places out of Charlock's moat. → [Release Notes](docs/release-1.7.2.md)
 - **v1.7.1 — Patch:** Zelda II Map is no longer BETA, Dragon Warrior III and IV roads on the Zelda II map no longer read as sea, a swamp key fix for seeds where Garinham is on another land mass, a Spoiler Log build gets its own world so race seeds stay safe, more personal options, and spoiler log and site fixes. → [Release Notes](docs/release-1.7.1.md)
 - **v1.7 — Seed Summary, Zelda II Roads & Interiors:** A 1-screen Seed Summary after the ending with new stats and timers, Safe Roads, darker terracotta Zelda II interiors and rotated bridges, re-leveled theme music, name entry wrapping and preset resets, and Archipelago theme fixes. → [Release Notes](docs/release-1.7.md)
