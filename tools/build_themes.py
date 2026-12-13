@@ -149,13 +149,23 @@ def build_theme_tiles():
         "33333333", "33113333", "31311333", "33333313",
         "33333333", "33331333", "33313133", "33333333",
     ])
+    # Forest: DW2's own forest block $BE $C0 / $BD $BF (Mesen PPU dump, the opening overworld scene) as a 4-tile forest
+    # ($7F $78 / $80 $79). DW2 draws it in 29 1A 27, the same as this theme's Sub 2, so colours map 1 to 1 (it never uses c3).
     t[0x7F] = encode_tile([
-        "111.2211", "11.21211", "1..22121", "1.22.221",
-        "..2.1.12", ".2.12122", "..2.2221", "...22222",
+        "12221111", "1.212112", "2222121.", ".2.2221.",
+        "..222.11", "1..21222", "2211.221", "122122.2",
+    ])
+    t[0x78] = encode_tile([
+        ".2112211", "222.1221", ".222.121", "2.222221",
+        "...22211", "21...112", "22111.21", "12212222",
     ])
     t[0x80] = encode_tile([
-        ".2222212", "..2.21.1", "...2..2.", "..2..2.1",
-        "1..33.11", "...33.11", "..3.33.1", "1.....11",
+        ".221..2.", "2.111..2", "11.22111", "12221211",
+        "1.2.2121", "1..22221", "11..22.1", "1111..11",
+    ])
+    t[0x79] = encode_tile([
+        "2211..22", "21121...", "11212211", "1.222121",
+        ".2222222", "..2.2212", "1..2.221", "11221111",
     ])
     # Wall from DW2 (Midenhall throne room, PPU read in FCEUX): the wall block is $D9 $DB / $D8 $DA, palette 15 10 00.
     t[0x77] = encode_tile([  # town floor: VGMaps rip of Midenhall (distance 91 pick), quadrant 1 repeated; DW1 draws the floor as 1 tile
@@ -1292,7 +1302,7 @@ def build_theme_npcs():
 
 
 HILL_SUB2_THEMES = {"Dragon Warrior III", "Dragon Warrior IV", "Zelda II", "Final Fantasy I", "Final Fantasy II"}
-FOREST_4TILE_THEMES = {"Zelda II", "Final Fantasy I", "Final Fantasy II", "Dragon Warrior III"}
+FOREST_4TILE_THEMES = {"Dragon Warrior II", "Zelda II", "Final Fantasy I", "Final Fantasy II", "Dragon Warrior III"}
 # Themes whose tiles are copied from the real game's blocks, ground included, so the icon blend pass skips them.
 EXACT_RIP_THEMES = {"Dragon Warrior III"}
 
