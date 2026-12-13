@@ -2098,7 +2098,7 @@ function heroWin(){
   return el('section',{class:'win herowin'},el('h2',{text:'Sprite'}),pic,el('div',{class:'herosel'},prev,s,next),animRow);
 }
 scr.append(...skipLinks(),
- el('section',{class:'win title'},el('h1',null,'DRAGON WARRIOR RANDOMIZER - ',el('span',{class:'gobone',text:'THEGOBONE'}),' REMIX V1.7.2')),
+ el('section',{class:'win title'},el('h1',null,'DRAGON WARRIOR RANDOMIZER - ',el('span',{class:'gobone',text:'THEGOBONE'}),' REMIX V1.7.3')),
  el('section',{class:'win'},el('h2',{text:'Setup'}),
    el('div',{class:'idrow'},el('div',{class:'idfields'},el('div',{class:'row romrow'},el('label',{text:'ROM'}),rb.label,rb.input,rb.name,rb.status,rb.forget),el('div',{class:'row flagsrow'},el('label',{for:'flags',text:'Flags'}),fb.flags),fb.ap,
    el('div',{class:'row seedrow'},el('label',{for:'seed',text:'Seed'}),fb.seed,fb.rnd,fb.err),
@@ -2118,6 +2118,15 @@ const apCount=()=>{ const s=el('span',{class:'count apmark'}); const p=()=>{ con
   s.replaceChildren(bad?'✗':'✓',el('span',{class:'sr',text:bad?' a flag Archipelago refuses is on':' ok'})); }; State.on(p); p(); return s; };
 /* Patch notes. Put each new update first in CHANGELOG with a new id: the tab glows for anyone who has not opened that id yet. */
 const CHANGELOG=[
+  {id:'2026-12-12-1.7.3',title:'Version 1.7.3',notes:[
+    'Final Fantasy I and Final Fantasy II themes, each with its own tiles and Theme Music. Pick them on the site, with --theme ff1 or --theme ff2 in the CLI, or with the Archipelago Theme option.',
+    'Increased accuracy and fidelity of DW2 and DW3 themes. DW4 TBD.',
+    'Theme Music Random picks 1 of 6 soundtracks (Dragon Warrior II, III and IV, Zelda II, Final Fantasy I and II) or the original music.',
+    'Dragon Warrior II caves have gray cobble walls on a dark red floor, as in Dragon Warrior II\'s own caves.',
+    'Fix: north-south bridges next to full forests keep their bridge art.',
+    'Archipelago on Linux: each release has a Linux CLI next to dwrandomizer.exe.',
+    'Site: Ctrl+K (Cmd+K on Mac) opens the site search.',
+  ]},
   {id:'2026-12-10-1.7.2',title:'Version 1.7.2',notes:[
     'Running away from a battle no longer keeps the battle timer running, so Charlock and field times are right. Every seed gets a new checksum.',
     'Classic keeps the Dragon Warrior look on the Zelda II map. Pick the Zelda II theme for the Zelda II look.',
