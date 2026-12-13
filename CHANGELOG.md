@@ -2,7 +2,6 @@
 
 * Final Fantasy I and Final Fantasy II themes, each with its own tiles and Theme Music. Pick them on the site, with --theme ff1 or --theme ff2 in the CLI, or with the Archipelago Theme option.
 * Increased accuracy and fidelity of DW2 and DW3 themes. DW4 TBD.
-* Dragon Warrior II caves have gray cobble walls on a dark red floor, as in Dragon Warrior II's own caves.
 * Fix: north-south bridges next to full forests keep their bridge art.
 * Archipelago on Linux: each release has a Linux CLI next to dwrandomizer.exe.
 * Site: Ctrl+K (Cmd+K on Mac) opens the site search.
