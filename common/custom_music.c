@@ -2023,9 +2023,9 @@ const char *custom_music_random_theme(uint64_t seed)
     int pick;
 
     mt_push(seed ^ UINT64_C(0x7468656d650002));
-    pick = (int)mt_rand(0, DWR_THEME_MUSIC_RANDOM_COUNT);   /* the last value is Classic */
+    pick = (int)mt_rand(0, DWR_THEME_MUSIC_SET_COUNT);   /* every set, and the last value is Classic */
     mt_pop();
-    name = pick < (int)DWR_THEME_MUSIC_RANDOM_COUNT ? dwr_theme_music_sets[pick].theme_name : "Classic";
+    name = pick < (int)DWR_THEME_MUSIC_SET_COUNT ? dwr_theme_music_sets[pick].theme_name : "Classic";
     return name;
 }
 

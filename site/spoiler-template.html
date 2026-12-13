@@ -1234,7 +1234,7 @@ function renderOverview() {
 
 /* ---------- 2. INTERACTIVE OVERWORLD MAP ---------- */
 let owInited = false;
-let owState = { scale: 0.35, ox: 0, oy: 0, showPlaces: true, showZones: true, showSpecial: true, highlight: null, highlightZone: null };
+let owState = { scale: 0.35, ox: 0, oy: 0, showPlaces: true, showZones: false, showSpecial: true, highlight: null, highlightZone: null };
 let owCanvas = null;
 
 function updateOwClearBtn() {
@@ -1491,7 +1491,7 @@ function initOverworldView() {
     <div class="map-controls">
       <select id="ow-jump">${jumpOpts}</select>
       <label><input type="checkbox" id="ow-places" checked> Places</label>
-      <label><input type="checkbox" id="ow-zones" checked> 8x8 Zones</label>
+      <label><input type="checkbox" id="ow-zones"> 8x8 Zones</label>
       <label><input type="checkbox" id="ow-special" checked> Search / Bridge / Rafts</label>
       <button class="btn sm" id="ow-fit">Fit</button>
       <button class="btn sm" id="ow-1x">100%</button>
@@ -2804,7 +2804,7 @@ function renderFlags() {
         <span class="pill">Version <b>${esc(D.meta.version)}</b></span>
         <span class="pill">Seed <b>${esc(D.meta.seed)}</b></span>
         ${D.meta.presetName ? `<span class="pill">Preset <b>${esc(D.meta.presetName)}</b></span>` : ''}
-        ${flagByName("Theme") ? `<span class="pill">Theme <b>${esc(flagByName("Theme").value)}</b></span>` : ''}
+        ${flagByName("Theme") ? `<span class="pill">Theme <b>${esc(isFlagRolled("Theme") ? "Random" : flagByName("Theme").value)}</b></span>` : ''}
         <span class="pill">Checksum <b>${esc(D.meta.checksum.slice(0, 6))}</b><span style="color:var(--muted)">${esc(D.meta.checksum.slice(6))}</span></span>
         ${D.meta.titleChecksumShown === false ? '<span class="pill warn"><b>Omitted from Title Screen</b></span>' : ''}
         ${D.meta.apMode ? `<span class="pill cyan">Archipelago <b>${esc(D.meta.apSlot || "(unspecified)")}</b></span>` : ''}

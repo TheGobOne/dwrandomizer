@@ -48,6 +48,69 @@ static int on_off(const char *option, const char *value)
     return !strcmp(value, "on");
 }
 
+/* Personal options only (dwr_clear_personal, plus music and theme), so dwr.ini cannot change a race seed's gameplay. */
+static const char *const ini_options[] = {
+    "--music", "--theme", "--theme-music", "--menu-wrap", "--disable-music", "--jingles", "--original-credits",
+    "--cursor-blink", "--quick-spell-swap", "--key-herb", "--screen-shake", "--spell-flashing", "--red-flashes",
+};
+
+/* Puts the options from dwr.ini (next to the program, lines like "menu-wrap on", # for comments) in front of the
+ * command line ones, so a command line option still wins. Returns the new argc; *argv_io points to the new list. */
+static int read_ini(int argc, char ***argv_io)
+{
+    static char words[64][256];
+    char path[1024], line[512], name[256], value[256];
+    char **argv = *argv_io, **out;
+    const char *slash = NULL;
+    int n = 0;
+    FILE *f;
+
+    for (const char *p = argv[0]; *p; p++)
+        if (*p == '/' || *p == '\\')
+            slash = p;
+    snprintf(path, sizeof(path), "%.*sdwr.ini", slash ? (int)(slash - argv[0] + 1) : 0, argv[0]);
+    if (!(f = fopen(path, "rb")))
+        return argc;
+    while (fgets(line, sizeof(line), f) && n < 62) {
+        char *v;
+        size_t k;
+
+        if (sscanf(line, " %255s", name) != 1 || name[0] == '#')
+            continue;
+        v = strstr(line, name) + strlen(name);
+        if (sscanf(v, " %255[^\r\n]", value) != 1) {
+            fprintf(stderr, "dwr.ini: %s has no value, skipped\n", name);
+            continue;
+        }
+        for (k = strlen(value); k && value[k - 1] == ' '; k--)
+            value[k - 1] = '\0';
+        snprintf(words[n], sizeof(words[n]), "%s%s", strncmp(name, "--", 2) ? "--" : "", name);
+        for (k = 0; k < sizeof(ini_options) / sizeof(ini_options[0]); k++)
+            if (!strcmp(words[n], ini_options[k]))
+                break;
+        if (k == sizeof(ini_options) / sizeof(ini_options[0])) {
+            fprintf(stderr, "dwr.ini: %s is not a personal option, skipped\n", words[n]);
+            continue;
+        }
+        snprintf(words[n + 1], sizeof(words[n + 1]), "%s", value);
+        n += 2;
+    }
+    fclose(f);
+    if (!n)
+        return argc;
+    out = malloc(sizeof(char *) * (size_t)(argc + n + 1));
+    if (!out)
+        return argc;
+    out[0] = argv[0];
+    for (int i = 0; i < n; i++)
+        out[1 + i] = words[i];
+    for (int i = 1; i <= argc; i++)   /* argv[argc] is NULL */
+        out[n + i] = argv[i];
+    printf("Read %d option%s from %s\n", n / 2, n == 2 ? "" : "s", path);
+    *argv_io = out;
+    return argc + n;
+}
+
 static void print_usage(const char *command, char *default_flags)
 {
     size_t i;
@@ -101,6 +164,8 @@ static void print_usage(const char *command, char *default_flags)
     printf("  --theme <name>   (Classic, Winter, DW2, DW3, DW4, Zelda2, FF1, FF2, Random)\n");
     printf("  --theme-music off|on|random   (on: play matching music for explicit DW2/DW3/DW4/Zelda2/FF1/FF2 themes, overriding --music; random: the seed picks the DW2, DW3, DW4, Zelda2, FF1 or FF2 music, or none (Classic); a pick overrides --music; default on)\n");
     printf("  --race-card on|off   (on: print version, flags without your personal options, seed and checksum to share)\n");
+    printf("\n");
+    printf("A dwr.ini next to the program can hold personal options, 1 per line (menu-wrap on); the command line wins.\n");
     printf("\n");
     printf("Sprite should be one of: ");
     for(i=0; i < sprite_count(); i++) {
@@ -185,6 +250,7 @@ int main(int argc, char **argv)
     char encoded[64] = {0};
 
     printf("DWR version %s\n", VERSION);
+    argc = read_ini(argc, &argv);
     while (argc >= 3 && !strncmp(argv[1], "--", 2)) {
         if (!strcmp(argv[1], "--music")) {
             if (!custom_music_load(argv[2]))

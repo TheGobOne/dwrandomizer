@@ -13328,6 +13328,5 @@ static const dwr_theme_music_set_t dwr_theme_music_sets[] = {
     { "Final Fantasy I", tm_ff1_songs, sizeof(tm_ff1_songs) / sizeof(tm_ff1_songs[0]) },
 };
 #define DWR_THEME_MUSIC_SET_COUNT (sizeof(dwr_theme_music_sets) / sizeof(dwr_theme_music_sets[0]))
-#define DWR_THEME_MUSIC_RANDOM_COUNT 6   /* Random picks from the first 6 sets (DW2, DW3, DW4, Zelda II, FF2, FF1); Classic is the next value */
 
 #endif

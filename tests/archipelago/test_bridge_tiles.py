@@ -7,6 +7,8 @@ import os
 import re
 import unittest
 
+VANILLA = os.environ.get("DWR_VANILLA", "C:/ROMs/vanilla/Dragon Warrior.nes")
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FOREST_TILES = {0x78, 0x79}   # 4-tile forest art, redrawn by themes with forest_4tile
 
@@ -32,6 +34,15 @@ class BridgeTiles(unittest.TestCase):
             ids = {int(x, 16) for x in re.findall(r"\{ (0x[0-9a-fA-F]+), \{", block.group(2))}   # tile id, then its pixel bytes
             clash = ids & bridge
             self.assertFalse(clash, f"{block.group(1)} redraws bridge tile(s) {sorted(hex(t) for t in clash)}")
+
+    @unittest.skipUnless(os.path.exists(VANILLA), "needs the vanilla ROM")
+    def test_vanilla_users_of_the_bridge_tiles(self):
+        # vertical_bridges rewrites the battle backdrop's $E3 at $1CCC-$1CCE, so that must be its only metatile use,
+        # and $51 must not be a text character in bank 2 (dialogue).
+        rom = open(VANILLA, "rb").read()[16:]
+        bank0 = rom[0:0x4000]
+        self.assertEqual([i for i in range(len(bank0)) if bank0[i] == 0xE3 and 0x1C00 <= i < 0x1D00], [0x1CCC, 0x1CCD, 0x1CCE])
+        self.assertNotIn(0x51, rom[0x8000:0xC000])
 
 
 if __name__ == "__main__":

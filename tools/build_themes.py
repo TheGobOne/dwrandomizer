@@ -1303,6 +1303,8 @@ def build_theme_npcs():
 
 HILL_SUB2_THEMES = {"Dragon Warrior III", "Dragon Warrior IV", "Zelda II", "Final Fantasy I", "Final Fantasy II"}
 FOREST_4TILE_THEMES = {"Dragon Warrior II", "Zelda II", "Final Fantasy I", "Final Fantasy II", "Dragon Warrior III"}
+# Sub 0 color 2 is the sea's light blue in these themes, so roads ($7A) draw in Subpalette 3 (sand or brown) instead.
+ROAD_SUB3_THEMES = {"Dragon Warrior III", "Dragon Warrior IV", "Final Fantasy I", "Final Fantasy II"}
 # Themes whose tiles are copied from the real game's blocks, ground included, so the icon blend pass skips them.
 EXACT_RIP_THEMES = {"Dragon Warrior III"}
 
@@ -1330,6 +1332,7 @@ def write_header(tiles_by_theme, npcs_by_theme):
         "    unsigned int npc_tile_count;",
         "    uint8_t hill_sub2;",
         "    uint8_t forest_4tile;",
+        "    uint8_t road_sub3;",
         "} dwr_theme_def;",
         "",
     ]
@@ -1373,13 +1376,14 @@ def write_header(tiles_by_theme, npcs_by_theme):
         dns = ", ".join(f"0x{b:02x}" for b in dnp)
         hsub2 = 1 if name in HILL_SUB2_THEMES else 0
         f4 = 1 if name in FOREST_4TILE_THEMES else 0
+        r3 = 1 if name in ROAD_SUB3_THEMES else 0
         lines.append(f'    {{ "{name}",')
         lines.append(f"      {{ {ows} }},")
         lines.append(f"      {{ {tns} }},")
         lines.append(f"      {{ {dns} }},")
         nmap = npcs_by_theme.get(name)
         nref = f"theme_npcs_{slug}, {len(nmap)}" if nmap else "0, 0"
-        lines.append(f"      theme_tiles_{slug}, {len(tmap)}, {nref}, {hsub2}, {f4} }},")
+        lines.append(f"      theme_tiles_{slug}, {len(tmap)}, {nref}, {hsub2}, {f4}, {r3} }},")
     lines.append("};")
     lines.append("")
     lines.append("#endif")

@@ -107,6 +107,18 @@ Swap Alefgard's palettes, tiles, NPCs, soundtrack, and NES sound effects with 1 
       <sub>Tiles, NPCs + Zelda II Music &amp; SFX</sub>
     </td>
   </tr>
+  <tr>
+    <td align="center" width="16.6%">
+      <img src="site/sprites/FF%20Fighter.png" width="48" alt="Final Fantasy I"><br>
+      <strong>Final Fantasy I</strong><br>
+      <sub>Tiles + FF1 Music</sub>
+    </td>
+    <td align="center" width="16.6%">
+      <img src="site/sprites/FF%20Black%20Mage.png" width="48" alt="Final Fantasy II"><br>
+      <strong>Final Fantasy II</strong><br>
+      <sub>Tiles + FF2 Music</sub>
+    </td>
+  </tr>
 </table>
 
 > Want your own NES soundtrack? Build a JSON5 FamiTracker pack with the [NES Custom Music Tool](https://github.com/TheGobOne/NES-Custom-Music-Tool) and drop it straight into the generator (up to 24 songs per ROM).
@@ -225,7 +237,7 @@ Follow **[docs/ARCHIPELAGO_SETUP.md](docs/ARCHIPELAGO_SETUP.md)** for full setup
 
 | Feature | Summary |
 |---|---|
-| **Themes** | 8 visual themes (`Classic`, `Winter`, `Dragon Warrior II`, `Dragon Warrior III`, `Dragon Warrior IV`, `Zelda II`, `Final Fantasy I`, `Final Fantasy II`) plus `Random`, with custom NES palettes, tiles, NPCs, and built-in Theme Music & SFX (`DW2`, `DW3`, `DW4`, `Zelda II`, `FF1`, `FF2`, or Random to let the seed pick 1 of the DW2, DW3, DW4 or Zelda II soundtracks). |
+| **Themes** | 8 visual themes (`Classic`, `Winter`, `Dragon Warrior II`, `Dragon Warrior III`, `Dragon Warrior IV`, `Zelda II`, `Final Fantasy I`, `Final Fantasy II`) plus `Random`, with custom NES palettes and tiles, NPCs for `DW2`, `DW3`, `DW4` and `Zelda II`, and built-in Theme Music (`DW2`, `DW3`, `DW4`, `Zelda II`, `FF1`, `FF2`, or Random to let the seed pick 1 of those 6 soundtracks), with sound effects for `DW2`, `DW3`, `DW4` and `Zelda II`. |
 | **Custom Music** | Load a JSON5 pack of FamiTracker modules; tagged scenes and events play your songs. |
 | **Biome** | 13 generated map shapes: Continents (Remix), Caldera, Wasteland, Riverlands, Lake, Earth, Westeros, Highlands, Provinces, Isles, Serpent, Labyrinth, and Fjords (requires Generated Map). |
 | **Safe Start** | Swamp within 3 tiles of Tantegel becomes grass (except within 3 tiles of Charlock). |

@@ -39,6 +39,8 @@ class Theme(Choice):
     alias_dragon_warrior_iii = 3
     alias_dragon_warrior_iv = 4
     alias_zelda_ii = 5
+    alias_final_fantasy_i = 6
+    alias_final_fantasy_ii = 7
     default = 0
 
 

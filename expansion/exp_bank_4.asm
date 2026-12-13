@@ -2189,17 +2189,14 @@ calculate_play_time:
     sta SECONDS
 
     ; the remainder is frames x 10 (range 0-600).
-    ; if it's 256 or more, subtract 1, so 600 becomes 599 and the centiseconds stay under 100.
-    ; values from 256 to 599 also drop by 1, which can show 1 centisecond less.
-    lda REMAINDER+1
-    beq +
+    ; cap 600 ($258) at 599 ($257) so the centiseconds stay under 100; the high byte is already 2.
     lda REMAINDER
-    sec
-    sbc #1
-    sta REMAINDER
+    cmp #$58
     lda REMAINDER+1
-    sbc #0
-    sta REMAINDER+1
+    sbc #2
+    bcc +
+    lda #$57
+    sta REMAINDER
     +
     ; divide by 6 to get centiseconds
     ldx #2

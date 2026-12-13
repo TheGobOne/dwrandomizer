@@ -350,8 +350,10 @@ static BOOL dwr_init(dw_rom *rom, const char *input_file, char *flags)
         return FALSE;
     }
     fclose(input);
-    /* The right kind of file: an iNES ROM with four program banks. */
-    if (memcmp(rom->header, "NES\x1a", 4) || rom->header[4] != 4) {
+    /* The right kind of file: an iNES ROM with four program banks and the vanilla
+     * warp table start ($F3C8, the same in PRG0 and PRG1). */
+    if (memcmp(rom->header, "NES\x1a", 4) || rom->header[4] != 4 ||
+            memcmp(&rom->header[0x10 + 0xf3c8], "\x01\x02\x02\x01\x51\x01", 6)) {
         fprintf(stderr, "File '%s' is not a Dragon Warrior ROM, aborting.\n", input_file);
         free(rom->header);
         free(rom->expansion);
@@ -3318,6 +3320,7 @@ static void add_reset_stubs(dw_rom *rom)
 static BOOL dwr_write(dw_rom *rom, const char *output_file)
 {
     FILE *output;
+    BOOL ok;
 
     output = fopen(output_file, "wb");
     if (!output) {
@@ -3325,12 +3328,15 @@ static BOOL dwr_write(dw_rom *rom, const char *output_file)
         return FALSE;
     }
 
-    fwrite(rom->header, 1, 0x10, output);
-    fwrite(rom->content, 1, 0xc000, output);
-    fwrite(rom->expansion, 1, EXPANSION_SIZE, output);
-    fwrite(&rom->content[0xc000], 1, 0x8000, output);
-    fclose(output);
-    return TRUE;
+    ok = fwrite(rom->header, 1, 0x10, output) == 0x10 &&
+         fwrite(rom->content, 1, 0xc000, output) == 0xc000 &&
+         fwrite(rom->expansion, 1, EXPANSION_SIZE, output) == EXPANSION_SIZE &&
+         fwrite(&rom->content[0xc000], 1, 0x8000, output) == 0x8000;
+    if (fclose(output) != 0)
+        ok = FALSE;
+    if (!ok)
+        fprintf(stderr, "Unable to write all of '%s' (disk full?)\n", output_file);
+    return ok;
 }
 
 /**
@@ -6641,8 +6647,9 @@ static uint64_t dwr_randomize_once(const char* input_file, uint64_t seed, char *
     } else if (dwr_get_theme_music() && !DISABLE_MUSIC(rom)) {
         if (!dwr_theme_is_explicit() && custom_music_has_user_pack())
             printf("Keeping loaded custom music pack (theme %s was auto-selected).\n", dwr_get_theme());
-        else
-            custom_music_load_theme(dwr_get_theme());
+        else if (!custom_music_load_theme(dwr_get_theme()) &&
+                strcmp(dwr_get_theme(), "Classic") && strcmp(dwr_get_theme(), "Winter"))
+            printf("Warning: no Theme Music loaded for %s, keeping the original music.\n", dwr_get_theme());
     }
     credits_song(rom);
     write_seed_summary(rom, crc);

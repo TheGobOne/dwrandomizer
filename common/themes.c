@@ -220,11 +220,9 @@ void dwr_apply_theme(dw_rom *rom)
         memcpy(&rom->content[0x01a66], th->dn_pal, 12);
         /* Roads ($7A) draw in color 2 of the subpalette in their metatile entry (Subpalette 0 by default). DW3, DW4,
          * FF1 and FF2 make Sub 0 color 2 the sea's light blue, so their roads would read as water. Changing that color would change the sea, so their roads use Subpalette 3
-         * instead, whose color 2 is sand or brown ($37, $38, $17). The entry is 4 tiles then the subpalette, right
-         * after the vertical bridge entry (vertical_bridges in dwr.c). */
-        if (rom->map.has_roads && rom->map.vbridge_entry_addr &&
-                (idx == THEME_FIRST_CUSTOM + 1 || idx == THEME_FIRST_CUSTOM + 2 ||
-                 idx == THEME_FIRST_CUSTOM + 4 || idx == THEME_FIRST_CUSTOM + 5)) {
+         * instead, whose color 2 is sand or brown (road_sub3, ROAD_SUB3_THEMES in build_themes.py). The entry is 4 tiles
+         * then the subpalette, right after the vertical bridge entry (vertical_bridges in dwr.c). */
+        if (rom->map.has_roads && rom->map.vbridge_entry_addr && th->road_sub3) {
             uint8_t *road = &rom->content[rom->map.vbridge_entry_addr + 5];
 
             if (road[0] == 0x7a && road[3] == 0x7a && road[4] == 0x00)
@@ -264,8 +262,8 @@ void dwr_apply_theme(dw_rom *rom)
             }
         }
         /* Rotate the theme's 16x16 horizontal bridge ($9B..$9E) 90 degrees clockwise into the
-         * vertical bridge tiles ($55 TL, $56 TR, $E3 BL, $51 BR, see vertical_bridges in dwr.c)
-         * when north-south bridges exist. $78/$79 stay free for 4-tile forest. */
+         * vertical bridge tiles (tiles[] in vertical_bridges, dwr.c, owns the tile numbers)
+         * when north-south bridges exist. */
         if (rom->map.vertical_bridges && rom->map.vbridge_entry_addr) {
             static const uint8_t vbridge_src[4] = {0x9d, 0x9b, 0x9e, 0x9c};
             const uint8_t *vbridge_dst = &rom->content[rom->map.vbridge_entry_addr];   /* the 4 tiles the ROM draws */

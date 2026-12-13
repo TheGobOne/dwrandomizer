@@ -42,9 +42,22 @@ class ThemeLists(unittest.TestCase):
         for name in public_theme_names():
             self.assertIn(name, line, f"site Theme help does not name {name}")
 
-    def test_random_pool_is_all_music_sets(self):
+    def test_readme_random_soundtrack_count(self):
+        # Random Theme Music picks every set in the C table (test_flags checks the C side), and the README says how many.
         music = re.findall(r'\{ "([^"]+)", tm_\w+_songs,', read("common", "theme_music_data.h"))
-        self.assertIn("Final Fantasy I", music)   # the pool is the whole music table, checked against the C table in test_flags
+        row = re.search(r"\| \*\*Themes\*\* \|[^\n]*", read("README.md")).group(0)
+        self.assertIn(f"pick 1 of those {len(music)} soundtracks", row)
+
+    def test_road_sub3_is_theme_data(self):
+        # Guardrail "Per-theme behavior is theme data" (#224, #252): the header's road_sub3 matches the generator's
+        # ROAD_SUB3_THEMES, and themes.c picks no per-theme behavior by index.
+        gen = re.search(r"ROAD_SUB3_THEMES = \{([^}]*)\}", read("tools", "build_themes.py")).group(1)
+        want = set(re.findall(r'"([^"]+)"', gen))
+        entries = re.findall(r'\{ "([^"]+)",.*?theme_tiles_\w+, \d+, [^,]+, \d+, (\d+), (\d+), (\d+) \},',
+                             read("common", "themes_data.h"), re.S)
+        self.assertTrue(entries, "themes_data.h has no road_sub3 field; run tools/build_themes.py")
+        self.assertEqual({name for name, _h, _f, r3 in entries if r3 == "1"}, want)
+        self.assertNotRegex(read("common", "themes.c"), r"idx == THEME_FIRST_CUSTOM \+")
 
 
 if __name__ == "__main__":
