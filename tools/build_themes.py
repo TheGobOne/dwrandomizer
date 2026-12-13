@@ -131,10 +131,11 @@ def build_theme_tiles():
         "11111211", "11211111", "11111111", "11111121",
         "12111111", "11111111", "11121111", "11111111",
     ])
-    # Desert: VGMaps rip of the DW2 overworld (distance 44 pick); the rip repeats every 8 px.
+    # Desert: DW2's own sand tile $91 (Mesen PPU dump, the opening overworld scene). Sub 3: tan $37 -> c2; the
+    # brown $17 dots have no slot (Sub 3 c3 is the battle sky), so they are black.
     t[0xA1] = encode_tile([
-        "22122222", "22222122", "22222221", "22122222",
-        "22221222", "22222212", "21222222", "22221222",
+        "22.22222", "22222.22", "2222222.", "22.22222",
+        "2222.222", "222222.2", "2.222222", "2222.222",
     ])
     t[0x81] = encode_tile([
         "...11...", "22......", "......11", ".22.....",
@@ -161,12 +162,13 @@ def build_theme_tiles():
         "11...11.", "111.1111", "111.3111", "111.3111",
         "11..3331", "3.11.3..", ".1111.11", "11111311",
     ])
-    # Hills: VGMaps rip of the DW2 overworld, the orange hill (distance 96 pick), mapped to Sub 2.
+    # Hills: DW2's own hill block $9C $9E / $9B $9D (Mesen PPU dump, the opening overworld scene), on vanilla Sub 3
+    # like DW1's hills: green $29 -> c1, tan $37 -> c2; the brown $17 shading has no slot (Sub 3 c3 is the battle sky), so it is black.
     put_16(t, HILL_IDS, [
-        "11111.1111111.11", "11.1111111111111", "1111111333111111", "11111133333111.1",
-        "1.11133333331111", "1111.33333333111", "111.333333333311", "11.3333333333331",
-        "1.3.333333333333", ".3.3333.33.33333", "3.3333.3333.3333", ".3.3333.333.3333",
-        "..3333.33333.33.", "1..3....333....1", "11..111....11111", "1111111111111111",
+        "11111.1111111.11", "11.1111111111111", "1111111.2.111111", "111111.2.22111.1",
+        "1.111...22.21111", "1111.....22.2111", "111...2.2222.211", "11....2..2.22.21",
+        "1....2..222.22.2", "....22...2...22.", "....2....22.2.22", "....2.....2..2.2",
+        "...2.......2..2.", "1..............1", "11..111....11111", "1111111111111111",
     ])
     put_16(t, MTN_IDS, [
         "33333.2333333.33", "33.3..1333333333", "3333.21233323333", "3333.212332123.3",
@@ -219,12 +221,14 @@ def build_theme_tiles():
         "233333.233333.2.", "2111.11211.11.2.", "2111211211211.2.", "2111.11211.11.2.",
         "233333.233333.2.", "233333.233333.2.", "2......2......2.", "222222222222222.",
     ])
-    # Stairs up: VGMaps rip of Midenhall Castle (cell 24); shared with caves, so caves use it too.
+    # Stairs up: DW2's own up stairs, block $C8 (Mesen PPU dump, Moonbrooke in the prologue; its down stairs $CC match the
+    # stairs down below pixel for pixel). Same colours as the down stairs; the floor bits around the steps are left empty for
+    # the floor blend. Shared with caves, so caves use it too.
     put_16(t, STUP_IDS, [
-        ".33.3.3.3.3.3.33", ".3.3333333333332", "..33333333333323", ".3.3333333333332",
-        "..33333333333323", ".3.3333333333332", "..3333333333332.", "................",
-        "3333333333333333", "3333333333333333", "2222222222222222", "2333333333333332",
-        "22.2.2.2.2.2.2.2", "23.2.2.2.2.2.2.2", "22.2.2.2.2.2.2.2", "23.2.2.2.2.23332",
+        "2222............", "2222............", "22223222........", "22223222........",
+        "222232223222....", "222232223222....", "222232223222....", "2222322232223222",
+        "3333322232223222", "3333322232223222", "3333322232223222", "....333332223222",
+        "....333332223222", "........33333222", "........33333222", "............3333",
     ])
     # Stairs dn: VGMaps rip of Midenhall Castle (cell 27); shared with caves, so caves use it too.
     put_16(t, STDN_IDS, [
@@ -838,12 +842,13 @@ def build_theme_tiles():
         ".11.12.12.111.1.", "..21.1....121122", "222.1.2..11.1.12", "12..12..111..2.1",
         "1.111122..11.221", "1.112121.1..112.", ".12121.1..1111.2", "1122..111...21.1",
     ])
-    # Town: FF2's houses (VGMaps rip, 2752,912). Sub 1: white -> c1, gray -> c2; rip grass left empty so the grass blend fills it.
+    # Town: 3 FF2-style houses (gray roofs, white stone walls, black windows and doors), drawn clean because a
+    # 16x16 crop of FF2's multi-block towns broke the houses apart. Sub 1: white -> c1, gray -> c2; ground left empty for the blend.
     put_16(t, TOWN_IDS, [
-        "2222222222.22222", "222222222...2..2", "222....2........", "22.2222.........",
-        "2..22222........", "..1.22222.......", ".111............", ".11111.........2",
-        ".1.11.22222222..", ".1.1.22222222.2.", "....22222222.1.2", "2...........111.",
-        ".2..1111111.111.", "2...11.11.1.1.1.", "....1111111.1...", "222.............",
+        "................", "...22...........", "..2222..........", ".222222.........",
+        "22222222...22...", ".111111...2222..", ".1.11.1..222222.", ".111111.22222222",
+        ".11..11..111111.", ".11..11..1.11.1.", ".........111111.", "..222....11..11.",
+        ".22222...11..11.", ".11111..........", ".1..11..........", ".1..11..........",
     ])
     # Cave: FF2's cave mouth (VGMaps rip, 2832,224). Sub 1: white -> c1, gray -> c2, green -> c3.
     put_16(t, CAVE_IDS, [
@@ -1286,7 +1291,7 @@ def build_theme_npcs():
     }
 
 
-HILL_SUB2_THEMES = {"Dragon Warrior II", "Dragon Warrior III", "Dragon Warrior IV", "Zelda II", "Final Fantasy I", "Final Fantasy II"}
+HILL_SUB2_THEMES = {"Dragon Warrior III", "Dragon Warrior IV", "Zelda II", "Final Fantasy I", "Final Fantasy II"}
 FOREST_4TILE_THEMES = {"Zelda II", "Final Fantasy I", "Final Fantasy II", "Dragon Warrior III"}
 # Themes whose tiles are copied from the real game's blocks, ground included, so the icon blend pass skips them.
 EXACT_RIP_THEMES = {"Dragon Warrior III"}
