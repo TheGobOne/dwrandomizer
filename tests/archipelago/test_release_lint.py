@@ -4,6 +4,7 @@
 - the version agrees in common/dwr.h, README.md, the site title, CHANGELOG.md, the newest site CHANGELOG entry, and
   docs/release-<version>.md exists.
 - common/spoiler_template.h matches what tools/build_spoiler_template.py makes from site/spoiler-template.html.
+- a page that shows "Ctrl+K" in its text has a Ctrl+K keydown handler (#245 shipped the hint with no handler).
 """
 import importlib.util
 import os
@@ -49,6 +50,18 @@ class ReleaseLint(unittest.TestCase):
         """The check must fail on the bug it was written for, or it guards nothing."""
         html = read("site", "index.html").replace("const CHANGELOG=[", "const CHANGELOG=['the ROM's art',", 1)
         self.assertTrue(script_errors(html, "index.html"))
+
+    def test_ctrl_k_hint_has_handler(self):
+        def has_handler(html):
+            return re.search(r"e\.key[^\n]{0,60}\[?[kK]|e\.key\.toLowerCase\(\) === \"k\"", html) and "ctrlKey" in html
+
+        for name in ("index.html", "spoiler-template.html"):
+            html = read("site", name)
+            if "Ctrl+K" in html:
+                self.assertTrue(has_handler(html), f"site/{name} names Ctrl+K but has no Ctrl+K keydown handler")
+        # The check must fail when the handler is gone, or it guards nothing.
+        bare = re.sub(r"document\.addEventListener\('keydown'.*", "", read("site", "index.html"))
+        self.assertFalse(has_handler(bare))
 
     def test_version_agrees(self):
         version = re.search(r'#define DWR_VERSION "TheGobOne Remix v([0-9.]+)"', read("common", "dwr.h")).group(1)
