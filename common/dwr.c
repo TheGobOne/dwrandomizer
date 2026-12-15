@@ -7019,6 +7019,7 @@ void dwr_no_room(void)
 void dwr_give_up(const char *why)
 {
     printf("%s\n", why);
+    fflush(stdout); /* abort() below skips the flush at exit */
     ran_out_of_room = FALSE;
     if (no_space_handler)
         longjmp(*no_space_handler, 1);
