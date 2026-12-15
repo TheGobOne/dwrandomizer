@@ -8,6 +8,10 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 if (DEBUG)
     set(CMAKE_BUILD_TYPE Debug)
 endif()
+# Placement ledger for tests (common/dwr.c): cmake -S . -B build-ledger -DDWR_LEDGER=ON
+if (DWR_LEDGER)
+    add_definitions(-DDWR_LEDGER)
+endif()
 
 #  file(GLOB music_files "${CMAKE_SOURCE_DIR}/expansion/music/*.txt")
 #  foreach(music_file IN ITEMS ${music_files})

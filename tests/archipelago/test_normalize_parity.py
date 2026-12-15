@@ -3,7 +3,8 @@ which dropdown values no option uses. The CLI prints "Fixed flag code: ..." when
 
 Builds tests/c/normalize_check.c with gcc (no ROM needed, so CI runs it). Without gcc it uses build/dwrandomizer.exe
 (or build/dwrandomizer) and the vanilla ROM at C:/ROMs/vanilla/Dragon Warrior.nes, and skips without them.
-The site's own check (State.setFlags in site/index.html) is not run here.
+Site parity (G1): tests/archipelago/site_normalize.mjs runs the site's State.setFlags and State.flags in node on the same CASES, and
+the site must flag the same codes as odd and build the same fixed code as C. Skips without node.
 """
 import glob
 import importlib.util
@@ -129,6 +130,24 @@ class NormalizeParity(unittest.TestCase):
                 self.assertEqual(py_odd, fixed is not None, f"{label}: Python says odd={py_odd}, C fixed={fixed}")
                 if fixed:
                     self.assertEqual(F.unknown_values(fixed), [], f"{label}: the fixed code {fixed} still has odd values")
+
+    @unittest.skipUnless(shutil.which("node"), "needs node for the site half")
+    def test_site_agrees_with_c(self):
+        """The site's decode flags the same CASES as odd and repairs them to the same code as dwr_normalize_flags."""
+        if not self.harness:
+            self.skipTest("needs gcc for the C harness")
+        codes = [BASE] + [with_value(BASE, index, mask, value) for _, index, mask, value in CASES]
+        run = subprocess.run(["node", os.path.join(ROOT, "tests", "archipelago", "site_normalize.mjs")] + codes,
+                             capture_output=True, text=True, timeout=60)
+        self.assertEqual(run.returncode, 0, run.stderr[-500:])
+        site = [line.split() for line in run.stdout.strip().splitlines()]
+        self.assertEqual(len(site), len(codes))
+        for label, code, (s_odd, s_code) in zip(["Gob Standard"] + [c[0] for c in CASES], codes, site):
+            with self.subTest(label):
+                c = subprocess.run([self.harness, code], capture_output=True, text=True, timeout=30)
+                c_odd, c_code = c.stdout.strip().splitlines()[-1].split()
+                self.assertEqual(s_odd, c_odd, f"{label}: site odd={s_odd}, C odd={c_odd} for {code}")
+                self.assertEqual(s_code, c_code, f"{label}: site builds {s_code}, C builds {c_code} from {code}")
 
 
 if __name__ == "__main__":

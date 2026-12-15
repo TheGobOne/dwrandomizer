@@ -17,6 +17,10 @@ Run a test (Mesen 2, headless; the exit code is the result, 0 = pass):
   battle.lua:  needs an "overworld" ROM without Permanent Repel. Forces an overworld battle (Zelda II map too)
                and saves battle.png.
   npc_text.lua: needs a ROM from make_npc_rom.py <in> <out> <dialogue>. Saves each text page of that line.
+  hook_contract.lua: needs an "overworld" ROM with Responsive Controls and Radish Finish on, no Permanent
+               Repel, then run through make_npc_rom.py <in> <out> 45 (the throne room NPC says the radish line).
+               Checks the stack, A, X, Y and carry after each hook match the vanilla code it replaced (G8).
+               Run again with T_GWAELIN=1 for the radish ending path (stack at $CCB8).
 Build ROMs from the vanilla ROM with the CLI, as the user flags do (fast text, reduce flashing)."""
 import sys
 B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"

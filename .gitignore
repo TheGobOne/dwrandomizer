@@ -18,6 +18,7 @@ Makefile
 cli-build/
 build/
 build-wasm/
+build-ledger/
 builds/
 __pycache__/
 .pytest_cache/

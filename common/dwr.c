@@ -40,6 +40,72 @@
 
 static int search_free_space(uint8_t *content, uint16_t start, uint16_t end, uint16_t n);
 
+#ifdef DWR_LEDGER
+/* Placement ledger (debug builds only: cmake -DDWR_LEDGER=ON). Every block search_free_space hands out is kept.
+ * A new block over an old one that is still all $FF drops the old one (a probe, or a block given back); over one
+ * with code in it, the old code ended in $FF and the new block takes that byte, so the build stops (#161, #172,
+ * #178, #179). At the end, code that ends in $FF next to free $FF stops it too. */
+static struct { uint16_t at, n; } ledger[1024];
+static int ledger_count;
+
+static BOOL ledger_blank(const uint8_t *content, int i)
+{
+    uint32_t a;
+
+    for (a = ledger[i].at; a < (uint32_t)ledger[i].at + ledger[i].n; a++)
+        if (content[a] != 0xff)
+            return FALSE;
+    return TRUE;
+}
+
+static void ledger_reset(void)
+{
+    ledger_count = 0;
+}
+
+static void ledger_take(const uint8_t *content, uint16_t at, uint16_t n)
+{
+    char why[112];
+    int i;
+
+    for (i = 0; i < ledger_count; i++) {
+        if (at >= ledger[i].at + ledger[i].n || ledger[i].at >= at + n)
+            continue;
+        if (!ledger_blank(content, i)) {
+            snprintf(why, sizeof(why), "Ledger: block $%04X+%u overlaps placed code at $%04X+%u.",
+                    at, n, ledger[i].at, ledger[i].n);
+            dwr_give_up(why);
+        }
+        ledger[i--] = ledger[--ledger_count];
+    }
+    if (ledger_count == (int)(sizeof(ledger) / sizeof(ledger[0])))
+        dwr_give_up("Ledger: more than 1024 blocks.");
+    ledger[ledger_count].at = at;
+    ledger[ledger_count++].n = n;
+}
+
+static void ledger_check(const uint8_t *content)
+{
+    char why[112];
+    int i;
+
+    for (i = 0; i < ledger_count; i++) {
+        uint32_t end = (uint32_t)ledger[i].at + ledger[i].n;
+
+        if (!ledger_blank(content, i) && end < 0x10000 && content[end - 1] == 0xff && content[end] == 0xff) {
+            snprintf(why, sizeof(why), "Ledger: placed code at $%04X+%u ends in $FF next to free space.",
+                    ledger[i].at, ledger[i].n);
+            dwr_give_up(why);
+        }
+    }
+}
+#else
+#define ledger_reset() ((void)0)
+#define ledger_take(content, at, n) ((void)0)
+#define ledger_check(content) ((void)0)
+#endif
+static int search_free_space_raw(uint8_t *content, uint16_t start, uint16_t end, uint16_t n);
+
 /* The [ and ] are actually opening/closing quotes. The / is .'. = is .. */
 const char alphabet[] = "0123456789abcdefghijklmnopqrstuvwxyz"
     "ABCDEFGHIJKLMNOPQRSTUVWXYZ[]'*>_:=_.,-_?!;)(``/'___________ \n";
@@ -6672,7 +6738,7 @@ static uint64_t dwr_randomize_once(const char* input_file, uint64_t seed, char *
     dwr_ap_found_frame(rom); /* after the sprite, which writes names into the messages this moves */
     noir_mode(rom);
     add_reset_stubs(rom);
-
+    ledger_check(rom->content);
 
     no_space_handler = NULL;
 
@@ -6788,6 +6854,7 @@ static uint64_t dwr_randomize_tries(const char* input_file, uint64_t seed, char 
     out_flags[sizeof(out_flags) - 1] = '\0';
     for (;;) {
         ran_out_of_room = FALSE;
+        ledger_reset();
         custom_music_clear_theme();
         dwr_reset_resolved_theme();
         crc = build_once(input_file, seed, flags, sprite_name, output_dir, fit_game, fit_extras);
@@ -6860,8 +6927,18 @@ uint16_t find_free_space(uint8_t *content, uint16_t start, uint16_t n)
  * gap that is big enough and leaves the large gaps for large pieces of code. It is only tried after
  * a build ran out of room, so builds that already worked keep exactly the same bytes. */
 
+
 /* The search itself. Returns the address, or -1 when nothing fits. */
 static int search_free_space(uint8_t *content, uint16_t start, uint16_t end, uint16_t n)
+{
+    int at = search_free_space_raw(content, start, end, n);
+
+    if (at >= 0)
+        ledger_take(content, (uint16_t)at, n < 4 ? 4 : n);
+    return at;
+}
+
+static int search_free_space_raw(uint8_t *content, uint16_t start, uint16_t end, uint16_t n)
 {
     BOOL found;
     uint32_t i, j;
