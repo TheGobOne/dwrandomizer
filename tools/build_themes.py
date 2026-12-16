@@ -1119,7 +1119,7 @@ THEME_SPECS = [
      [0x30,0x0E,0x0E, 0x06,0x00,0x10, 0x0E,0x0E,0x0E, 0x0E,0x0E,0x0E]),
 
     ("Dragon Warrior III", "dw3", "Aliahan stone & crimson, rippling blue sea, orange-rock caves",
-     [0x30,0x21,0x11, 0x10,0x00,0x2A, 0x2A,0x1A,0x27, 0x2A,0x37,0x11],
+     [0x30,0x21,0x11, 0x10,0x00,0x29, 0x29,0x19,0x27, 0x29,0x37,0x11],
      [0x30,0x21,0x11, 0x15,0x00,0x10, 0x2A,0x1A,0x27, 0x2A,0x37,0x11],
      # dn Sub 1: the real DW3 cave floor palette 18 00 10 (Mesen capture), user pick of 6.
      [0x30,0x0E,0x0E, 0x18,0x00,0x10, 0x0E,0x0E,0x0E, 0x0E,0x0E,0x0E]),
@@ -1320,7 +1320,8 @@ FOREST_4TILE_THEMES = {"Dragon Warrior II", "Zelda II", "Final Fantasy I", "Fina
 ROAD_SUB3_THEMES = {"Dragon Warrior III", "Dragon Warrior IV", "Final Fantasy I", "Final Fantasy II"}
 # Themes whose tiles are copied from the real game's blocks, ground included, so the icon blend pass skips them.
 EXACT_RIP_THEMES = {"Dragon Warrior III"}
-BLACK_BG_TOWN_THEMES = {"Final Fantasy II"}  # town icon keeps its black background (user pick)
+TOWN_SUB0_THEMES = {"Dragon Warrior IV"}  # town icon on Subpalette 0 (white and blue, user pick); castle stays Sub 1
+BLACK_BG_TOWN_THEMES = {"Final Fantasy II", "Dragon Warrior IV"}  # town icon keeps its black background (user pick)
 
 
 def write_header(tiles_by_theme, npcs_by_theme):
@@ -1347,6 +1348,7 @@ def write_header(tiles_by_theme, npcs_by_theme):
         "    uint8_t hill_sub2;",
         "    uint8_t forest_4tile;",
         "    uint8_t road_sub3;",
+        "    uint8_t town_sub;",
         "} dwr_theme_def;",
         "",
     ]
@@ -1391,13 +1393,14 @@ def write_header(tiles_by_theme, npcs_by_theme):
         hsub2 = 1 if name in HILL_SUB2_THEMES else 0
         f4 = 1 if name in FOREST_4TILE_THEMES else 0
         r3 = 1 if name in ROAD_SUB3_THEMES else 0
+        ts = 0 if name in TOWN_SUB0_THEMES else 1
         lines.append(f'    {{ "{name}",')
         lines.append(f"      {{ {ows} }},")
         lines.append(f"      {{ {tns} }},")
         lines.append(f"      {{ {dns} }},")
         nmap = npcs_by_theme.get(name)
         nref = f"theme_npcs_{slug}, {len(nmap)}" if nmap else "0, 0"
-        lines.append(f"      theme_tiles_{slug}, {len(tmap)}, {nref}, {hsub2}, {f4}, {r3} }},")
+        lines.append(f"      theme_tiles_{slug}, {len(tmap)}, {nref}, {hsub2}, {f4}, {r3}, {ts} }},")
     lines.append("};")
     lines.append("")
     lines.append("#endif")

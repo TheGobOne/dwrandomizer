@@ -235,7 +235,7 @@ void dwr_apply_theme(dw_rom *rom)
          * For Zelda II on a road map, enable terrain-matched Palaces (bit 1) as well so Road,
          * Desert, and Swamp palaces match their surrounding tile via color 2. */
         if (!masked) {
-            rom->content[0x0f5dc] = 1;
+            rom->content[0x0f5dc] = th->town_sub; /* town icon subpalette: 1 by default, 0 for DW4 */
             if (rom->map.town_bg_enable_addr)
                 rom->content[rom->map.town_bg_enable_addr] = (uint8_t)(idx == THEME_ZELDA2 ? 3 : 1);
         } else if (idx == THEME_ZELDA2 && rom->map.town_bg_enable_addr) {
