@@ -40,7 +40,6 @@
 #define REQUEST_BATTLE_RESUME 0x18
 #define REQUEST_CREDITS 0x1f
 #define REQUEST_HAUKSNESS 0x1c
-#define MAP_HAUKSNESS 3
 #define REQUEST_CAVE 0x1d /* dungeon floor music in a cave, not Charlock */
 #define MAX_PLACED 24
 #define RAM_JINGLE 0x6bfa

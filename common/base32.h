@@ -28,21 +28,6 @@
 #include <stddef.h>   // size_t
 
 /**
- * Returns the length of the output buffer required to encode len bytes of
- * data into base32. This is a macro to allow users to define buffer size at
- * compilation time.
- */
-#define BASE32_LEN(len)  (((len)/5)*8 + ((len) % 5 ? 8 : 0))
-
-/**
- * Returns the length of the output buffer required to decode a base32 string
- * of len characters. Please note that len must be a multiple of 8 as per
- * definition of a base32 string. This is a macro to allow users to define
- * buffer size at compilation time.
- */
-#define UNBASE32_LEN(len)  (((len)/8)*5)
-
-/**
  * Encode the data pointed to by plain into base32 and store the
  * result at the address pointed to by coded. The "coded" argument
  * must point to a location that has enough available space

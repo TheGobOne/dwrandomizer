@@ -13,24 +13,6 @@ if (DWR_LEDGER)
     add_definitions(-DDWR_LEDGER)
 endif()
 
-#  file(GLOB music_files "${CMAKE_SOURCE_DIR}/expansion/music/*.txt")
-#  foreach(music_file IN ITEMS ${music_files})
-#      if(${music_file} IS_NEWER_THAN "${CMAKE_SOURCE_DIR}/common/credits_music.c")
-#          message("${music_file} has changed, Rebuilding music file...")
-#          execute_process(COMMAND "${CMAKE_SOURCE_DIR}/tools/build_music.py")
-#          break()
-#      endif()
-#  endforeach()
-#  
-#  file(GLOB asm_files "${CMAKE_SOURCE_DIR}/expansion/*.asm")
-#  foreach(asm_file IN ITEMS ${asm_files})
-#      if(${asm_file} IS_NEWER_THAN "${CMAKE_SOURCE_DIR}/common/expansion.c")
-#          message("${asm_file} has changed, Rebuilding expansion file...")
-#          execute_process(COMMAND "${CMAKE_SOURCE_DIR}/tools/build_expansion.py")
-#          break()
-#      endif()
-#  endforeach()
-
 # Compile the command line version
 include_directories(common)
 
@@ -95,7 +77,7 @@ if (EMSCRIPTEN)
     target_link_libraries(dwrandomizer m)
     target_link_options(dwrandomizer PRIVATE
         "SHELL:
-        -s EXPORTED_FUNCTIONS='_dwr_randomize,_sprite_name,_version,_free_start,_custom_music_load,_custom_music_clear,_dwr_set_spoiler,_dwr_set_theme,_dwr_set_theme_music'
+        -s EXPORTED_FUNCTIONS='_dwr_randomize,_version,_free_start,_custom_music_load,_custom_music_clear,_dwr_set_spoiler,_dwr_set_theme,_dwr_set_theme_music'
         -s EXPORTED_RUNTIME_METHODS='ccall,cwrap,FS'
         -s FORCE_FILESYSTEM=1
         -s ALLOW_MEMORY_GROWTH=1

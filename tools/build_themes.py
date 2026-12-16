@@ -29,7 +29,6 @@ CAST_IDS   = (0x8A, 0x8B, 0x8C, 0x8D)
 BRIDGE_IDS = (0x9B, 0x9C, 0x9D, 0x9E)
 # 0x6F..0x72 = meta 16 = TOWN/DUNGEON_TILE_BLOCK (impassable wall); 0x77 = meta 4 = TOWN/DUNGEON_TILE_BRICK (walkable floor)
 WALL_IDS   = (0x6F, 0x70, 0x71, 0x72)
-FLOOR_IDS  = WALL_IDS  # alias kept for older themes below until swapped
 CHEST_IDS  = (0xF8, 0xFA, 0xF9, 0xFB)
 DOOR_IDS   = (0x8F, 0x90, 0x91, 0x92)
 STUP_IDS  = (0x73, 0x74, 0x75, 0x76)
@@ -1018,67 +1017,6 @@ def build_theme_tiles():
     ])
     out["Zelda II"] = t
 
-    # 6. Crystalis
-    t = {}
-    # Grass: Crystalis leafy grass (VGMaps Cordel Plain 1441,403), user pick. Sub 2: light -> c1, dark -> c2.
-    t[0xA0] = encode_tile([
-        "21222222", "22222221", "22211222", "22122222",
-        "22222222", "12222122", "22221222", "22222222",
-    ])
-    t[0xF6] = encode_tile([
-        "33333333", "33133333", "31113333", "33133333",
-        "33333333", "33333313", "33333333", "33333333",
-    ])
-    t[0xA8] = encode_tile([
-        "33333333", "33333333", "33333133", "33331113",
-        "33333133", "33333333", "31333333", "33333333",
-    ])
-    put_16(t, HILL_IDS, [
-        "1111111111111111", "1111111111111111", "11111......11111", "111..222222..111",
-        "11.2222112222.11", "1.221111111122.1", "1.211111111112.1", ".21112222221112.",
-        ".11121111112111.", ".11111111111111.", "1.111111111111.1", "11............11",
-        "1111111111111111", "1111111111111111", "1111111111111111", "1111111111111111",
-    ])
-    put_16(t, MTN_IDS, [
-        "333333..33333333", "33333.11.3333333", "3333.1112.33..33", "333.111122.3.1.3",
-        "33.11111222.112.", "33.111212221112.", "3.1111222221122.", "3.1112222221222.",
-        ".11122222222222.", ".11222222222222.", ".11222222222222.", ".12222222222222.",
-        ".22222222222222.", "3.222222222222.3", "33............33", "3333333333333333",
-    ])
-    put_16(t, TOWN_IDS, [
-        "................", "......2222......", ".....222222.....", "....22222222....",
-        "....11111111....", ".22.11.11.11.22.", "2222111111112222", "1111111111111111",
-        "1.11.222222.11.1", "1111222222221111", "1111111111111111", "1111111..1111111",
-        "11.1111..1111.11", "1111111..1111111", "2222222222222222", "................",
-    ])
-    put_16(t, CAST_IDS, [
-        ".......11.......", "......1111......", ".....112211.....", "..1..111111..1..",
-        ".111.121121.111.", ".121.111111.121.", ".11111122111111.", ".12111111111121.",
-        ".121111..111121.", ".12111....11121.", ".12111.22.11121.", ".12111.22.11121.",
-        ".12111.22.11121.", ".12222.22.22221.", ".22222222222222.", "................",
-    ])
-    # Wall: Crystalis small dark bricks, CHR $0BC (Portoa, VGMaps map 315,1021). Light 2B -> c1, dark 19 -> c3 (user pick W4).
-    put_16(t, WALL_IDS, [
-        "1111111.1111111.", "1333333.1333333.", "1333333.1333333.", "................",
-        "111.1111111.1111", "333.1333333.1333", "333.1333333.1333", "................",
-        "1111111.1111111.", "1333333.1333333.", "1333333.1333333.", "................",
-        "111.1111111.1111", "333.1333333.1333", "333.1333333.1333", "................",
-    ])
-    # Floor: Crystalis house floor, CHR $D83 (Leaf, VGMaps map 41,97; half of the game's $D83/$D84 checker).
-    # Dark green 1B -> c3, light green 2B -> c1 (user pick F1).
-    t[0x77] = encode_tile([
-        "33.13.13", "3.1333.3", ".13333.3", ".133333.",
-        ".333333.", ".33333..", "3.33...1", "33....13",
-    ])
-    # Forest: Crystalis pines (VGMaps Cordel Plain 1665,387), all 4 quarters (4-tile forest), user pick. Sub 2: pale -> c1, dark -> c2.
-    put_16(t, FOREST_IDS, [
-        "....2.....22....", "..2222...22222..", "222112122222.222", "2.11111122122..2",
-        ".1111112121122..", "111121112.21112.", "1212.1112.212112", "12....12.....221",
-        "....2.....22....", "..2222...22222..", "222112122222.222", "2.11111122122..2",
-        ".1111112121122..", "111121112.21112.", "1212.1112.212112", "12....12.....221",
-    ])
-    out["Crystalis"] = t
-
     # Blend Town & Castle exterior onto Subpalette 1 ground (3) with a 1px black outline,
     # also generate a color-2-exterior Town variant in unused CHR slots $FC-$FF for Road/Forest/Desert,
     # and blend Chest & Stairs Up exterior onto each theme's floor pattern when custom floor tiles exist.
@@ -1144,10 +1082,6 @@ THEME_SPECS = [
      [0x30,0x28,0x21, 0x37,0x16,0x07, 0x29,0x19,0x17, 0x30,0x36,0x21],
      [0x30,0x0E,0x0E, 0x31,0x21,0x01, 0x0E,0x0E,0x0E, 0x0E,0x0E,0x0E]),
 
-    ("Crystalis", "crystalis", "Turquoise sea, mint meadows, faceted peaks, amethyst caves",
-     [0x30,0x3C,0x1C, 0x30,0x13,0x2A, 0x2A,0x1B,0x27, 0x2A,0x28,0x1C],
-     [0x30,0x3C,0x1C, 0x38,0x17,0x1B, 0x2A,0x1B,0x27, 0x2A,0x28,0x1C],
-     [0x30,0x0E,0x0E, 0x23,0x03,0x13, 0x0E,0x0E,0x0E, 0x0E,0x0E,0x0E]),
 ]
 
 
@@ -1315,7 +1249,7 @@ def build_theme_npcs():
 
 
 HILL_SUB2_THEMES = {"Dragon Warrior III", "Dragon Warrior IV", "Zelda II", "Final Fantasy I", "Final Fantasy II"}
-FOREST_4TILE_THEMES = {"Dragon Warrior II", "Zelda II", "Final Fantasy I", "Final Fantasy II", "Dragon Warrior III", "Dragon Warrior IV", "Crystalis"}
+FOREST_4TILE_THEMES = {"Dragon Warrior II", "Zelda II", "Final Fantasy I", "Final Fantasy II", "Dragon Warrior III", "Dragon Warrior IV"}
 # Sub 0 color 2 is the sea's light blue in these themes, so roads ($7A) draw in Subpalette 3 (sand or brown) instead.
 ROAD_SUB3_THEMES = {"Dragon Warrior III", "Dragon Warrior IV", "Final Fantasy I", "Final Fantasy II"}
 # Themes whose tiles are copied from the real game's blocks, ground included, so the icon blend pass skips them.

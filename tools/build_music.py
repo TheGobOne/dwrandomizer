@@ -61,11 +61,6 @@ class Music:
     def music_size(self):
         return len(self.music)
 
-    def dmc_size(self):
-        if self.dmc:
-            return len(self.dmc)
-        return 0;
-
     def total_size(self):
         return len(self.music) + len(self.dmc)
 

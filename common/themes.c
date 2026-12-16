@@ -23,12 +23,12 @@ const char *const dwr_theme_names[] = {
 #define THEME_CLASSIC 0
 #define THEME_WINTER  1
 #define THEME_FIRST_CUSTOM 2
-#define THEME_PUBLIC_CUSTOM_COUNT 6
+#define THEME_CUSTOM_COUNT 6
 #define THEME_ZELDA2  (THEME_FIRST_CUSTOM + 3)
-#define THEME_RANDOM  (THEME_FIRST_CUSTOM + THEME_PUBLIC_CUSTOM_COUNT)
+#define THEME_RANDOM  (THEME_FIRST_CUSTOM + THEME_CUSTOM_COUNT)
 
-/* Maps public custom theme slots (0..5) into dwr_custom_themes[] (keeps unfinished themes hidden). */
-static const int custom_theme_map[THEME_PUBLIC_CUSTOM_COUNT] = { 0, 1, 2, 5, 3, 4 };
+/* Maps public custom theme slots (0..5) into dwr_custom_themes[] (menu order differs from data order). */
+static const int custom_theme_map[THEME_CUSTOM_COUNT] = { 0, 1, 2, 5, 3, 4 };
 
 /* -1 = unset (defer to the Winter Theme flag bit for legacy flag codes). */
 static int selected_theme = -1;
@@ -126,7 +126,7 @@ void dwr_resolve_theme(dw_rom *rom)
          * seed always gets the same theme and a retry keeps it; the main stream is untouched. Classic stays
          * Classic on the Zelda II map too. */
         mt_push(rom->seed ^ UINT64_C(0x7468656d650001));
-        idx = THEME_CLASSIC + (int)mt_rand(0, THEME_PUBLIC_CUSTOM_COUNT + 1);
+        idx = THEME_CLASSIC + (int)mt_rand(0, THEME_CUSTOM_COUNT + 1);
         mt_pop();
     } else {
         resolved_theme_explicit = TRUE;

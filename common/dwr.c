@@ -3577,15 +3577,6 @@ static void set_dl_warp(dw_rom *rom, uint8_t warp)
         vpatch(rom, 0xea04, 1, warp);
 }
 
-/* Map names for the spoiler log, by map number. */
-static const char *const spoiler_maps[] = {"", "Overworld", "Charlock", "Hauksness", "Tantegel",
-    "Throne Room", "Dragonlord's Throne", "Kol", "Brecconary", "Garinham", "Cantlin",
-    "Rimuldar", "Tantegel Basement", "Northern Shrine", "Southern Shrine", "Charlock Cave 1",
-    "Charlock Cave 2", "Charlock Cave 3", "Charlock Cave 4", "Charlock Cave 5", "Charlock Cave 6",
-    "Swamp Cave", "Mountain Cave", "Mountain Cave 2", "Garin's Grave 1", "Garin's Grave 2",
-    "Garin's Grave 3", "Garin's Grave 4", "Erdrick's Cave", "Erdrick's Cave 2"};
-#define SPOILER_MAP(m) ((m) < sizeof(spoiler_maps) / sizeof(spoiler_maps[0]) ? spoiler_maps[m] : "?")
-
 void dwr_spoiler_note(const char *fmt, ...)
 {
     va_list args;

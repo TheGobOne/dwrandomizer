@@ -11,7 +11,6 @@
 #include "archipelago.h"
 
 #define MIN_LM_SIZE     250   /* minimum size for a land_mass to use */
-#define MIN_WALKABLE    5000
 #define MAP_ENCODED_SIZE 2294
 
 #define VAN_SPOT_COUNT 13

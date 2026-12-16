@@ -58,9 +58,6 @@
 
 #define AP_VERSION    "005"  /* 005: the found message and the mailbox print whole sentences */
 #define AP_NAME_LEN   32  /* UTF-8 bytes. Archipelago cuts slot names to 16 characters; longer byte strings are cut at a character */
-/* The unused Tablet: its index in the item name list, and its 6 letters. */
-#define TABLET_NAME   24
-#define TABLET_TEXT   0x7b56
 
 #define AP_LOC_BASE   0xd0000
 #define AP_LOC_SEARCH 0x40
