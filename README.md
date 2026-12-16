@@ -1,7 +1,7 @@
 <div align="center">
 
 <a href="https://thegobone.github.io/dwrandomizer/">
-  <img src="docs/assets/banner.svg" alt="Dragon Warrior Randomizer - TheGobOne Remix v1.7.3" width="920">
+  <img src="docs/assets/banner.svg" alt="Dragon Warrior Randomizer - TheGobOne Remix v1.7.4" width="920">
 </a>
 
 <br>
@@ -47,8 +47,9 @@
   <img src="docs/assets/divider.svg" alt="" width="920">
 </div>
 
-## <img src="site/sprites/Red%20Slime.png" width="24" alt=""> What's New in v1.7.3
+## <img src="site/sprites/Red%20Slime.png" width="24" alt=""> What's New in v1.7.4
 
+- **v1.7.4 — Real theme tiles:** DW2, DW3 and DW4 use the real game tiles for the overworld, towns and stairs, DW2 and DW3 towns are white on black, and towns blend into the ground they sit on in more themes. → [Release Notes](docs/release-1.7.4.md)
 - **v1.7.3 — Final Fantasy themes:** Final Fantasy I and II themes with their own music, more accurate DW2 and DW3 themes, and a bridge fix. → [Release Notes](docs/release-1.7.3.md)
 - **v1.7.2 — Patch:** Running away from a battle no longer keeps the battle timer running (every seed gets a new checksum), Classic keeps the Dragon Warrior look on the Zelda II map, Theme Music can be Random, Randomize Flute Music is gameplay again, and Open Charlock keeps places out of Charlock's moat. → [Release Notes](docs/release-1.7.2.md)
 - **v1.7.1 — Patch:** Zelda II Map is no longer BETA, Dragon Warrior III and IV roads on the Zelda II map no longer read as sea, a swamp key fix for seeds where Garinham is on another land mass, a Spoiler Log build gets its own world so race seeds stay safe, more personal options, and spoiler log and site fixes. → [Release Notes](docs/release-1.7.1.md)
@@ -237,7 +238,7 @@ Follow **[docs/ARCHIPELAGO_SETUP.md](docs/ARCHIPELAGO_SETUP.md)** for full setup
 
 | Feature | Summary |
 |---|---|
-| **Themes** | 8 visual themes (`Classic`, `Winter`, `Dragon Warrior II`, `Dragon Warrior III`, `Dragon Warrior IV`, `Zelda II`, `Final Fantasy I`, `Final Fantasy II`) plus `Random`, with custom NES palettes and tiles, NPCs for `DW2`, `DW3` and `DW4`, and built-in Theme Music (`DW2`, `DW3`, `DW4`, `Zelda II`, `FF1`, `FF2`, or Random to let the seed pick 1 of those 6 soundtracks), with sound effects for `DW2`, `DW3`, `DW4` and `Zelda II`. |
+| **Themes** | 8 visual themes (`Classic`, `Winter`, `Dragon Warrior II`, `Dragon Warrior III`, `Dragon Warrior IV`, `Zelda II`, `Final Fantasy I`, `Final Fantasy II`) plus `Random`, with custom NES palettes and tiles, NPCs for `DW2`, `DW3` and `DW4`, and built-in Theme Music (`DW2`, `DW3`, `DW4`, `Zelda II`, `FF1`, `FF2`, or Random to let the seed pick 1 of those 6 soundtracks or Classic), with sound effects for `DW2`, `DW3`, `DW4` and `Zelda II`. |
 | **Custom Music** | Load a JSON5 pack of FamiTracker modules; tagged scenes and events play your songs. |
 | **Biome** | 13 generated map shapes: Continents (Remix), Caldera, Wasteland, Riverlands, Lake, Earth, Westeros, Highlands, Provinces, Isles, Serpent, Labyrinth, and Fjords (requires Generated Map). |
 | **Safe Start** | Swamp within 3 tiles of Tantegel becomes grass (except within 3 tiles of Charlock). |

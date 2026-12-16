@@ -15,6 +15,13 @@
 #include "sprites.h"
 #include "themes.h"
 
+#ifdef _WIN32
+/* Declared here: windows.h has its own BOOL, which clashes with dwr_types.h. */
+__declspec(dllimport) unsigned long __stdcall GetModuleFileNameA(void *module, char *name, unsigned long size);
+#else
+#include <unistd.h>
+#endif
+
 
 /* Whether two words match, ignoring case. */
 static int same_word(const char *a, const char *b)
@@ -50,25 +57,39 @@ static int on_off(const char *option, const char *value)
 
 /* Personal options only (dwr_clear_personal, plus music and theme), so dwr.ini cannot change a race seed's gameplay. */
 static const char *const ini_options[] = {
-    "--music", "--theme", "--theme-music", "--menu-wrap", "--disable-music", "--jingles", "--original-credits",
+    "--music", "--theme", "--theme-music", "--menu-wrap", "--disable-music", "--jingles", "--mute-jingles", "--original-credits",
     "--cursor-blink", "--quick-spell-swap", "--key-herb", "--screen-shake", "--spell-flashing", "--red-flashes",
 };
+
+/* Set when dwr.ini gives --theme or --theme-music and the command line does not, so an AP patch can still win. */
+static int ini_theme, ini_theme_music;
 
 /* Puts the options from dwr.ini (next to the program, lines like "menu-wrap on", # for comments) in front of the
  * command line ones, so a command line option still wins. Returns the new argc; *argv_io points to the new list. */
 static int read_ini(int argc, char ***argv_io)
 {
     static char words[64][256];
-    char path[1024], line[512], name[256], value[256];
+    char path[1024], exe[1024], line[512], name[256], value[256];
     char **argv = *argv_io, **out;
     const char *slash = NULL;
     int n = 0;
+    long len;
     FILE *f;
 
-    for (const char *p = argv[0]; *p; p++)
+    /* The program's own path: argv[0] has no folder when the program is run from PATH. */
+#ifdef _WIN32
+    len = (long)GetModuleFileNameA(NULL, exe, sizeof(exe));
+#else
+    len = (long)readlink("/proc/self/exe", exe, sizeof(exe) - 1);
+#endif
+    if (len <= 0 || len >= (long)sizeof(exe))
+        snprintf(exe, sizeof(exe), "%s", argv[0]);
+    else
+        exe[len] = '\0';
+    for (const char *p = exe; *p; p++)
         if (*p == '/' || *p == '\\')
             slash = p;
-    snprintf(path, sizeof(path), "%.*sdwr.ini", slash ? (int)(slash - argv[0] + 1) : 0, argv[0]);
+    snprintf(path, sizeof(path), "%.*sdwr.ini", slash ? (int)(slash - exe + 1) : 0, exe);
     if (!(f = fopen(path, "rb")))
         return argc;
     while (fgets(line, sizeof(line), f) && n < 62) {
@@ -93,9 +114,19 @@ static int read_ini(int argc, char ***argv_io)
             continue;
         }
         snprintf(words[n + 1], sizeof(words[n + 1]), "%s", value);
+        if (!strcmp(words[n], "--theme"))
+            ini_theme = 1;
+        if (!strcmp(words[n], "--theme-music"))
+            ini_theme_music = 1;
         n += 2;
     }
     fclose(f);
+    for (int i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "--theme"))
+            ini_theme = 0;
+        if (!strcmp(argv[i], "--theme-music"))
+            ini_theme_music = 0;
+    }
     if (!n)
         return argc;
     out = malloc(sizeof(char *) * (size_t)(argc + n + 1));
@@ -448,10 +479,18 @@ int main(int argc, char **argv)
         dwr_ap_patch_seed(&seed);
     if (free_charlock < 0)
         free_charlock = dwr_ap_patch_free_charlock();
-    if (!theme_cli && dwr_ap_patch_theme() && !dwr_set_theme(dwr_ap_patch_theme()))
-        fprintf(stderr, "Warning: unknown theme \"%s\" in the AP patch; using Classic.\n", dwr_ap_patch_theme());
-    if (!theme_music_cli && dwr_ap_patch_theme_music() >= 0)
+    /* The player's AP options beat dwr.ini; only the command line beats the patch. */
+    if ((!theme_cli || ini_theme) && dwr_ap_patch_theme()) {
+        if (ini_theme)
+            printf("dwr.ini: theme skipped, the AP patch sets it\n");
+        if (!dwr_set_theme(dwr_ap_patch_theme()))
+            fprintf(stderr, "Warning: unknown theme \"%s\" in the AP patch; using Classic.\n", dwr_ap_patch_theme());
+    }
+    if ((!theme_music_cli || ini_theme_music) && dwr_ap_patch_theme_music() >= 0) {
+        if (ini_theme_music)
+            printf("dwr.ini: theme-music skipped, the AP patch sets it\n");
         dwr_set_theme_music(dwr_ap_patch_theme_music());
+    }
     if (argc > 5) {
         sprite = argv[4];
     } else {

@@ -1786,6 +1786,9 @@ char *dwr_spoiler_json(dw_rom *rom, uint64_t crc)
         if (rom->map.vbridge_entry_addr) {
             const uint8_t *vb = &rom->content[rom->map.vbridge_entry_addr];
             sb_printf(&sb, ",\"vbridgeTiles\":[%d,%d,%d,%d]", vb[0], vb[1], vb[2], vb[3]);
+            /* Subpalettes of the 4 town background entries (road, grass, forest, desert) the ROM draws from. */
+            if (rom->map.has_roads)
+                sb_printf(&sb, ",\"townBgPal\":[%d,%d,%d,%d]", vb[14], vb[19], vb[24], vb[29]);
         }
         sb_printf(&sb, ",\"goldMin\":%d,\"goldMax\":%d", gold_min, gold_max);
         sb_printf(&sb, ",\"buildMode\":%d,\"buildBonus\":%d", BUILD_OPTIONS(rom), bonus);

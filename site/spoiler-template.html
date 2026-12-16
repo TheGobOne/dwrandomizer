@@ -734,9 +734,9 @@ function buildOverworldBase() {
     let b = look[n];
     if (n === 4) { const m = (!wet(x, y-1)?1:0) + (!wet(x-1, y)?2:0) + (!wet(x+1, y)?4:0) + (!wet(x, y+1)?8:0); b = m ? 23 + m : 15; }
     const e = b * 5;
-    if (hasRoads && n === 8 && meta[e + 4] === 1 && (D.meta.townBg & 1)) {
+    if (hasRoads && n === 8 && (D.meta.townBg & 1)) {
       const attr = bgAttr(x, y);
-      put(x, y, attr === 1 ? [meta[e], meta[e+1], meta[e+2], meta[e+3]] : [0xfc, 0xfd, 0xfe, 0xff], attr);
+      put(x, y, attr === 1 ? [meta[e], meta[e+1], meta[e+2], meta[e+3]] : [0xfc, 0xfd, 0xfe, 0xff], D.meta.townBgPal ? D.meta.townBgPal[attr] : attr);
       continue;
     }
     if (hasRoads && n === 0xa && meta[e + 4] === 0 && (D.meta.townBg & 2)) {
@@ -1590,7 +1590,7 @@ function downloadAnnotatedMapPng() {
   const prev = owCanvas;
   const prevState = { ...owState };
   owCanvas = c;
-  owState.showPlaces = true; owState.showZones = true; owState.showSpecial = true; owState.highlight = null; owState.highlightZone = null;
+  owState.showPlaces = true; owState.showSpecial = true; owState.highlight = null; owState.highlightZone = null; /* zones follow the on-screen box */
   drawOverworldCanvas();
   owCanvas = prev; owState = prevState;
   c.toBlob(b => {
@@ -2023,10 +2023,11 @@ function renderPlaces() {
     <td><button class="btn sm" data-jump-floor="${t.map},${t.x},${t.y}">Floor</button></td>
   </tr>`).join("");
 
-  const raftHtml = D.rafts.length ? wrapVeil("pl_rafts", "Raft Docks", `<div class="tbl-scroll"><table>
+  // Always rendered: a title that appeared only on Earth would show a rolled Biome through the veil.
+  const raftHtml = wrapVeil("pl_rafts", "Raft Docks", !D.rafts.length ? `<span style="color:var(--muted)">None in this seed</span>` : `<div class="tbl-scroll"><table>
     <thead><tr><th>Dock</th><th>Pair</th><th>Coords</th><th>Leads To</th><th style="width:76px">Jump</th></tr></thead>
     <tbody>${D.rafts.map(r => `<tr><td><b>${esc(r.name)}</b></td><td>Raft ${r.pair}</td><td>(${r.x}, ${r.y})</td><td>(${r.toX}, ${r.toY})</td><td><button class="btn sm" data-jump-ow="${r.x},${r.y},${esc(r.name)}">Map</button></td></tr>`).join("")}</tbody>
-  </table></div>`) : "";
+  </table></div>`);
 
   $('[data-pane="places"]').innerHTML =
     wrapVeil("pl_main", "Overworld Places & Entrances", `

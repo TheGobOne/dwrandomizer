@@ -18,10 +18,11 @@ function slice(from, to) {
   return html.slice(a, b);
 }
 
-// The flag tables and State, up to the DOM helpers, plus SELECT_NORMAL, which setFlags reads.
+// The flag tables and State, up to the DOM helpers, plus SELECT_NORMAL, which setFlags reads, and the DEPENDS
+// listeners that clear or force flags (Free Charlock, Run Mechanics) when a code loads.
 const src = slice("const T = 't'", '/* ---------- helpers') + slice('const SELECT_NORMAL=', '\n') +
-  '\n;({State, TABS})';
-const { State, TABS } = vm.runInNewContext(src, { window: {}, document: { addEventListener() {} }, Math, innerWidth: 0, innerHeight: 0 });
+  slice('const DEPENDS={', 'const TIPS={') + '\n;({State, TABS})';
+const { State, TABS } = vm.runInNewContext(src, { window: {}, document: { addEventListener() {} }, Math, console, innerWidth: 0, innerHeight: 0 });
 
 for (const code of process.argv.slice(2)) {
   TABS.forEach(t => t.items.forEach(it => { State.v[it[0]] = 0; }));

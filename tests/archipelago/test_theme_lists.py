@@ -46,20 +46,22 @@ class ThemeLists(unittest.TestCase):
         # Random Theme Music picks every set in the C table (test_flags checks the C side), and the README says how many.
         music = re.findall(r'\{ "([^"]+)", tm_\w+_songs,', read("common", "theme_music_data.h"))
         row = re.search(r"\| \*\*Themes\*\* \|[^\n]*", read("README.md")).group(0)
-        self.assertIn(f"pick 1 of those {len(music)} soundtracks", row)
+        self.assertIn(f"pick 1 of those {len(music)} soundtracks or Classic", row)
 
     def test_road_sub3_is_theme_data(self):
         # Guardrail "Per-theme behavior is theme data" (#224, #252): the header's road_sub3 matches the generator's
         # ROAD_SUB3_THEMES, and themes.c picks no per-theme behavior by index.
         gen = re.search(r"ROAD_SUB3_THEMES = \{([^}]*)\}", read("tools", "build_themes.py")).group(1)
         want = set(re.findall(r'"([^"]+)"', gen))
-        entries = re.findall(r'\{ "([^"]+)",.*?theme_tiles_\w+, \d+, [^,]+, \d+, (\d+), (\d+), (\d+), (\d+) \},',
+        entries = re.findall(r'\{ "([^"]+)",.*?theme_tiles_\w+, \d+, [^,]+, \d+, (\d+), (\d+), (\d+), (\d+), (\d+) \},',
                              read("common", "themes_data.h"), re.S)
         self.assertTrue(entries, "themes_data.h has no road_sub3 field; run tools/build_themes.py")
-        self.assertEqual({name for name, _h, _f, r3, _t in entries if r3 == "1"}, want)
+        self.assertEqual({name for name, _h, _f, r3, _t, _b in entries if r3 == "1"}, want)
         town0 = set(re.findall(r'"([^"]+)"', re.search(r"TOWN_SUB0_THEMES = \{([^}]*)\}", read("tools", "build_themes.py")).group(1)))
-        self.assertEqual({name for name, _h, _f, _r, ts in entries if ts == "0"}, town0)
-        self.assertEqual({ts for _n, _h, _f, _r, ts in entries} - {"0"}, {"1"})
+        self.assertEqual({name for name, _h, _f, _r, ts, _b in entries if ts == "0"}, town0)
+        self.assertEqual({ts for _n, _h, _f, _r, ts, _b in entries} - {"0"}, {"1"})
+        black = set(re.findall(r'"([^"]+)"', re.search(r"BLACK_BG_TOWN_THEMES = \{([^}]*)\}", read("tools", "build_themes.py")).group(1)))
+        self.assertEqual({name for name, _h, _f, _r, _t, tb in entries if tb == "0"}, black)
         self.assertNotRegex(read("common", "themes.c"), r"idx == THEME_FIRST_CUSTOM \+")
 
 

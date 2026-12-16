@@ -108,6 +108,21 @@ def blend_icon_16(icon_rows, bg_rows, remap_c3_to_c2=False):
     ]
 
 
+def clear_edge_ground(rows):
+    """Turn the color-3 ground that reaches the icon's edge into black; color 3 inside the icon stays."""
+    grid = [list(r) for r in rows]
+    q = deque((r, c) for r in range(16) for c in range(16) if (r in (0, 15) or c in (0, 15)) and grid[r][c] == "3")
+    for r, c in q:
+        grid[r][c] = "."
+    while q:
+        r, c = q.popleft()
+        for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+            if 0 <= nr < 16 and 0 <= nc < 16 and grid[nr][nc] == "3":
+                grid[nr][nc] = "."
+                q.append((nr, nc))
+    return ["".join(r) for r in grid]
+
+
 def put_16(tile_map, ids, rows):
     assert len(rows) == 16
     quads = (
@@ -1025,6 +1040,8 @@ def build_theme_tiles():
     for tname, tmap in out.items():
         if tname in EXACT_RIP_THEMES:
             # Real rips: make the color-2 town variant, and put the chest and stairs up on the floor tile.
+            if tname in BLACK_BG_TOWN_THEMES:
+                put_16(tmap, TOWN_IDS, clear_edge_ground(decode_16(tmap, TOWN_IDS)))
             put_16(tmap, TOWN_BG2_IDS, [r.translate(str.maketrans("23", "32")) for r in decode_16(tmap, TOWN_IDS)])
             for ids in (CHEST_IDS, STUP_IDS):
                 put_16(tmap, ids, blend_icon_16(decode_16(tmap, ids), decode_16(tmap, (0x77,) * 4)))
@@ -1254,8 +1271,10 @@ FOREST_4TILE_THEMES = {"Dragon Warrior II", "Zelda II", "Final Fantasy I", "Fina
 ROAD_SUB3_THEMES = {"Dragon Warrior III", "Dragon Warrior IV", "Final Fantasy I", "Final Fantasy II"}
 # Themes whose tiles are copied from the real game's blocks, ground included, so the icon blend pass skips them.
 EXACT_RIP_THEMES = {"Dragon Warrior III"}
-TOWN_SUB0_THEMES = {"Dragon Warrior IV"}  # town icon on Subpalette 0 (white and blue, user pick); castle stays Sub 1
-BLACK_BG_TOWN_THEMES = {"Final Fantasy II", "Dragon Warrior IV"}  # town icon keeps its black background (user pick)
+TOWN_SUB0_THEMES = {"Dragon Warrior II", "Dragon Warrior III", "Dragon Warrior IV"}  # town icon on Subpalette 0 (white, user pick); castle stays Sub 1
+# Town icon keeps a black background (user pick). These towns skip the road-map terrain blend (town_blend 0), so a town
+# draws the same on every map and the spoiler matches the ROM.
+BLACK_BG_TOWN_THEMES = {"Final Fantasy II", "Dragon Warrior II", "Dragon Warrior III", "Dragon Warrior IV"}
 
 
 def write_header(tiles_by_theme, npcs_by_theme):
@@ -1283,6 +1302,7 @@ def write_header(tiles_by_theme, npcs_by_theme):
         "    uint8_t forest_4tile;",
         "    uint8_t road_sub3;",
         "    uint8_t town_sub;",
+        "    uint8_t town_blend;",
         "} dwr_theme_def;",
         "",
     ]
@@ -1328,13 +1348,14 @@ def write_header(tiles_by_theme, npcs_by_theme):
         f4 = 1 if name in FOREST_4TILE_THEMES else 0
         r3 = 1 if name in ROAD_SUB3_THEMES else 0
         ts = 0 if name in TOWN_SUB0_THEMES else 1
+        tb = 0 if name in BLACK_BG_TOWN_THEMES else 1
         lines.append(f'    {{ "{name}",')
         lines.append(f"      {{ {ows} }},")
         lines.append(f"      {{ {tns} }},")
         lines.append(f"      {{ {dns} }},")
         nmap = npcs_by_theme.get(name)
         nref = f"theme_npcs_{slug}, {len(nmap)}" if nmap else "0, 0"
-        lines.append(f"      theme_tiles_{slug}, {len(tmap)}, {nref}, {hsub2}, {f4}, {r3}, {ts} }},")
+        lines.append(f"      theme_tiles_{slug}, {len(tmap)}, {nref}, {hsub2}, {f4}, {r3}, {ts}, {tb} }},")
     lines.append("};")
     lines.append("")
     lines.append("#endif")

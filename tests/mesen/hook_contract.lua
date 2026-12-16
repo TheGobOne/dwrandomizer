@@ -1,6 +1,6 @@
 -- G8 hook contract (#156, #173, #182): every hook that replaces vanilla code must leave the stack, A, X, Y and
 -- the carry the way the vanilla code did, on every path. Needs an "overworld" ROM (make_test_rom.py) built
--- with Responsive Controls and Radish Finish on and Permanent Repel off.
+-- with Responsive Controls and Radish Finish on, Free Charlock and Permanent Repel off.
 --
 -- Each site below is a call or jump DWR rewrote. At the site the CPU state is saved; when the code reaches the
 -- return address, the state must match what the replaced vanilla code leaves (from the vanilla bytes):
@@ -89,6 +89,8 @@ for i = 0x3252, 0x36d7 do
   end
 end
 if hook == 0xff74 then finish(2, "the step routines still call $FF74: build the ROM with Responsive Controls on") end
+-- Without Radish Finish (Free Charlock clears it), $D193 is vanilla code and the radish site would pass on itself.
+if rd(0xd193) ~= 0x4c then finish(2, "no radish hook at $D193: build the ROM with Radish Finish on and Free Charlock off") end
 for i = 0x3252, 0x36d7 do
   if emu.read(i, PRG) == 0x20 and (emu.read(i + 1, PRG) | (emu.read(i + 2, PRG) << 8)) == hook then sites[0x8000 + i] = true end
 end

@@ -235,9 +235,23 @@ void dwr_apply_theme(dw_rom *rom)
          * For Zelda II on a road map, enable terrain-matched Palaces (bit 1) as well so Road,
          * Desert, and Swamp palaces match their surrounding tile via color 2. */
         if (!masked) {
-            rom->content[0x0f5dc] = th->town_sub; /* town icon subpalette: 1 by default, 0 for DW4 */
+            rom->content[0x0f5dc] = th->town_sub; /* town icon subpalette: 1 by default, 0 for the white towns */
+            /* Bit 0 blends towns into the ground on road maps. Black-background towns skip it (town_blend 0),
+             * so they draw from $F5DC the same way on every map. */
             if (rom->map.town_bg_enable_addr)
-                rom->content[rom->map.town_bg_enable_addr] = (uint8_t)(idx == THEME_ZELDA2 ? 3 : 1);
+                rom->content[rom->map.town_bg_enable_addr] =
+                    (uint8_t)((th->town_blend ? 1 : 0) | (idx == THEME_ZELDA2 ? 2 : 0));
+            /* A blended town next to a road uses the road entry (4 tiles, then the subpalette, 10 bytes after the
+             * vertical bridge entry). Roads in Subpalette 3 (road_sub3) need the town there too, or it sits in the
+             * sea's color 2. */
+            if (th->town_blend && th->road_sub3 && rom->map.has_roads && rom->map.vbridge_entry_addr) {
+                uint8_t *town_road = &rom->content[rom->map.vbridge_entry_addr + 10];
+
+                if (town_road[0] == 0xfc && town_road[4] == 0x00)
+                    town_road[4] = 0x03;
+                else
+                    printf("Town road tiles not where expected, so towns by a road keep Subpalette 0.\n");
+            }
         } else if (idx == THEME_ZELDA2 && rom->map.town_bg_enable_addr) {
             rom->content[rom->map.town_bg_enable_addr] = 2;
         }

@@ -555,6 +555,8 @@ Usage: `dwrandomizer [options] <rom_file> [flags [seed [sprite]]] <output_dir>`.
 
 Most of these also exist as options on the website, including the spoiler log.
 
+A `dwr.ini` file next to the program can hold your personal options, 1 per line without the dashes (for example `menu-wrap on`), with `#` for comments. It takes only personal options (`music`, `theme`, `theme-music`, `menu-wrap`, `disable-music`, `jingles`, `mute-jingles`, `original-credits`, `cursor-blink`, `quick-spell-swap`, `key-herb`, `screen-shake`, `spell-flashing`, `red-flashes`) and skips any other line with a message, so it cannot change a seed's gameplay. An option on the command line wins over the file. With `--ap-patch`, the player's Theme and Theme Music from the patch win over the file.
+
 
 ## Known issues ##
 

@@ -47,6 +47,14 @@ CASES = [
     ("Z2 Map with Generated Map", 26, 0x10, 0x10),
 ]
 
+# Cross-flag rules (G1): each case is several (byte, mask, value) writes. dwr_normalize_flags and the site's DEPENDS
+# listeners must clear or force the same flags. Only the codes are compared: the site does not call a clear odd.
+CROSS = [
+    ("Free Charlock clears Easy Charlock", [(11, 0x02, 0x02), (10, 0xC0, 0x40)]),
+    ("Free Charlock forces No Sword and No Armor", [(11, 0x02, 0x02), (27, 0xC0, 0x00), (10, 0x30, 0x00)]),
+    ("Run Mechanics clears Easy Charlock", [(21, 0xE0, 1 << 5), (10, 0xC0, 0x40)]),
+]
+
 
 def with_value(code, index, mask, value):
     """The code with the masked bits of one flag byte set to value. Byte 25 is cleared for the Biome cases, so the
@@ -147,6 +155,28 @@ class NormalizeParity(unittest.TestCase):
                 c = subprocess.run([self.harness, code], capture_output=True, text=True, timeout=30)
                 c_odd, c_code = c.stdout.strip().splitlines()[-1].split()
                 self.assertEqual(s_odd, c_odd, f"{label}: site odd={s_odd}, C odd={c_odd} for {code}")
+                self.assertEqual(s_code, c_code, f"{label}: site builds {s_code}, C builds {c_code} from {code}")
+
+    @unittest.skipUnless(shutil.which("node"), "needs node for the site half")
+    def test_site_cross_flags_agree_with_c(self):
+        """The site's DEPENDS listeners clear and force the same flags as dwr_normalize_flags."""
+        if not self.harness:
+            self.skipTest("needs gcc for the C harness")
+        codes = []
+        for _, writes in CROSS:
+            code = BASE
+            for index, mask, value in writes:
+                code = with_value(code, index, mask, value)
+            codes.append(code)
+        run = subprocess.run(["node", os.path.join(ROOT, "tests", "archipelago", "site_normalize.mjs")] + codes,
+                             capture_output=True, text=True, timeout=60)
+        self.assertEqual(run.returncode, 0, run.stderr[-500:])
+        site = [line.split()[1] for line in run.stdout.strip().splitlines()]
+        for (label, _), code, s_code in zip(CROSS, codes, site):
+            with self.subTest(label):
+                c = subprocess.run([self.harness, code], capture_output=True, text=True, timeout=30)
+                c_code = c.stdout.strip().splitlines()[-1].split()[1]
+                self.assertNotEqual(c_code, code, f"{label}: C changed nothing, so the case tests nothing")
                 self.assertEqual(s_code, c_code, f"{label}: site builds {s_code}, C builds {c_code} from {code}")
 
 

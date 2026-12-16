@@ -2098,7 +2098,7 @@ function heroWin(){
   return el('section',{class:'win herowin'},el('h2',{text:'Sprite'}),pic,el('div',{class:'herosel'},prev,s,next),animRow);
 }
 scr.append(...skipLinks(),
- el('section',{class:'win title'},el('h1',null,'DRAGON WARRIOR RANDOMIZER - ',el('span',{class:'gobone',text:'THEGOBONE'}),' REMIX V1.7.3')),
+ el('section',{class:'win title'},el('h1',null,'DRAGON WARRIOR RANDOMIZER - ',el('span',{class:'gobone',text:'THEGOBONE'}),' REMIX V1.7.4')),
  el('section',{class:'win'},el('h2',{text:'Setup'}),
    el('div',{class:'idrow'},el('div',{class:'idfields'},el('div',{class:'row romrow'},el('label',{text:'ROM'}),rb.label,rb.input,rb.name,rb.status,rb.forget),el('div',{class:'row flagsrow'},el('label',{for:'flags',text:'Flags'}),fb.flags),fb.ap,
    el('div',{class:'row seedrow'},el('label',{for:'seed',text:'Seed'}),fb.seed,fb.rnd,fb.err),
@@ -2118,6 +2118,11 @@ const apCount=()=>{ const s=el('span',{class:'count apmark'}); const p=()=>{ con
   s.replaceChildren(bad?'✗':'✓',el('span',{class:'sr',text:bad?' a flag Archipelago refuses is on':' ok'})); }; State.on(p); p(); return s; };
 /* Patch notes. Put each new update first in CHANGELOG with a new id: the tab glows for anyone who has not opened that id yet. */
 const CHANGELOG=[
+  {id:'2026-12-15-1.7.4',title:'Version 1.7.4',notes:[
+    'DW2, DW3 and DW4 themes use the real game tiles for the overworld, towns and stairs. The DW2 forest is a 4-tile block, as in the original.',
+    'DW2 and DW3 towns are white on black, like DW4.',
+    'Towns on DW3, DW4, FF1, FF2 and Zelda II blend into the ground they sit on.',
+  ]},
   {id:'2026-12-12-1.7.3',title:'Version 1.7.3',notes:[
     'Final Fantasy I and Final Fantasy II themes, each with its own tiles and Theme Music. Pick them on the site, with --theme ff1 or --theme ff2 in the CLI, or with the Archipelago Theme option.',
     'Increased accuracy and fidelity of DW2 and DW3 themes. DW4 TBD.',
@@ -2228,7 +2233,7 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&tabsApi.current()=
 cmd.append(tabList);
 /* Search: shows every matching setting from all categories in the main panel. */
 function searchWin(){
-  const inp=el('input',{type:'search',id:'flagsearch',placeholder:'Search ( / or Ctrl+K )','aria-label':'Search flags',autocomplete:'off',maxlength:40});
+  const inp=el('input',{type:'search',id:'flagsearch',placeholder:'Search (Ctrl+K)','aria-label':'Search flags',autocomplete:'off',maxlength:40});
   const note=el('p',{class:'searchnote',role:'status'});
   const chg=el('input',{type:'checkbox',id:'searchchanged'}), chgRow=el('label',{class:'animrow',for:'searchchanged',title:'Show only the flags you have changed'},chg,el('span',{text:'Changed'}));
   const rmx=el('input',{type:'checkbox',id:'searchremix'}), rmxRow=el('label',{class:'animrow',for:'searchremix',title:'Show only the flags added in this version'},rmx,el('span',{text:'Remix'}));
