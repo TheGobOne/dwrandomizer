@@ -1743,6 +1743,21 @@ static void scared_metal_slimes(dw_rom *rom)
 }
 
 /**
+ * Gwaelin no longer gives Gwaelin's Love (it took a bag slot). Skips the add and the "bag is full, she takes an
+ * item" step, then goes on to the farewell text. Cursed Princess needs that full-bag step, so it keeps Love.
+ *
+ * @param rom The rom struct
+ */
+static void remove_gwaelins_love(dw_rom *rom)
+{
+    if (!LOVE_REMOVED(rom))
+        return;
+
+    /* lda #8 : jsr $e01b : cpx #4 : bne $d3ef  ->  jmp $d3ef */
+    vpatch(rom, 0xd3bc, 9, 0x4c, 0xef, 0xd3, 0xea, 0xea, 0xea, 0xea, 0xea, 0xea);
+}
+
+/**
  * Adds a new goal to give the princess a cursed belt to finish the game
  *
  * @param rom The rom struct
@@ -2612,7 +2627,8 @@ static void sorted_inventory(dw_rom *rom)
 {
     /* patch some jump addresses */
     add_hook(rom, JSR, 0xd387, SORT_INVENTORY);
-    add_hook(rom, JSR, 0xd3be, SORT_INVENTORY);
+    if (!LOVE_REMOVED(rom))     /* with Love removed, $d3bc holds the jmp that skips this call */
+        add_hook(rom, JSR, 0xd3be, SORT_INVENTORY);
     add_hook(rom, JSR, 0xd3e8, SORT_INVENTORY);
     add_hook(rom, JSR, 0xd72b, SORT_INVENTORY);
     add_hook(rom, JSR, 0xd874, SORT_INVENTORY);
@@ -6461,6 +6477,7 @@ void apply_stuff_to_rom(dw_rom *rom)
     run_bank(rom);
     no_keys(rom);
     cursed_princess(rom);
+    remove_gwaelins_love(rom);
     radish_finish(rom);
     npc_shenanigans(rom);
     threes_company(rom);

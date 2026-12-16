@@ -143,13 +143,13 @@ torch_in_battle:
     and #$01            ; limit to 0-1
     bne +               ; did we hit it?
     jmp $e658           ; A miss!
-+   jmp $e694           ; yes, go to damage routine
++   jmp torch_hit       ; yes, go to damage routine (with the crit roll)
 ++  jsr $c55b           ; run the rng cycle routine
     lda $95             ; load a random number
     and #$03            ; limit to 0-3
     clc
     adc #$06            ; add 6
-    jmp $e694           ; jump to damage routine
+    jmp torch_hit       ; jump to damage routine (with the crit roll)
 +++ cmp #$05            ; Fairy Water
     bne +
     lda #$02
@@ -158,9 +158,50 @@ torch_in_battle:
     hex 2a
     lda $e0
     cmp #$10            ; metal slime
-    beq - 
-    jmp $e744
+    beq -
+    jsr $c55b           ; vanilla fairy water damage ($e744): random 5-12
+    lda $95
+    and #$07
+    clc
+    adc #$05
+    jmp torch_hit
 +   jmp $e6fd           ; 4c fd e6
+
+; A = damage. Rolls the hero's crit (same chance as the sword) and doubles the damage on a crit.
+; Never on the Dragonlord, never when Crit Chance is Never.
+torch_hit:
+    pha
+    lda $e0
+    cmp #$26            ; Dragonlord, form 1
+    beq torch_no_crit
+    cmp #$27            ; Dragonlord, form 2
+    beq torch_no_crit
+    jsr $c55b           ; run the rng cycle routine
+    lda $e624           ; the sword's crit check: and #mask, ora #$xx (never) or cmp $c9 (AG/256)
+    cmp #$29
+    bne torch_ag
+    lda $95
+    and $e625           ; the sword's mask
+    bne torch_no_crit
+    beq torch_crit
+torch_ag:
+    cmp #$c5            ; cmp $c9 ?
+    bne torch_no_crit   ; no: Crit Chance is Never
+    lda $95
+    cmp $c9
+    bcs torch_no_crit
+torch_crit:
+    lda #$88            ; same sound, counter and text as the sword's crit
+    jsr inc_crit_ctr
+    jsr $dbe4
+    jsr $c7c5
+    hex 04
+    pla
+    asl                 ; double damage
+    jmp $e694
+torch_no_crit:
+    pla
+    jmp $e694
 
 threes_company_check:
     jsr $c7cb ; Show dialogue (both paths print $A1, and $c7cb leaves $df alone)

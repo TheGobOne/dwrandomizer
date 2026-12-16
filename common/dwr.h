@@ -125,6 +125,7 @@ extern const char *const dwr_biome_names[BIOME_COUNT];
 
 #define CURSED_PRINCESS(x)        (x->flags[ 8] & 0x0c)
 #define THREES_COMPANY(x)         (x->flags[ 8] & 0x03)
+#define LOVE_REMOVED(x)           (!CURSED_PRINCESS(x))   /* not a flag: Cursed Princess keeps Gwaelin's Love */
 
 #define MODERN_SPELLS(x)          (x->flags[11] & 0xc0)
 #define NOIR_MODE(x)              (x->flags[11] & 0x30)
