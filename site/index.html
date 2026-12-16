@@ -439,14 +439,14 @@ dialog.resultwin::backdrop{background:rgba(0,0,0,.65)}
 @container presets (max-width:430px){
  .idpresets .presetleft .presetgrid .mini{white-space:normal;line-height:1.2;padding:.15rem .3rem}
 }
-/* Every desktop box: PRESETS heads 1 column of built-in presets (Fast Standard last); PERSONAL PRESETS centers over col 1 (button + X) and Name + Save center over col 2. */
+/* Every desktop box: PRESETS heads 1 column of built-in presets (Fast Standard last); PERSONAL PRESETS heads Name + Save, and the saved presets sit right under them at the same width (button + X). */
 @container presets (min-width:300px){
  .idpresets .presetleft,.idpresets .presettop{display:contents}
- .idpresets .presetarea{grid-template-columns:minmax(0,14rem) minmax(0,1fr);grid-template-rows:auto auto 1fr;grid-template-areas:"head phead" "btns saved" "btns msg"}
+ .idpresets .presetarea{grid-template-columns:minmax(0,14rem) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;grid-template-areas:"head phead" "btns save" "btns saved" "btns msg"}
  .idpresets .presethead.phead{grid-area:phead;justify-self:start;white-space:nowrap;width:min(100%,calc(18rem + 54px));text-align:center}
  .idpresets .presethead{grid-area:head;align-self:center}
- .idpresets .presetsave{grid-area:phead;justify-self:start;justify-content:center;margin-left:calc(18rem + 64px);width:min(calc(100% - 18rem - 64px),calc(18rem + 54px));max-width:none}
- .idpresets .presetsave .presetname{flex:0 1 calc(10ch + 1.2rem)}
+ .idpresets .presetsave{grid-area:save;justify-self:start;justify-content:flex-start;width:min(100%,calc(18rem + 54px));max-width:none}
+ .idpresets .presetsave .presetname{flex:1 1 auto;width:auto;min-width:0}
  .idpresets .presetleft .presetgrid{grid-area:btns;display:flex;flex-direction:column;align-self:start}
 }
 input[type=file]{color:transparent}
@@ -841,9 +841,9 @@ function showTier(chip,i){
 function hideTier(){ tierTip().hidden=true; }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') hideTier(); });
 const PRESETS = [
- {id:'standard',name:'Standard',blurb:"juef's Standard flags. Generated Map, shuffled chests, random growth, spells, monster abilities and zones, Fast leveling, Death Necklace, Safer Vanilla runs, Permanent Torch, Repel in Dungeons. The published code also has some personal options on, such as Skip Original Credits and Menu Wrapping. The code the page shows leaves all personal options out, so it differs from the published one in a few letters.",flags:'IVIAAVCEKACAAAAAAAAAAEAUAAQBAAAAABYCAAAA'},
- {id:'easy',name:'Easy Standard',blurb:"juef's Easy Standard flags: Standard with a Small map, Very Fast leveling, Short Charlock, Summer Sale, no Magic Keys and no Armor in Charlock. The published code also sets Easy Charlock (turned off by Safer Vanilla runs) and some personal options, which the page leaves out. Both codes also have Alternate Running on, which has no effect in this flag set. So this code differs by a few letters and gives the same checksum, while your own personal options decide the rest of the ROM.",flags:'IVIAAVCFKACACQAACAAAAZAUAAQBAAAAABYCAAAA'},
- {id:'fast',name:'Fast Standard',blurb:"juef's Fast Standard flags. Standard with Very Fast leveling, Instant Text and Speed Hacks. Like Standard, the code the page shows leaves out the personal options in the published code, so it differs from the published one in a few letters.",flags:'IVIAAVCEKACFAAAAAAAAAIAUAAQBAAAAABYCAAAA'},
+ {id:'standard',name:'Standard',flags:'IVIAAVCEKACAAAAAAAAAAEAUAAQBAAAAABYCAAAA'},
+ {id:'easy',name:'Easy Standard',flags:'IVIAAVCFKACACQAACAAAAZAUAAQBAAAAABYCAAAA'},
+ {id:'fast',name:'Fast Standard',flags:'IVIAAVCEKACFAAAAAAAAAIAUAAQBAAAAABYCAAAA'},
 ];
 
 /* ---------- state ---------- */
