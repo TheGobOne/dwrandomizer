@@ -1956,9 +1956,13 @@ char *dwr_spoiler_json(dw_rom *rom, uint64_t crc)
             } else {
                 int dx = (int)sx - (int)rom->map.warps_from[WARP_TANTEGEL].x;
                 int dy = (int)sy - (int)rom->map.warps_from[WARP_TANTEGEL].y;
-                snprintf(thint, sizeof(thint), "%d %s, %d %s of Tantegel",
-                         ABS(dy), dy < 0 ? "north" : "south",
-                         ABS(dx), dx < 0 ? "west" : "east");
+                if (!dx || !dy)   /* as the Cantlin text: only the direction that has a distance */
+                    snprintf(thint, sizeof(thint), "%d %s of Tantegel", dx ? ABS(dx) : ABS(dy),
+                             dx ? (dx < 0 ? "west" : "east") : (dy < 0 ? "north" : "south"));
+                else
+                    snprintf(thint, sizeof(thint), "%d %s, %d %s of Tantegel",
+                             ABS(dy), dy < 0 ? "north" : "south",
+                             ABS(dx), dx < 0 ? "west" : "east");
             }
         }
         if (i) sb_putc(&sb, ',');

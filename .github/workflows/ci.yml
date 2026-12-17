@@ -18,7 +18,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install test dependencies
-        run: python -m pip install pytest
+        run: python -m pip install pytest py65   # py65 runs the bank 7 routines in test_bank7_routines.py
 
       - name: Configure and build C CLI
         run: |

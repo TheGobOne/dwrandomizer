@@ -2847,7 +2847,12 @@ static void dwr_token_dialogue(dw_rom *rom)
         /* The 72 is right, keep it: the vanilla slot at $A242 holds 71 bytes before its $FC. gcc warns of
          * truncation, but the worst cases (two 3-digit distances in the first form, 75 characters, or two
          * 2-digit ones in the second, 73) only cut trailing spaces. */
-        if (ABS(dx) >= 100 || ABS(dy) >= 100) {
+        if (!dx || !dy) {   /* in line with Tantegel: name only the direction that has a distance */
+            snprintf((char*)text, 72, "From Tantegel Castle travel %d leagues to the %s/",
+                    dx ? ABS(dx) : ABS(dy),
+                    dx ? (dx < 0 ? "west" : "east") : (dy < 0 ? "north" : "south"));
+            memset(text + strlen(text), ' ', 71 - strlen(text));   /* the slot is 71 bytes */
+        } else if (ABS(dx) >= 100 || ABS(dy) >= 100) {
             snprintf((char*)text, 72, "From Tantegel Castle travel %d leagues "
                     "to the %s and %d %s/         ",
                     ABS(dy), (dy < 0) ? "north" : "south",
