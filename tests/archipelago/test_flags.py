@@ -124,7 +124,7 @@ class UnknownValues(unittest.TestCase):
         self.assertEqual(flags.unknown_values(self.GOB), [])   # the Gob preset has a biome in byte 25
 
     def test_invalid_lengths_rejected(self):
-        for bad_len in (39, 41, 43, 45):
+        for bad_len in (39, 41, 43, 46):
             with self.assertRaises(ValueError):
                 flags.decode("A" * bad_len)
 

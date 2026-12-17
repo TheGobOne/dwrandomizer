@@ -18,7 +18,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MESEN = os.environ.get("DWR_MESEN", "C:/ROMs/Mesen/Mesen.exe")
 ROM = os.environ.get("DWR_VANILLA", "C:/ROMs/Vanilla/Dragon Warrior.nes")
 EXE = os.environ.get("DWR_EXE", os.path.join(ROOT, "build", "dwrandomizer" + (".exe" if os.name == "nt" else "")))
-FLAGS = "IVIAAV2EKADEAMAACADQAEBWAAALACAAAAIBQAAA"   # fast text, Torches in Battle, Gwaelin's Love removed
+# fast text, Torches in Battle, Gwaelin's Love removed, and Torch Crits, the DL2 Damage Box, Princess Coordinates and
+# the X Search Spot on (byte 27 bits 0x1E; all 4 are off by default). OFF is the same with those 4 off.
+FLAGS = "IVIAAV2EKADEAMAACADQAEBWAAALACAAAAIBQAAAAAAB4"
+OFF = "IVIAAV2EKADEAMAACADQAEBWAAALACAAAAIBQAAA"
 # Gob Standard with Torches in Battle off: its freed room holds other code (Run Bank's dots routine), which
 # torch_crits() once patched, resetting the game at the 1st fight
 NO_TORCH = "IVIAAESEKADQCIAACACYKYAAAAABKCAEAAIBQAEM74QW"
@@ -43,8 +46,8 @@ def with_bits(code, *bits):
     raw = [int(v[i * 8:i * 8 + 8], 2) for i in range(28)]
     for b, clear, set_ in bits:
         raw[b] = (raw[b] & ~clear & 0xFF) | set_
-    n = 44 if (raw[26] & 0x3F) or (raw[27] & 0xF0) else 42 if (raw[25] or raw[26]) else 40
-    v = "".join(format(x, "08b") for x in raw)
+    n = 45 if raw[27] & 0x0E else 44 if (raw[26] & 0x3F) or (raw[27] & 0xF0) else 42 if (raw[25] or raw[26]) else 40
+    v = "".join(format(x, "08b") for x in raw) + "0000"   # a 45 letter code ends with 1 pad bit
     return "".join(B32[int(v[i * 5:i * 5 + 5], 2)] for i in range(n))
 
 
@@ -64,7 +67,10 @@ RUNS = [("torch_crit.lua", {"T_ITEM": "1", "T_CRIT": "1"}), ("torch_crit.lua", {
         ("pc_box.lua", {"T_RET": "1"}), ("pc_box.lua", {"T_RET": "0"}), ("ap_mail.lua", {"SEED": "ap1"})] + \
        [(s, {"T_RET": "1", "SEED": k}) for k in ("z2_1", "ap1") for s in ("pc_box.lua", "x_spot.lua")] + \
        [("x_spot.lua", {"T_RET": r, "SEED": s}) for s in XS_SEEDS for r in ("1", "0")] + \
-       [("battle.lua", {"T_HOLD": "400", "SEED": "notorch" + s}) for s in ("1", "2")]
+       [("battle.lua", {"T_HOLD": "400", "SEED": "notorch" + s}) for s in ("1", "2")] + \
+       [("torch_crit.lua", {"T_ITEM": i, "T_CRIT": "1", "SEED": "off", "T_OFF": "1"}) for i in ("1", "2")] + \
+       [("dl2_box.lua", {"SEED": "off", "T_OFF": "1"}), ("pc_box.lua", {"T_RET": "1", "SEED": "off", "T_OFF": "1"}),
+        ("x_spot.lua", {"T_RET": "1", "SEED": "off", "T_OFF": "1"}), ("battle.lua", {"T_HOLD": "400", "SEED": "off"})]
 
 
 @unittest.skipUnless(HAVE, f"needs {MESEN}, {ROM} and {EXE}")
@@ -74,6 +80,7 @@ class MesenFeatures(unittest.TestCase):
         cls.tmp = tempfile.mkdtemp(prefix="dwr_mf_")
         cls.ow = {seed: cls.make(seed) for seed in sorted(set([SEED] + XS_SEEDS))}
         cls.ow.update({"notorch" + s: cls.make(s, NO_TORCH, "notorch") for s in ("1", "2")})
+        cls.ow["off"] = cls.make(SEED, OFF, "off")                                       # the 4 new flags off
         cls.ow["z2_1"] = cls.make("1", with_bits(FLAGS, (0, 0x03, 0), (26, 0, 0x10)), "z2_", want="drawing the zelda ii map")   # Random Map off, Zelda II map on
         cls.ow["ap1"] = cls.make("1", FLAGS, "ap", ["--ap-slot", "Tester"])              # Archipelago ROM
         cls.ow["dd1"] = cls.make("1", with_bits(FLAGS, (11, 0x02, 0), (16, 0x0C, 0x04)), "dd", want="disguised as")   # Free Charlock off, Disguised DL on
@@ -123,6 +130,7 @@ class MesenFeatures(unittest.TestCase):
         # every side the X Search Spot can scroll in from was walked on at least 1 seed, with and without Gwaelin
         for ret in ("1", "0"):
             sides = {line.split(":")[0] for n, rc, log in results if n.startswith(tuple(f"{i}_x_spot_{ret}_" for i in range(99)))
+                     and "_off_" not in n
                      for line in log if ": walked" in line}
             if any("x_spot" in r[0] for _, r in runs):
                 missing = {"east", "west", "south", "north"} - sides

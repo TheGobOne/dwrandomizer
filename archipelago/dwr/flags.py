@@ -24,7 +24,7 @@ FREE_CHARLOCK = (11, 0x02)
 FREE_CHARLOCK_CLEARS = ("Cursed Princess", "Three's Company", "Radish Finish", "Disguised Dragonlord")
 NO_ARMOR_IN_CHARLOCK = (10, 0x30)
 NO_SWORD_IN_CHARLOCK = (27, 0xC0)
-FLAG_LENGTHS = (40, 42, 44)
+FLAG_LENGTHS = (40, 42, 44, 45)
 BIOME_COUNT = 13
 
 
@@ -37,7 +37,7 @@ def decode(flags: str) -> List[int]:
     """Return the flag bytes for a base32 flag string (extra trailing bits are dropped)."""
     text = clean(flags)
     if len(text) not in FLAG_LENGTHS:
-        raise ValueError(f"the DWR flag string must be 40, 42 or 44 letters (got {len(text)})")
+        raise ValueError(f"the DWR flag string must be 40, 42, 44 or 45 letters (got {len(text)})")
     bits = 0
     count = 0
     out = []
@@ -50,7 +50,7 @@ def decode(flags: str) -> List[int]:
         if count >= 8:
             count -= 8
             out.append((bits >> count) & 0xFF)
-    if count:   # a 44-letter code ends with 4 bits of byte 27, padded with zeros
+    if count:   # a 44-letter code ends with 4 bits of byte 27 padded with zeros; a 45-letter one with 1 pad bit
         out.append((bits << (8 - count)) & 0xFF)
     return out
 
@@ -110,7 +110,7 @@ def unknown_values(flags: str) -> List[str]:
         ("Crit Chance", (byte(17) & 0x70) >> 4 == 7, "Vanilla"),
         ("No Sword in Charlock", (byte(27) & 0xC0) == 0xC0, "on"),
         ("Summer Sale", (byte(13) & 0x0C) == 0x0C, "Random"),
-        ("Byte 27 spare bit", bool(byte(27) & 0x1F), "off"),
+        ("Byte 27 spare bit", bool(byte(27) & 0x01), "off"),
         ("Biome", (byte(25) >= BIOME_COUNT and byte(25) != 0xFF) or (not byte(25) and biome not in (0x00, 0x01, 0x10, 0x11, 0x22)), "Continents (Remix)"),
         ("Old biome bits", (0 < byte(25) < BIOME_COUNT or byte(25) == 0xFF) and bool(biome), "the biome in byte 25"),
         ("Map Shuffle", (byte(26) & 0x0C) == 0x0C or (bool(byte(0) & 0x03) and bool(byte(26) & 0x0C)), "Off"),

@@ -1,5 +1,5 @@
 """The spoiler's plain-text export (Copy Text) as a browser builds it: runs buildPlainText() in headless Edge on
-spoilers from the CLI and checks the torch crit tag and that Gwaelin's Love is gone from key items.
+spoilers from the CLI and checks the torch crit tag (on only with the Torch Crits flag) and that Gwaelin's Love is gone from key items.
 
 Skips without Edge, the CLI or the vanilla ROM.
 """
@@ -15,7 +15,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROM = os.environ.get("DWR_VANILLA", "C:/ROMs/Vanilla/Dragon Warrior.nes")
 EXE = os.environ.get("DWR_EXE", os.path.join(ROOT, "build", "dwrandomizer" + (".exe" if os.name == "nt" else "")))
 EDGE = os.environ.get("DWR_EDGE", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe")
-TORCH = "IVIAAV2EKADEAMAACADQAEBWAAALACAAAAIBQAAA"        # Torches in Battle on, crit chance Always
+TORCH = "IVIAAV2EKADEAMAACADQAEBWAAALACAAAAIBQAAA"        # Torches in Battle on, crit chance Always, Torch Crits off
+TORCH_CRITS = "IVIAAV2EKADEAMAACADQAEBWAAALACAAAAIBQAAAAAAB"  # the same with Torch Crits on (byte 27 bit 0x10)
 NO_TORCH = "IVIAAESEKADQCIAACACYKYAAAAABKCAEAAIBQAEM74QW"  # Gob Standard, Torches in Battle off
 TAG = "(Torches and Fairy Water too)"
 
@@ -48,7 +49,8 @@ class PlainText(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory(prefix="dwr_pt_")
-        cls.torch = plain_text(TORCH, "12345", cls.tmp.name)
+        cls.torch = plain_text(TORCH_CRITS, "12345", cls.tmp.name)
+        cls.nocrits = plain_text(TORCH, "12345", cls.tmp.name)
         cls.notorch = plain_text(NO_TORCH, "1", cls.tmp.name)
 
     @classmethod
@@ -61,6 +63,7 @@ class PlainText(unittest.TestCase):
     def test_torch_tag(self):
         self.assertIn(TAG, self.crit_line(self.torch))
         self.assertNotIn(TAG, self.crit_line(self.notorch))
+        self.assertNotIn(TAG, self.crit_line(self.nocrits))
 
     def test_no_love(self):
         for text in (self.torch, self.notorch):

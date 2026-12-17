@@ -12,10 +12,10 @@ int main(int argc, char **argv)
     BOOL odd;
     int length;
 
-    if (argc < 2 || strlen(argv[1]) > 44)
+    if (argc < 2 || strlen(argv[1]) > 45)
         return 2;
     strcpy(code, argv[1]);
-    base32_decode((uint8_t *)code, raw);
+    dwr_decode_flags(code, raw);
     odd = dwr_normalize_flags(raw);
     raw[27] &= FLAGS_27_USED;
     length = FLAG_CODE_LENGTH(raw);

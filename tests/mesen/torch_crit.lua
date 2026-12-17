@@ -12,6 +12,7 @@ local SLIME = os.getenv("T_SLIME") == "1"   -- fight a Metal Slime ($E0 = $10): 
 -- T_MISS=1 (with T_SLIME): the Metal Slime roll is forced to miss. The roll is "jsr $c55b; lda $95; and #$01;
 -- bne +; jmp $e658" in the Metal Slime branch; its "and #$01" becomes "and #$00", so every throw takes the miss.
 local MISS = os.getenv("T_MISS") == "1"
+local OFF = os.getenv("T_OFF") == "1"   -- Torch Crits off: the far call is clc : nop : nop, so no throw crits
 local misses = 0
 local battle_at, hits, crits, a_hit, a_out = nil, 0, 0, nil, nil
 -- $E624/$E625: the sword's crit check (and #mask / ora #n). File offset of the fixed bank: last 16 KB of PRG.
@@ -76,11 +77,12 @@ emu.addEventCallback(function()
       end
       if hits ~= 1 then finish(1, "the item never reached torch_hit") end
       if atks ~= 1 then finish(1, "attack counter ran " .. atks .. " times before the hit, want 1") end
-      if crits ~= CRIT then finish(1, "crit path ran " .. crits .. " times, want " .. CRIT) end
-      local want = CRIT == 1 and (a_hit * 2) & 0xff or a_hit
+      local wc = OFF and 0 or CRIT
+      if crits ~= wc then finish(1, "crit path ran " .. crits .. " times, want " .. wc) end
+      local want = wc == 1 and (a_hit * 2) & 0xff or a_hit
       if a_out ~= want then finish(1, "damage out " .. tostring(a_out) .. ", want " .. want) end
       if nt_has(txt("DMG")) then finish(1, "DL2 damage box drawn in a normal fight") end
-      finish(0, "item " .. ITEM .. " crit " .. CRIT .. " ok")
+      finish(0, "item " .. ITEM .. " crit " .. wc .. (OFF and " (Torch Crits off)" or "") .. " ok")
     end
   end
   emu.setInput(pad, 0)

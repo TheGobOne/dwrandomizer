@@ -12,7 +12,9 @@ import unittest
 
 from test_spoiler_and_features import EXE, HAVE, ROM, F, encode_flags, parse_spoiler_json
 
-FLAGS = "IVIAAV2EKADEAMAACADQAEBWAAALACAAAAIBQAAA"   # the user's test flags: Torches in Battle on, no Cursed Princess
+# The user's test flags (Torches in Battle on, no Cursed Princess) with Torch Crits, the DL2 Damage Box,
+# Princess Coordinates and the X Search Spot on (byte 27 bits 0x1E; all 4 are off by default).
+FLAGS = "IVIAAV2EKADEAMAACADQAEBWAAALACAAAAIBQAAAAAAB4"
 
 
 def patch_flags(base, edits):
@@ -84,7 +86,8 @@ class NewFeatureText(unittest.TestCase):
         import re as _re
         h = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common", "expansion.h"), encoding="utf-8").read()
         roll = int(_re.search(r"#define TORCH_ROLL_B7 0x([0-9A-F]+)", h).group(1), 16)
-        for flags, want in ((patch_flags(FLAGS, [(3, 0x0C, 0x00)]), False), (FLAGS, True)):
+        for flags, want in ((patch_flags(FLAGS, [(3, 0x0C, 0x00)]), False), (patch_flags(FLAGS, [(27, 0x10, 0)]), False),
+                            (FLAGS, True)):
             rom, _ = build(flags, 808)
             b7 = rom[0x10 + 7 * 0x4000:0x10 + 8 * 0x4000]
             table = [b7[2 * i] | b7[2 * i + 1] << 8 for i in range(32)]
@@ -93,9 +96,50 @@ class NewFeatureText(unittest.TestCase):
     def test_spoiler_love_and_torch_crits(self):
         _, on = build(FLAGS, 7)
         self.assertTrue(on["meta"]["torchCrits"])
+        _, nocrits = build(patch_flags(FLAGS, [(27, 0x10, 0)]), 7)   # Torch Crits off
+        self.assertFalse(nocrits["meta"]["torchCrits"])
         self.assertNotIn("Gwaelin's Love", [k["item"] for k in on["keyItems"]])
         _, off = build(patch_flags(FLAGS, [(3, 0x0C, 0x00)]), 7)   # Torches in Battle off
         self.assertFalse(off["meta"]["torchCrits"])
+
+
+    def test_new_flags_off_leave_the_code_out(self):
+        """All 4 flags off (the default): torch_crits() writes clc : nop : nop at TORCH_FAR, the DL2 far call is
+        3 nops, and the idle call at $CB39 and the block draw at bank 0 $A9F8 keep their original bytes. The
+        spoiler lists each flag as Off. With all 4 on, every one of those is patched."""
+        import re as _re
+        h = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common", "expansion.h"), encoding="utf-8").read()
+        addr = lambda n: int(_re.search(n + r" = 0x([0-9A-F]+)", h).group(1), 16)
+        fixed = lambda rom, cpu, n: rom[0x10 + 0x3C000 + cpu - 0xC000:0x10 + 0x3C000 + cpu - 0xC000 + n]
+        names = ("Torch Crits", "DL2 Damage Box", "Princess Coordinates", "X Search Spot")
+
+        def listed(spoiler):
+            found = {}
+            def walk(v):
+                if isinstance(v, dict):
+                    if v.get("name") in names and "value" in v:
+                        found[v["name"]] = v["value"]
+                    for x in v.values():
+                        walk(x)
+                elif isinstance(v, list):
+                    for x in v:
+                        walk(x)
+            walk(spoiler)
+            return found
+
+        rom, spoiler = build(patch_flags(FLAGS, [(27, 0x1E, 0)]), 12345)
+        self.assertEqual(bytes(fixed(rom, addr("TORCH_FAR"), 3)), bytes([0x18, 0xEA, 0xEA]))
+        self.assertEqual(bytes(fixed(rom, addr("DL2_FAR"), 3)), bytes([0xEA, 0xEA, 0xEA]))
+        self.assertEqual(bytes(fixed(rom, 0xCB39, 4)), bytes([0x20, 0xF0, 0xC6, 0x00]))
+        self.assertEqual(bytes(rom[0x10 + 0x29F8:0x10 + 0x29FC]), bytes([0xA6, 0x22, 0xA0, 0x00]))
+        self.assertEqual(listed(spoiler), {n: "Off" for n in names})
+
+        rom, spoiler = build(FLAGS, 12345)
+        self.assertNotEqual(bytes(fixed(rom, addr("TORCH_FAR"), 3)), bytes([0x18, 0xEA, 0xEA]))
+        self.assertNotEqual(bytes(fixed(rom, addr("DL2_FAR"), 3)), bytes([0xEA, 0xEA, 0xEA]))
+        self.assertNotEqual(bytes(fixed(rom, 0xCB39, 4)), bytes([0x20, 0xF0, 0xC6, 0x00]))
+        self.assertNotEqual(bytes(rom[0x10 + 0x29F8:0x10 + 0x29FC]), bytes([0xA6, 0x22, 0xA0, 0x00]))
+        self.assertEqual(listed(spoiler), {n: "On" for n in names})
 
 
 if __name__ == "__main__":

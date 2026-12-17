@@ -164,6 +164,10 @@ static void print_usage(const char *command, char *default_flags)
     printf("  --free-charlock on|off\n");
     printf("  --no-sword off|on|random   (No Sword in Charlock)\n");
     printf("  --big-radiant on|off   (Bigger Radiant)\n");
+    printf("  --torch-crits on|off   (Torch Crits; needs Torches in Battle)\n");
+    printf("  --dl2-box on|off   (DL2 Damage Box)\n");
+    printf("  --princess-coords on|off   (Princess Coordinates)\n");
+    printf("  --x-spot on|off   (X Search Spot)\n");
     printf("  --z2-map off|on|lite|deep   (Zelda 2 map; blocked with Generated Map)\n");
     printf("  --shuffle off|lite|deep   (shuffle the places on the vanilla map or the Zelda 2 map; blocked with Generated Map)\n");
     printf("  --lock-tantegel on|off   (needs --shuffle deep, or Lite on the Zelda 2 map)\n");
@@ -217,8 +221,7 @@ static void print_race_card(const char *flags, uint64_t seed, uint64_t crc, int 
     char code[64] = {0};
     int length;
 
-    strncpy(code, flags, 44);
-    base32_decode((uint8_t *)code, raw);
+    dwr_decode_flags(flags, raw);
     dwr_clear_personal(raw, TRUE);
     length = FLAG_CODE_LENGTH(raw);
     base32_encode(raw, 28, (uint8_t *)code);
@@ -245,11 +248,9 @@ static void print_map_failure_help(const char *flags)
 {
     static const char *const sizes[4] = {"Normal", "Small", "Very Small", "Random"};
     uint8_t raw[28] = {0};
-    char code[64] = {0};
     const char *biome;
 
-    strncpy(code, flags, 44);
-    base32_decode((uint8_t *)code, raw);
+    dwr_decode_flags(flags, raw);
     if (!(raw[0] & 0x03))
         return;
     if (raw[25] == BIOME_RANDOM)
@@ -274,7 +275,7 @@ int main(int argc, char **argv)
     static const char *const bank_levels[4] = {"normal", "easy", "strict", "verystrict"};
     /* -1 and 0 for the cap: not given, so the flags decide. */
     int responsive = -1, bank_cap = 0, bank_level = -1, encounters = -1, quick_spell = -1, quick_swap = -1, no_blink = -1, fast_hills = -1, key_herb = -1, free_charlock = -1, auto_return = -1, auto_stairs = -1, auto_doors = -1, biome = -1, z2_map = -1, lock_tantegel = -1, shuffle = -1;
-    int gen_map = -1, no_sword = -1, big_radiant = -1;
+    int gen_map = -1, no_sword = -1, big_radiant = -1, torch_crits = -1, dl2_box = -1, princess_coords = -1, x_spot = -1;
     int run_bank = -1, safe_start = -1, fast_flute = -1, discard_flute = -1, no_shake = -1;
     int no_spell_flash = -1, no_red_flash = -1, no_music = -1, dont_mute_jingles = -1, skip_credits = -1, menu_wrap = -1, race_card = 0, spoiler_on = 0, theme_cli = 0, theme_music_cli = 0;
     static const char *const encounter_rates[4] = {"default", "low", "medium", "high"};
@@ -373,6 +374,14 @@ int main(int argc, char **argv)
             no_sword = off_on_random(argv[1], argv[2]);
         } else if (!strcmp(argv[1], "--big-radiant")) {
             big_radiant = on_off(argv[1], argv[2]);
+        } else if (!strcmp(argv[1], "--torch-crits")) {
+            torch_crits = on_off(argv[1], argv[2]);
+        } else if (!strcmp(argv[1], "--dl2-box")) {
+            dl2_box = on_off(argv[1], argv[2]);
+        } else if (!strcmp(argv[1], "--princess-coords")) {
+            princess_coords = on_off(argv[1], argv[2]);
+        } else if (!strcmp(argv[1], "--x-spot")) {
+            x_spot = on_off(argv[1], argv[2]);
         } else if (!strcmp(argv[1], "--quick-spell")) {
             quick_spell = on_off(argv[1], argv[2]);
         } else if (!strcmp(argv[1], "--quick-spell-swap")) {
@@ -512,10 +521,8 @@ int main(int argc, char **argv)
     if (!dwr_flags_valid(flags))
         return 1;
 
-    /* 27 bytes plus room for the 4 spare bits a 44 character code decodes into. */
     uint8_t raw[28] = {0};
-    strncpy(encoded, flags, 44);
-    base32_decode((uint8_t *)encoded, raw);
+    dwr_decode_flags(flags, raw);
     /* Free Charlock from the command line (or an AP patch) goes in before the 1st normalize, which forces No Armor
      * and No Sword on from that bit. */
     if (free_charlock >= 0)
@@ -532,7 +539,7 @@ int main(int argc, char **argv)
     /* A cap or level with Run Bank off is cleared below even when no option is given, so a code gives the
      * same flags and file name with or without other options. */
     if (odd_flags || forced || bank_cap || bank_level >= 0 || encounters >= 0 || quick_spell >= 0 || quick_swap >= 0 || no_blink >= 0 || fast_hills >= 0 || key_herb >= 0 || free_charlock >= 0 || auto_return >= 0 || responsive >= 0 || auto_stairs >= 0 || auto_doors >= 0 || biome >= 0 || z2_map >= 0 || lock_tantegel >= 0 || shuffle >= 0 ||
-            gen_map >= 0 || no_sword >= 0 || big_radiant >= 0 ||
+            gen_map >= 0 || no_sword >= 0 || big_radiant >= 0 || torch_crits >= 0 || dl2_box >= 0 || princess_coords >= 0 || x_spot >= 0 ||
             run_bank >= 0 || safe_start >= 0 || fast_flute >= 0 || discard_flute >= 0 || no_shake >= 0 ||
             no_spell_flash >= 0 || no_red_flash >= 0 || no_music >= 0 || dont_mute_jingles >= 0 || skip_credits >= 0 || menu_wrap >= 0 ||
             (!(raw[11] & 0x0c) && (raw[12] || (raw[14] & 0x01))) ||
@@ -545,6 +552,14 @@ int main(int argc, char **argv)
             raw[27] = (uint8_t)((raw[27] & 0x3f) | (no_sword << 6));
         if (big_radiant >= 0)
             raw[27] = (uint8_t)((raw[27] & 0xdf) | (big_radiant ? 0x20 : 0));
+        if (torch_crits >= 0)
+            raw[27] = (uint8_t)((raw[27] & 0xef) | (torch_crits ? 0x10 : 0));
+        if (dl2_box >= 0)
+            raw[27] = (uint8_t)((raw[27] & 0xf7) | (dl2_box ? 0x08 : 0));
+        if (princess_coords >= 0)
+            raw[27] = (uint8_t)((raw[27] & 0xfb) | (princess_coords ? 0x04 : 0));
+        if (x_spot >= 0)
+            raw[27] = (uint8_t)((raw[27] & 0xfd) | (x_spot ? 0x02 : 0));
         if (bank_cap)
             raw[12] = (uint8_t)((raw[12] & 0x80) | (bank_cap == 9 ? 0 : bank_cap));   /* 9 is the default, written as 0 like the site */
         if (bank_level >= 0) {
@@ -644,7 +659,7 @@ int main(int argc, char **argv)
             }
         }
         /* Byte 25 (the biome number) and byte 26 only go in the code when set, so old codes stay 40
-         * characters. The top 2 bits of byte 26 fit in the 42nd character; the others need 44. */
+         * characters. The top 2 bits of byte 26 fit in the 42nd character; the others need 44, and the low bits of byte 27 need 45. */
         raw[27] &= FLAGS_27_USED;
         length = FLAG_CODE_LENGTH(raw);
         base32_encode(raw, 28, (uint8_t *)encoded);   /* then cut to the length */

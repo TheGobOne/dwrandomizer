@@ -8,6 +8,9 @@
 dofile(os.getenv("T_DIR") .. "/common.lua")
 local WIN = os.getenv("T_END") == "win"
 local RUN = os.getenv("T_END") == "run"
+-- T_OFF=1: the DL2 Damage Box flag is off, so DL2_DMG stays 0 and no "DMG" box is drawn while form 2 loses HP;
+-- then the hero dies as in the default run.
+local OFF = os.getenv("T_OFF") == "1"
 local runat, picked, blocked = nil, nil, nil
 local DL2_FAR = tonumber(os.getenv("T_DL2"), 16)
 local battle_at, start_hp, checked, died, last = nil, nil, 0, nil, 0
@@ -78,8 +81,18 @@ emu.addEventCallback(function()
     if a > 90 then wr(0xc5, 200); wr(0xcc, 200) end         -- HP and attack: hits land, the hero lives
     if a >= 200 and a % 60 < 4 then pad.a = true end        -- FIGHT, and clear each message
     -- form 2's HP before the 1st hit (it is loaded a few frames after $E0 turns $27)
-    if rd(0xe0) == 0x27 and rd(0x6c54) + rd(0x6c55) == 0 then start_hp = rd(0xe2) end
-    if start_hp then
+    if rd(0xe0) == 0x27 and rd(0x6c54) + rd(0x6c55) == 0 then
+      start_hp = OFF and math.max(start_hp or 0, rd(0xe2)) or rd(0xe2)   -- off: DL2_DMG stays 0, so keep the highest HP
+    end
+    if start_hp and OFF then
+      local lost = start_hp - rd(0xe2)
+      if lost > 0 and lost ~= last and a % 30 == 0 then
+        if rd(0x6c54) + rd(0x6c55) ~= 0 then shot("counted_off"); finish(1, "DL2_DMG counted with the flag off") end
+        if nt_has(txt("DMG")) then shot("box_off"); finish(1, "DMG box drawn with the flag off") end
+        checked = checked + 1; last = lost; say("form 2 lost " .. lost .. ", no box")
+        if checked == 2 then shot("dl2_off"); died = frame; wr(0xcc, 0); wr(0xc5, 1) end
+      end
+    elseif start_hp then
       local dmg = rd(0x6c54) + 256 * rd(0x6c55)
       local lost = start_hp - rd(0xe2)
       if dmg > 0 and dmg == lost and dmg ~= last and a % 30 == 0 then

@@ -156,11 +156,21 @@ BOOL dwr_flags_valid(const char *flags)
             return FALSE;
         }
     }
-    if (strlen(flags) != 40 && strlen(flags) != 42 && strlen(flags) != 44) {
-        fprintf(stderr, "Flags must be 40, 42 or 44 characters; '%s' is %d.\n", flags, (int)strlen(flags));
+    if (strlen(flags) != 40 && strlen(flags) != 42 && strlen(flags) != 44 && strlen(flags) != 45) {
+        fprintf(stderr, "Flags must be 40, 42, 44 or 45 characters; '%s' is %d.\n", flags, (int)strlen(flags));
         return FALSE;
     }
     return TRUE;
+}
+
+void dwr_decode_flags(const char *code, uint8_t raw[28])
+{
+    unsigned char text[46] = {0};
+    uint8_t out[32] = {0};
+
+    strncpy((char *)text, code, 45);
+    base32_decode(text, out);
+    memcpy(raw, out, 28);
 }
 
 /**
@@ -190,7 +200,7 @@ BOOL dwr_normalize_flags(uint8_t raw[28])
         raw[16] &= (uint8_t)~0x0c;                        /* Disguised Dragonlord */
         raw[20] &= (uint8_t)~0xc0;                        /* Radish Finish */
     }
-    if (raw[27] & ~FLAGS_27_USED) {   /* the 44th letter's spare bit: no option uses it */
+    if (raw[27] & ~FLAGS_27_USED) {   /* the 45th letter's spare bit: no option uses it */
         raw[27] &= FLAGS_27_USED;
         odd = TRUE;
     }
@@ -432,11 +442,10 @@ static BOOL dwr_init(dw_rom *rom, const char *input_file, char *flags)
         return FALSE;
     }
     rom->content = &rom->header[0x10];
-    strncpy((char *)rom->flags_encoded, flags, 44);
-    rom->flags_encoded[44] = '\0'; /* Make sure it's null terminated */
+    strncpy((char *)rom->flags_encoded, flags, 45);
+    rom->flags_encoded[45] = '\0'; /* Make sure it's null terminated */
     rom->map.flags = rom->flags;
-    memset(rom->flags, 0, sizeof(rom->flags));
-    base32_decode(rom->flags_encoded, rom->flags);
+    dwr_decode_flags((const char *)rom->flags_encoded, rom->flags);
 
     update_flags(rom);
 
@@ -5132,6 +5141,10 @@ static void dl2_damage_box(dw_rom *rom)
     uint8_t *b7 = &rom->expansion[(FAR_BANK - 3) * 0x4000];
     const uint16_t entry = (uint16_t)(FAR_TABLE + 2 * far_used);
 
+    if (!DL2_DAMAGE_BOX(rom)) {   /* the same as with no slot: dl2_hit makes no far call */
+        vpatch(rom, DL2_FAR, 3, 0xea, 0xea, 0xea);
+        return;
+    }
     if (far_used >= FAR_SLOTS || !far_free(b7, entry, 2)) {
         printf("No far call slot left for the DL2 damage box; it is left out.\n");
         vpatch(rom, DL2_FAR, 3, 0xea, 0xea, 0xea);
@@ -5185,7 +5198,7 @@ static void princess_coordinates_room(dw_rom *rom)
     int used;
 
     pc_win = pc_box = -1;
-    if (!LOVE_REMOVED(rom))
+    if (!PRINCESS_COORDS(rom) || !LOVE_REMOVED(rom))
         return;
     if (memcmp(&rom->content[0x6f48], "\x8d\x09\x60", 3) || memcmp(&rom->content[0xcb39], "\x20\xf0\xc6\x00", 4)
             || rom->content[0x6f6c] != 0xb0 || rom->content[0x6f6d] != 0xaf) {
@@ -5287,7 +5300,7 @@ static void x_search_spot(dw_rom *rom)
     int at, slot;
     uint16_t cpu = 0x8000, check, a, b, entry;
 
-    if (rom->search_table->map[0] != 1 || !rom->search_table->item[0])
+    if (!X_SEARCH_SPOT(rom) || rom->search_table->map[0] != 1 || !rom->search_table->item[0])
         return;
     if (memcmp(&rom->content[0x29f8], "\xa6\x22\xa0\x00", 4)
             || memcmp(&rom->content[0x2e3d], "\xa0\x00\xb1\x40", 4)) {
@@ -5339,6 +5352,10 @@ static void torch_crits(dw_rom *rom)
     rom->torch_crits = 0;
     if (!TORCH_IN_BATTLE(rom))
         return;   /* torch_in_battle() did not install torch_hit: TORCH_FAR is free space other code may use */
+    if (!TORCH_CRITS(rom)) {   /* the far call becomes clc : nop : nop, so throws never crit */
+        vpatch(rom, TORCH_FAR, 3, 0x18, 0xea, 0xea);
+        return;
+    }
     slot = far_claim(rom, TORCH_ROLL_B7);
 
     if (slot < 0) {
@@ -6861,9 +6878,9 @@ static BOOL spoiler_log(dw_rom *rom, const char *path, uint64_t crc)
 const char *const dwr_biome_names[BIOME_COUNT] = {"Continents (Remix)", "Caldera", "Wasteland", "Riverlands", "Lake",
         "Earth", "Westeros", "Highlands", "Provinces", "Isles", "Serpent", "Labyrinth", "Fjords"};
 _Static_assert(BIOME_FJORDS == BIOME_COUNT - 1, "a new biome needs a name in dwr_biome_names");
-/* 27 flag bytes, plus one that a 44 character code spills 4 bits into; 44 characters and the end. */
+/* 28 flag bytes; 45 characters and the end. */
 _Static_assert(sizeof(((dw_rom *)0)->flags) == 28, "flag byte count");
-_Static_assert(sizeof(((dw_rom *)0)->flags_encoded) == 45, "flag code size");
+_Static_assert(sizeof(((dw_rom *)0)->flags_encoded) == 46, "flag code size");
 
 /* Where find_free_space goes when the ROM is full. */
 static jmp_buf *no_space_handler = NULL;
@@ -7044,7 +7061,7 @@ void dwr_clear_personal(uint8_t raw[28], BOOL flashing)
         raw[14] &= 0xd1;    /* Spell Flashing (0x20), Screen Shake (0x02) */
         raw[17] &= 0x7f;    /* Red Flashes */
     }
-    raw[27] &= FLAGS_27_USED;   /* keep No Sword in Charlock and Bigger Radiant */
+    raw[27] &= FLAGS_27_USED;   /* keep No Sword in Charlock, Bigger Radiant and the REMIX info and crit flags */
 }
 
 /* Turns off personal options in a flag string (the ones the race card leaves out), so a build that is out
@@ -7058,8 +7075,8 @@ static BOOL drop_personal(char *flags, BOOL flashing)
     char names[400] = "";
     int length;
 
-    strncpy(code, flags, 44);
-    base32_decode((const unsigned char *)code, raw);
+    strncpy(code, flags, 45);
+    dwr_decode_flags(code, raw);
     if (raw[14] & 0x40) strcat(names, ", Disable Music");
     if (raw[14] & 0x08) strcat(names, ", Custom Spell Names");
     if (raw[14] & 0x04) strcat(names, ", Skip Original Credits");
