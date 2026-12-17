@@ -99,3 +99,134 @@ map_time_table:
     .db   3,   3, $ff, $ff, $ff,  48,  51,  54,  57,  60 ; 10..19 (Towns, Shrines, Charlock B1-B5)
     .db  63,  21,  24,  27,  30,  33,  36,  39,  42,  42 ; 20..29 (Charlock B6, Swamp, Mtn B1-B2, Garin's B1-B4, Erdrick's)
 
+DL2_ROW EQU 12          ; screen tile row of "DMG", right of DL2; the total is on the row under it
+DL2_COL EQU 23          ; screen tile column: the open space right of DL2 (columns 22-27)
+
+; Far call from dl2_hit (bank_3_patch.asm): the slot is claimed in dwr.c (dl2_damage_box).
+; Writes "DMG" and the total (4 digits) straight to the name table (no window), one tile per PPU buffer entry,
+; so a column that crosses into the other name table still lands right. Each tile's attribute byte is set to
+; palette 0 (the window colors), or the text can be the same color as the ground under it. $3C-$40 are scratch
+; here: the enemy's turn that follows ($EB1B) runs the RNG, which overwrites them.
+dl2_draw:
+    lda DL2_DMG
+    sta $3c
+    lda DL2_DMG+1
+    sta $3d
+    jsr dl2_digits      ; 5 digit tiles at $AF-$B3, leading blanks
+    lda $05             ; scroll X in tiles, plus 32 on the 2nd name table
+    lsr
+    lsr
+    lsr
+    ldx $06
+    beq +
+    ora #$20
++   sta $40
+    lda #DL2_ROW
+    jsr dl2_row
+    ldy #0
+-   lda dl2_label,y
+    jsr dl2_put
+    iny
+    cpy #3
+    bne -
+    lda #DL2_ROW+1
+    jsr dl2_row
+    ldy #0
+-   lda $b0,y           ; the last 4 digits
+    jsr dl2_put
+    iny
+    cpy #4
+    bne -
+    rts
+
+; A = screen row. Sets $3F:$3E = name table row * 32 and $3C = its attribute row ($C0 + (row / 4) * 8).
+dl2_row:
+    sta $3e
+    lda $07             ; scroll Y
+    lsr
+    lsr
+    lsr
+    clc
+    adc $3e
+    cmp #30
+    bcc +
+    sbc #30
++   sta $3f
+    and #$1c
+    asl
+    ora #$c0
+    sta $3c
+    lda #0
+    sta $3e
+    ldx #3
+-   lsr $3f
+    ror $3e
+    dex
+    bne -
+    rts
+
+; A = tile, Y = column from DL2_COL. Queues the tile and palette 0 for its attribute area. Keeps Y.
+dl2_put:
+    sta $08
+    tya
+    clc
+    adc #DL2_COL
+    adc $40
+    and #$3f
+    pha                 ; name table column, 0-63
+    and #$1f
+    ora $3e
+    sta $0a
+    pla
+    pha
+    jsr dl2_nt          ; $20 or $24
+    ora $3f
+    sta $0b
+    jsr $c690           ; queue the tile; keeps Y
+    pla
+    pha
+    and #$1f
+    lsr
+    lsr
+    ora $3c
+    sta $0a
+    pla
+    jsr dl2_nt
+    ora #$03            ; $23C0 or $27C0
+    sta $0b
+    lda #0
+    sta $08
+    jmp $c690
+
+dl2_nt:
+    and #$20            ; 2nd name table: +$400
+    lsr
+    lsr
+    lsr
+    ora #$20
+    rts
+
+dl2_label:
+    hex 27 30 2a        ; D M G
+
+; The vanilla number-to-tiles routine at $C6C9 (cleared in DWR builds): $3C:$3D to 5 tiles at $AF-$B3.
+dl2_digits:
+    ldx #0
+    lda #$5f
+-   sta $af,x
+    inx
+    cpx #5
+    bne -
+    dex
+-   lda #10
+    sta $3e
+    lda #0
+    sta $3f
+    jsr $c1f4           ; $3C:$3D / 10, remainder in $40
+    lda $40
+    sta $af,x
+    dex
+    lda $3c
+    ora $3d
+    bne -
+    rts

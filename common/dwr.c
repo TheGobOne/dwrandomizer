@@ -3202,6 +3202,8 @@ static void skip_vanilla_credits(dw_rom *rom)
     }
 }
 
+static void dl2_damage_box(dw_rom *rom);
+
 /* New fixed-bank code may go from the first flag-only routine of the bank 3 patch up (dwr.h). */
 _Static_assert(FIXED_FREE_START == TORCH_IN_BATTLE, "FIXED_FREE_START must be the first flag-only routine");
 
@@ -3283,6 +3285,7 @@ void setup_expansion(dw_rom *rom)
     add_hook(rom, JSR, 0xdbb2, COUNT_SPELL_USE);
     add_hook(rom, JSR, 0xccb8, SNAPSHOT_TIMER);
     add_hook(rom, JSR, 0xe4ed, COUNT_ENCOUNTER);
+    add_hook(rom, JSR, 0xe95d, DL2_HIT);    /* lda $e2 : sec -> DL2 damage total */
     add_hook(rom, DIALOGUE, 0xe5c7, PLAYER_AMBUSHED);
     add_hook(rom, JSR, 0xe605, INC_ATTACK_CTR);
     add_hook(rom, JSR, 0xe62a, INC_CRIT_CTR);
@@ -3308,6 +3311,7 @@ void setup_expansion(dw_rom *rom)
     write_spell_levels(rom);
     rom->expansion[0x4000 + (MAGIC_KEY_ROW - 0x8000)] = NO_KEYS(rom) ? 0 : 1;
     stats_screen_hooks(rom);
+    dl2_damage_box(rom);
 }
 
 /* The built-in credits song. With a music pack, bank 5 holds pack songs, so it is only added if the pack's
@@ -5097,6 +5101,25 @@ static BOOL far_place(dw_rom *rom, const uint8_t *code, int n, uint8_t call[3])
     far_next = (uint16_t)(at + n);
     far_used++;
     return TRUE;
+}
+
+/* The DL2 damage box: dl2_draw sits with the frame timers in bank 7 (timers_bank7.asm), so it takes a call
+ * table slot pointing there and dl2_hit's far call ($E95D hook) gets that slot's index. With no slot left,
+ * the total still counts but is not drawn. */
+static void dl2_damage_box(dw_rom *rom)
+{
+    uint8_t *b7 = &rom->expansion[(FAR_BANK - 3) * 0x4000];
+    const uint16_t entry = (uint16_t)(FAR_TABLE + 2 * far_used);
+
+    if (far_used >= FAR_SLOTS || !far_free(b7, entry, 2)) {
+        printf("No far call slot left for the DL2 damage box; it is left out.\n");
+        vpatch(rom, DL2_FAR, 3, 0xea, 0xea, 0xea);
+        return;
+    }
+    b7[entry - 0x8000] = LO(DL2_DRAW_B7);
+    b7[entry - 0x8000 + 1] = HI(DL2_DRAW_B7);
+    vpatch(rom, DL2_FAR + 1, 1, (uint8_t)(FAR_INDEX + far_used));
+    far_used++;
 }
 
 BOOL dwr_far_room(dw_rom *rom, int n)

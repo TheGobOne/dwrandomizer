@@ -83,6 +83,9 @@ def generate_header(timers:bytes):
             timers_at = int(re.search(r'^TIMERS_BANK7\s+EQU\s+\$([0-9A-Fa-f]+)', f.read(), re.M).group(1), 16)
         h.write(f'#define TIMERS_BANK7 0x{timers_at:X}\n')
         h.write(f'#define TIMERS_BANK7_SIZE {len(timers)}\n')
+        with open('timers_bank7.lua', 'r') as f:  # DL2 damage box, far-called from dl2_hit (dwr.c claims the slot)
+            b7 = dict((k.strip(), int(v, 16)) for k, v in (e.split('=') for e in f if '=' in e))
+        h.write(f'#define DL2_DRAW_B7 0x{b7["dl2_draw"]:X}\n')
         h.write('extern const uint8_t timers_bank7[TIMERS_BANK7_SIZE];\n')
         h.write('\n')
         h.write('void add_hook(dw_rom *rom, enum hooktype type, uint16_t address,\n')
@@ -169,7 +172,7 @@ def main():
     if run([asm6, '-q', '-m', '-f', '-dDWR_BUILD', 'credits.asm', 'credits.nes']
             ).returncode:
         return 1
-    if run([asm6, '-q', 'timers_bank7.asm', 'timers_bank7.bin']).returncode:
+    if run([asm6, '-q', '-f', 'timers_bank7.asm', 'timers_bank7.bin']).returncode:
         return 1
 
     try:
@@ -183,7 +186,7 @@ def main():
         generate_header(timers)
         generate_c_file(b3_patch, expansion, timers)
     finally:
-        for tmp in ('credits.nes', 'credits.lua', 'timers_bank7.bin'):
+        for tmp in ('credits.nes', 'credits.lua', 'timers_bank7.bin', 'timers_bank7.lua'):
             if exists(tmp):
                 remove(tmp)
     return 0

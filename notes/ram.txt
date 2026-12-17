@@ -102,4 +102,5 @@ Randomizer RAM (not in the original game; vanilla use of $6900-$6BFF is unverifi
 0x6c4e          | In battle               | 0 field, 1 battle, 2 Dragonlord
 0x6c4f          | Timers frozen           | Nonzero once snapshot_timer freezes the run
 0x6c50-0x6c53   | Idle check              | Last X, Y, map and stationary frame count (0-60); $6C00-$6C53 is cleared on Begin a New Quest
+0x6c54-0x6c55   | DL2 damage              | Damage dealt to the Dragonlord's 2nd form, 16-bit LE; reset at each fight start (count_encounter)
 0x6f00-0x6f02   | Frozen play time        | Copy of $662C-$662E taken by snapshot_timer for the ending

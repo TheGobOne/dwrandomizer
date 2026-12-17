@@ -98,6 +98,9 @@ count_encounter:
     bcc +
     inx
 +   stx IN_BATTLE
+    lda #0
+    sta DL2_DMG
+    sta DL2_DMG+1
     ldy #8
     jsr exec_expansion_sub
     jmp exp_load_last_bank
@@ -285,6 +288,31 @@ snapshot_timer:
     lda #0
     sta WIN_LEVEL+1
     jmp do_dialog_hi
+
+; Replaces lda $e2 : sec at $E95D, where the enemy's HP drops by $00. On the Dragonlord's 2nd form,
+; adds the HP actually lost to DL2_DMG and shows the total at the top right of the screen.
+; Returns A = enemy HP and carry set, as the replaced code did.
+dl2_hit:
+    lda $e0
+    cmp #$27
+    bne dl2_done
+    lda $00
+    cmp $e2
+    bcc +
+    lda $e2             ; overkill: count only the HP he had
++   clc
+    adc DL2_DMG
+    sta DL2_DMG
+    bcc +
+    inc DL2_DMG+1
++
+dl2_far:
+    brk                 ; far call to dl2_draw in bank 7; dwr.c writes the slot index (no slot: 3 nops)
+    hex 00 77
+dl2_done:
+    lda $e2
+    sec
+    rts
 
 modify_run_rate:
     and #$7f       ; limit the value in reg A to 0-127

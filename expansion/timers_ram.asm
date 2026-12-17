@@ -6,6 +6,7 @@ IDLE_X        EQU $6C50 ; last hero X_POS seen by count_frame
 IDLE_Y        EQU $6C51 ; last hero Y_POS seen by count_frame
 IDLE_MAP      EQU $6C52 ; last MAP_INDEX seen by count_frame
 IDLE_CNT      EQU $6C53 ; consecutive field frames stationary with no input (0..60)
+DL2_DMG       EQU $6C54 ; damage dealt to the Dragonlord's 2nd form this fight, 2 bytes LE (reset at each fight start)
 X_POS EQU $3A
 Y_POS EQU $3B
 MAP_INDEX EQU $45
