@@ -3177,6 +3177,52 @@ static void vertical_bridges(dw_rom *rom)
         memcpy(&rom->content[0x11000 + tiles[t] * 16], &art[t * 16], 16);
 }
 
+/**
+ * X Search Spot: once Gwaelin is home, the overworld search spot is drawn as a marked block (4 font "?"
+ * tiles), so it stands out. Drawing only: the map byte is not changed, so walking, fights and SEARCH see the
+ * real terrain. The 2 block draw routines in bank 0 read the block's 4 tiles through $40/$41 at $A9F8 and
+ * $AE3D, with the block's map X/Y in $42/$43 (set by the lookup at $AC17). A hook at each points $40/$41 at
+ * the marked block when the map is the overworld, Gwaelin is home ($DF bit 1) and X/Y is the spot.
+ *
+ * @param rom The rom struct.
+ */
+static void x_search_spot(dw_rom *rom)
+{
+    int at;
+    uint16_t cpu = 0x8000, check, a, b, entry;
+
+    if (rom->search_table->map[0] != 1 || !rom->search_table->item[0])
+        return;
+    if (memcmp(&rom->content[0x29f8], "\xa6\x22\xa0\x00", 4)
+            || memcmp(&rom->content[0x2e3d], "\xa0\x00\xb1\x40", 4))
+        return;
+    at = map_tail_space(rom, 54);
+    if (at < 0) {
+        at = dwr_try_free_space(rom->content, FIXED_FREE_START, 54);
+        cpu = 0;
+    }
+    if (at < 0) {
+        printf("No room for the X Search Spot, left out\n");
+        return;
+    }
+    check = (uint16_t)(at + cpu);
+    a = check + 33;
+    b = a + 8;
+    entry = b + 8;
+    vpatch(rom, (uint16_t)at, 54,
+        0xa5, 0x45, 0xc9, 0x01, 0xd0, 0x1a,             /* overworld only */
+        0xa5, 0xdf, 0x29, 0x02, 0xf0, 0x14,             /* Gwaelin is home */
+        0xa5, 0x42, 0xc9, rom->search_table->x[0], 0xd0, 0x0e,
+        0xa5, 0x43, 0xc9, rom->search_table->y[0], 0xd0, 0x08,
+        0xa9, LO(entry), 0x85, 0x40, 0xa9, HI(entry), 0x85, 0x41,
+        0x60,
+        0x20, LO(check), HI(check), 0xa6, 0x22, 0xa0, 0x00, 0x60,             /* $A9F8 */
+        0x20, LO(check), HI(check), 0xa0, 0x00, 0xb1, 0x40, 0x60,             /* $AE3D */
+        0x4b, 0x4b, 0x4b, 0x4b, 0x00);                  /* 4 "?" tiles, palette 0 */
+    vpatch(rom, 0x29f8, 4, 0x20, LO(a), HI(a), 0xea);
+    vpatch(rom, 0x2e3d, 4, 0x20, LO(b), HI(b), 0xea);
+}
+
 static void no_screen_flash(dw_rom *rom)
 {
     if (!NO_SCREEN_FLASH(rom))
@@ -6825,6 +6871,7 @@ static uint64_t dwr_randomize_once(const char* input_file, uint64_t seed, char *
     apply_stuff_to_rom(rom);
     /* Only when the map has a north-south bridge (tile $D) or roads (tile $E). */
     vertical_bridges(rom);
+    x_search_spot(rom);
     /* Gameplay hooks (stats recorders, key shop and cap, new quest, Run Bank), so the checksum covers them. */
     setup_expansion(rom);
     run_bank_win_hook(rom);
