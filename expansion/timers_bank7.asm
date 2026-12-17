@@ -102,7 +102,18 @@ map_time_table:
 DL2_ROW EQU 12          ; screen tile row of "DMG", right of DL2; the total is on the row under it
 DL2_COL EQU 23          ; screen tile column: the open space right of DL2 (columns 22-27)
 
-; Far call from dl2_hit (bank_3_patch.asm): the slot is claimed in dwr.c (dl2_damage_box).
+; Far call from dl2_hit (bank_3_patch.asm) on the Dragonlord's 2nd form: the slot is claimed in dwr.c
+; (dl2_damage_box). Adds the HP he actually lost to DL2_DMG, then draws the total.
+dl2_count:
+    lda $00
+    cmp $e2
+    bcc +
+    lda $e2             ; overkill: count only the HP he had
++   clc
+    adc DL2_DMG
+    sta DL2_DMG
+    bcc dl2_draw
+    inc DL2_DMG+1
 ; Writes "DMG" and the total (4 digits) straight to the name table (no window), one tile per PPU buffer entry,
 ; so a column that crosses into the other name table still lands right. Each tile's attribute byte is set to
 ; palette 0 (the window colors), or the text can be the same color as the ground under it. $3C-$40 are scratch
@@ -232,8 +243,8 @@ dl2_digits:
     rts
 
 ; Princess Coordinates (dwr.c princess_coordinates): once Gwaelin is home, standing still on the overworld opens
-; a small box with the distance from Tantegel (N/S, E/W) (window 34) under the pop-up stats window. Far-called from bank 0's open stub, bank 1's window
-; size read for close and the value code stub. Each keeps X and Y.
+; a small box with the distance from Tantegel (N/S, E/W) (window 34) under the pop-up stats window. Far-called from
+; the idle code at $CB39 (pc_open), bank 1's window size read for close (pc_close) and the value code stub (pc_value).
 pc_ptr:
     hex 00 00           ; the pop-up stats window's data address; dwr.c writes it
 
@@ -256,6 +267,77 @@ pc_close:
     lda $6009
     rts
 
+; Far call from torch_hit (bank_3_patch.asm), A = torch or Fairy Water damage. Carry set on a crit, A kept.
+; Same chance as the sword ($E624: and #mask, ora #$xx for Never, or cmp $c9 for AG/256), and on the Dragonlord only
+; when the Crit DL1 or Crit DL2 flag lets the sword crit him.
+torch_roll:
+    pha
+    lda $e0
+    cmp #$26            ; Dragonlord, form 1: only when Crit DL1 cleared the sword's branch ($E61A = 0)
+    bne +
+    lda $e61a
+    bne @no
++   lda $e0
+    cmp #$27            ; Dragonlord, form 2: only when Crit DL2 cleared it ($E61E = 0)
+    bne +
+    lda $e61e
+    bne @no
++   jsr $c55b           ; run the rng cycle routine
+    lda $e624
+    cmp #$29
+    bne @ag
+    lda $95
+    and $e625           ; the sword's mask
+    bne @no
+    beq @yes
+@ag:
+    cmp #$c5            ; cmp $c9 ?
+    bne @no             ; no: Crit Chance is Never
+    lda $95
+    cmp $c9
+    bcs @no
+@yes:
+    pla
+    sec
+    rts
+@no:
+    pla
+    clc
+    rts
+
+; X Search Spot (dwr.c x_search_spot): far-called from the bank 0 block draw hooks once the block's X ($42) is
+; the spot's. Points $40/$41 at the marked block when Y, the map and Gwaelin match. dwr.c writes xs_y and xs_ent.
+xs_far:
+    lda $43
+    cmp xs_y
+    bne +
+    lda MAP_INDEX
+    cmp #1
+    bne +
+    lda $df
+    and #$02
+    beq +
+    lda xs_ent
+    sta $40
+    lda xs_ent+1
+    sta $41
++   rts
+xs_y:
+    hex 00
+xs_ent:
+    hex 00 00
+
+; $CB39 (idle on the map, far call): opens the stats window as before, then the box when pc_show says so.
+; $C6F0 reads its window number before it changes banks, so it can be called from here.
+pc_open:
+    jsr $c6f0
+    hex 00              ; the pop-up stats window
+    jsr pc_show
+    bcc +
+    jsr $c6f0
+    hex 22              ; window 34, the box
++   rts
+
 ; Carry set when the box shows: on the overworld, not in a fight, Gwaelin returned.
 pc_show:
     lda MAP_INDEX
@@ -271,8 +353,8 @@ pc_show:
 +   clc
     rts
 
-; Codes $9C (N/S row) and $9D (E/W row): fills the 6-tile print buffer ($64CA ones .. $64CF left) with the
-; letter, then the distance from Tantegel, "N    12". At 0 the letter is blank. The bank 1 stub returns to the
+; Codes $9C (N/S row) and $9D (E/W row), changes X: fills the 6-tile print buffer ($64CA ones .. $64CF left) with the
+; letter, then the distance from Tantegel, "N   12". At 0 the letter is blank. The bank 1 stub returns to the
 ; caller at $A37B, which prints the buffer.
 pc_value:
     lda $64df

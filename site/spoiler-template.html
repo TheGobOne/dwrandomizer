@@ -1137,7 +1137,7 @@ function renderOverview() {
     <div class="mech-grid">
       <div class="mech-card">
         <h3><span>Combat &amp; Movement</span><button type="button" class="xlink" style="font-size:12px;color:var(--soft)" data-jump-tab="bestiary">Bestiary &rarr;</button></h3>
-        ${mechRow("Crit Rate", `${esc(critDesc())} ${critExtras}`, D.meta.critMode !== 1 || D.meta.critDl1 || D.meta.critDl2)}
+        ${mechRow("Crit Rate", `${esc(critDesc())} ${critExtras}${D.meta.torchCrits ? ` <span class="tag">+ Torches</span>` : ""}`, D.meta.critMode !== 1 || D.meta.critDl1 || D.meta.critDl2)}
         ${mechRow("Run Mechanics", `${esc(RUN_MECH[D.meta.runMechanics] || "?")} ${runExtras}`, D.meta.runMechanics !== 0 || D.meta.altRunning || D.meta.runBank)}
         ${mechRow("Flute Scope", `${esc(FLUTE_SCOPE[D.meta.fluteScope] || "?")} ${rolledTag("Flute Is For")}`, D.meta.fluteScope !== 0)}
         ${mechRow("Bonk Damage", `${esc(bonkDesc())} ${rolledTag("Bonk Damage")}`, D.meta.damageBonks !== 0)}

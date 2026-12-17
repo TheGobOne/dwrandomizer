@@ -1753,8 +1753,10 @@ static void remove_gwaelins_love(dw_rom *rom)
     if (!LOVE_REMOVED(rom))
         return;
 
-    /* lda #8 : jsr $e01b : cpx #4 : bne $d3ef  ->  jmp $d3ef */
-    vpatch(rom, 0xd3bc, 9, 0x4c, 0xef, 0xd3, 0xea, 0xea, 0xea, 0xea, 0xea, 0xea);
+    /* lda #8 : jsr $e01b : cpx #4 : bne $d3ef  ->  jmp $d3ef. Nothing else jumps into $D3BF-$D3EE (the Love add
+     * and the full-bag step), so it is free space; sorted_inventory() skips its $D3E8 hook. */
+    vpatch(rom, 0xd3bc, 3, 0x4c, 0xef, 0xd3);
+    memset(&rom->content[0xd3bf], 0xff, 0xd3ef - 0xd3bf);
 }
 
 /**
@@ -1979,6 +1981,9 @@ static void death_counter(dw_rom *rom)
  *
  * @param rom The rom struct
  */
+static int pc_win;
+static uint16_t pc_cpu(int at);
+
 static void key_herb_counter(dw_rom *rom)
 {
     /* LV to E rows of the original window, which stay where they are. */
@@ -1993,9 +1998,14 @@ static void key_herb_counter(dw_rom *rom)
         return;
     /* Window data is read with bank 1 mapped, as the vanilla windows at $AFB4 are, so bank 1's spare room comes
      * first and keeps the fixed bank for Theme Music's hooks. */
-    in_bank1 = search_free_space(rom->content, 0x7f0a, BANK_1_FREE_END, size);
-    w = in_bank1 >= 0 ? (uint16_t)in_bank1 : find_free_space(rom->content, FIXED_FREE_START, size);
-    window = in_bank1 >= 0 ? (uint16_t)(w + 0x4000) : w;
+    if (pc_win >= 0) {   /* Princess Coordinates holds room for this window (princess_coordinates_room) */
+        w = (uint16_t)pc_win;
+        window = pc_cpu(pc_win);
+    } else {
+        in_bank1 = search_free_space(rom->content, 0x7f0a, BANK_1_FREE_END, size);
+        w = in_bank1 >= 0 ? (uint16_t)in_bank1 : find_free_space(rom->content, FIXED_FREE_START, size);
+        window = in_bank1 >= 0 ? (uint16_t)(w + 0x4000) : w;
+    }
 
     /* The window starts one block higher, so its bottom stays clear of the battle text. */
     vpatch(rom, w, 4, 0x01, DEATH_COUNTER(rom) ? 0x08 : 0x07, 0x08, 0x11);
@@ -2629,7 +2639,8 @@ static void sorted_inventory(dw_rom *rom)
     add_hook(rom, JSR, 0xd387, SORT_INVENTORY);
     if (!LOVE_REMOVED(rom))     /* with Love removed, $d3bc holds the jmp that skips this call */
         add_hook(rom, JSR, 0xd3be, SORT_INVENTORY);
-    add_hook(rom, JSR, 0xd3e8, SORT_INVENTORY);
+    if (!LOVE_REMOVED(rom))     /* with Love removed, $d3bf-$d3ee is free space */
+        add_hook(rom, JSR, 0xd3e8, SORT_INVENTORY);
     add_hook(rom, JSR, 0xd72b, SORT_INVENTORY);
     add_hook(rom, JSR, 0xd874, SORT_INVENTORY);
     add_hook(rom, JSR, 0xe0f4, SORT_INVENTORY);
@@ -2825,7 +2836,8 @@ static void dwr_token_dialogue(dw_rom *rom)
     char text[73] = { 0 };
     int dx, dy;
 
-    if (!rom->search_table->item[0]) {
+    /* In Archipelago every search spot is a check (ap_changes sets it later), so it always gets directions. */
+    if (!rom->search_table->item[0] && !dwr_ap_enabled()) {
         set_text(rom, 0xa228, "Thou must go fight!'   ");
         set_text(rom, 0xa242, "Go forth, descendant of Erdrick, "
                 "I have complete faith in thy victory!'");
@@ -3177,51 +3189,6 @@ static void vertical_bridges(dw_rom *rom)
         memcpy(&rom->content[0x11000 + tiles[t] * 16], &art[t * 16], 16);
 }
 
-/**
- * X Search Spot: once Gwaelin is home, the overworld search spot is drawn as a marked block (4 font "?"
- * tiles), so it stands out. Drawing only: the map byte is not changed, so walking, fights and SEARCH see the
- * real terrain. The 2 block draw routines in bank 0 read the block's 4 tiles through $40/$41 at $A9F8 and
- * $AE3D, with the block's map X/Y in $42/$43 (set by the lookup at $AC17). A hook at each points $40/$41 at
- * the marked block when the map is the overworld, Gwaelin is home ($DF bit 1) and X/Y is the spot.
- *
- * @param rom The rom struct.
- */
-static void x_search_spot(dw_rom *rom)
-{
-    int at;
-    uint16_t cpu = 0x8000, check, a, b, entry;
-
-    if (rom->search_table->map[0] != 1 || !rom->search_table->item[0])
-        return;
-    if (memcmp(&rom->content[0x29f8], "\xa6\x22\xa0\x00", 4)
-            || memcmp(&rom->content[0x2e3d], "\xa0\x00\xb1\x40", 4))
-        return;
-    at = map_tail_space(rom, 54);
-    if (at < 0) {
-        at = dwr_try_free_space(rom->content, FIXED_FREE_START, 54);
-        cpu = 0;
-    }
-    if (at < 0) {
-        printf("No room for the X Search Spot, left out\n");
-        return;
-    }
-    check = (uint16_t)(at + cpu);
-    a = check + 33;
-    b = a + 8;
-    entry = b + 8;
-    vpatch(rom, (uint16_t)at, 54,
-        0xa5, 0x45, 0xc9, 0x01, 0xd0, 0x1a,             /* overworld only */
-        0xa5, 0xdf, 0x29, 0x02, 0xf0, 0x14,             /* Gwaelin is home */
-        0xa5, 0x42, 0xc9, rom->search_table->x[0], 0xd0, 0x0e,
-        0xa5, 0x43, 0xc9, rom->search_table->y[0], 0xd0, 0x08,
-        0xa9, LO(entry), 0x85, 0x40, 0xa9, HI(entry), 0x85, 0x41,
-        0x60,
-        0x20, LO(check), HI(check), 0xa6, 0x22, 0xa0, 0x00, 0x60,             /* $A9F8 */
-        0x20, LO(check), HI(check), 0xa0, 0x00, 0xb1, 0x40, 0x60,             /* $AE3D */
-        0x4b, 0x4b, 0x4b, 0x4b, 0x00);                  /* 4 "?" tiles, palette 0 */
-    vpatch(rom, 0x29f8, 4, 0x20, LO(a), HI(a), 0xea);
-    vpatch(rom, 0x2e3d, 4, 0x20, LO(b), HI(b), 0xea);
-}
 
 static void no_screen_flash(dw_rom *rom)
 {
@@ -3249,6 +3216,7 @@ static void skip_vanilla_credits(dw_rom *rom)
 }
 
 static void dl2_damage_box(dw_rom *rom);
+static void torch_crits(dw_rom *rom);
 
 /* New fixed-bank code may go from the first flag-only routine of the bank 3 patch up (dwr.h). */
 _Static_assert(FIXED_FREE_START == TORCH_IN_BATTLE, "FIXED_FREE_START must be the first flag-only routine");
@@ -3358,6 +3326,7 @@ void setup_expansion(dw_rom *rom)
     rom->expansion[0x4000 + (MAGIC_KEY_ROW - 0x8000)] = NO_KEYS(rom) ? 0 : 1;
     stats_screen_hooks(rom);
     dl2_damage_box(rom);
+    torch_crits(rom);
 }
 
 /* The built-in credits song. With a music pack, bank 5 holds pack songs, so it is only added if the pack's
@@ -5149,9 +5118,9 @@ static BOOL far_place(dw_rom *rom, const uint8_t *code, int n, uint8_t call[3])
     return TRUE;
 }
 
-/* The DL2 damage box: dl2_draw sits with the frame timers in bank 7 (timers_bank7.asm), so it takes a call
+/* The DL2 damage box: dl2_count and dl2_draw sit with the frame timers in bank 7 (timers_bank7.asm), so it takes a call
  * table slot pointing there and dl2_hit's far call ($E95D hook) gets that slot's index. With no slot left,
- * the total still counts but is not drawn. */
+ * the DL2 damage box is left out. */
 static void dl2_damage_box(dw_rom *rom)
 {
     uint8_t *b7 = &rom->expansion[(FAR_BANK - 3) * 0x4000];
@@ -5162,8 +5131,8 @@ static void dl2_damage_box(dw_rom *rom)
         vpatch(rom, DL2_FAR, 3, 0xea, 0xea, 0xea);
         return;
     }
-    b7[entry - 0x8000] = LO(DL2_DRAW_B7);
-    b7[entry - 0x8000 + 1] = HI(DL2_DRAW_B7);
+    b7[entry - 0x8000] = LO(DL2_COUNT_B7);
+    b7[entry - 0x8000 + 1] = HI(DL2_COUNT_B7);
     vpatch(rom, DL2_FAR + 1, 1, (uint8_t)(FAR_INDEX + far_used));
     far_used++;
 }
@@ -5188,11 +5157,60 @@ static int far_claim(dw_rom *rom, uint16_t b7_addr)
  * so Cursed Princess, which keeps Love, has none. Runs after death_counter and key_herb_counter, which set where
  * the stats window is.
  * The box is window 34, a new entry at the end of the window table ($AFB0, bank 1), which is where the stats
- * window's data was before it moved. The idle code at $CB39 (bank 0 mapped) opens it after the stats window
- * (pc_show in timers_bank7.asm says when), and closing the stats window clears the box too (pc_close).
+ * window's data was before it moved. The idle code at $CB39 far-calls pc_open in timers_bank7.asm, which opens
+ * the stats window and then the box (pc_show says when), and closing the stats window clears the box too (pc_close).
  *
  * @param rom The rom struct
  */
+/* Princess Coordinates' room, claimed before the checksum (princess_coordinates_room) so whether the box ships
+ * depends only on gameplay flags; the window layout, which the personal counters change, is written after it. */
+#define PC_WIN_MAX (4 + 0x13 + 2 + 5)   /* the stats window with the death and herb/key rows */
+static int pc_win = -1, pc_box = -1, pc_slot[3];
+
+static int pc_room(dw_rom *rom, uint16_t n)
+{
+    int at = search_free_space(rom->content, 0x7f0a, BANK_1_FREE_END, n);
+
+    return at >= 0 ? at : dwr_try_free_space(rom->content, FIXED_FREE_START, n);
+}
+
+static void princess_coordinates_room(dw_rom *rom)
+{
+    pc_win = pc_box = -1;
+    if (!LOVE_REMOVED(rom))
+        return;
+    if (memcmp(&rom->content[0x6f48], "\x8d\x09\x60", 3) || memcmp(&rom->content[0xcb39], "\x20\xf0\xc6\x00", 4)
+            || rom->content[0x6f6c] != 0xb0 || rom->content[0x6f6d] != 0xaf) {
+        printf("The window code is not as expected, so Princess Coordinates are left out.\n");
+        return;
+    }
+    if (far_used + 3 > FAR_SLOTS) {
+        printf("No far call slots left for Princess Coordinates; they are left out.\n");
+        return;
+    }
+    /* Held as 0 bytes until princess_coordinates() fills them. */
+    pc_box = pc_room(rom, 7);
+    if (pc_box >= 0)
+        memset(&rom->content[pc_box], 0x00, 7);
+    pc_win = pc_box < 0 ? -1 : pc_room(rom, PC_WIN_MAX);
+    if (pc_win < 0) {
+        if (pc_box >= 0)
+            memset(&rom->content[pc_box], 0xff, 7);
+        pc_box = -1;
+        printf("No room for Princess Coordinates; they are left out.\n");
+        return;
+    }
+    memset(&rom->content[pc_win], 0x00, PC_WIN_MAX);
+    pc_slot[0] = far_claim(rom, PC_CLOSE_B7);   /* 3 slots were checked above */
+    pc_slot[1] = far_claim(rom, PC_OPEN_B7);
+    pc_slot[2] = far_claim(rom, PC_VALUE_B7);
+}
+
+static uint16_t pc_cpu(int at)
+{
+    return at >= 0xc000 ? (uint16_t)at : (uint16_t)(at + 0x4000);
+}
+
 static void princess_coordinates(dw_rom *rom)
 {
     uint8_t box[7] = { 0x01, 0x03, 0x08, 0x00,         /* 3 rows high, 8 wide; placed under the stats window below */
@@ -5202,66 +5220,25 @@ static void princess_coordinates(dw_rom *rom)
     const uint16_t chain = rom->content[0x6379] | (rom->content[0x637a] << 8);
     uint8_t *b7 = &rom->expansion[(FAR_BANK - 3) * 0x4000];
     uint16_t ptr = rom->content[0x6f6c] | (rom->content[0x6f6d] << 8);
-    const uint16_t at = ptr >= 0xc000 ? ptr : (uint16_t)(ptr - 0x4000);
-    uint16_t len, bp, open;
-    int d, b, o, close, show, value;
+    uint16_t at = ptr >= 0xc000 ? ptr : (uint16_t)(ptr - 0x4000);
+    const uint16_t bp = pc_cpu(pc_box);
 
-    if (!LOVE_REMOVED(rom))
+    if (pc_win < 0)
         return;
-    if (memcmp(&rom->content[0x6f48], "\x8d\x09\x60", 3) || memcmp(&rom->content[0xcb39], "\x20\xf0\xc6\x00", 4)) {
-        printf("The window code is not as expected, so Princess Coordinates are left out.\n");
-        return;
-    }
-    if (far_used + 3 > FAR_SLOTS) {
-        printf("No far call slots left for Princess Coordinates; they are left out.\n");
-        return;
-    }
-    len = (uint16_t)(4 + 0x13 + (DEATH_COUNTER(rom) ? 2 : 0) + (KEY_HERB_COUNTER(rom) ? 5 : 0));
-
-    /* The stats window leaves $AFB0 for the new table entry and the value code stub (23 bytes there). */
+    /* The stats window leaves $AFB0 for the new table entry and the value code stub (16 bytes there).
+     * key_herb_counter() already put it in pc_win; otherwise it moves there now. */
     if (ptr == 0xafb0) {
-        d = search_free_space(rom->content, 0x7f0a, BANK_1_FREE_END, len);
-        if (d < 0)
-            d = dwr_try_free_space(rom->content, FIXED_FREE_START, len);
-        if (d < 0) {
-            printf("No room for Princess Coordinates; they are left out.\n");
-            return;
-        }
-        patch(rom, (uint16_t)d, len, &rom->content[at]);
-        ptr = d >= 0xc000 ? (uint16_t)d : (uint16_t)(d + 0x4000);
+        patch(rom, (uint16_t)pc_win, (uint16_t)(4 + 0x13 + (DEATH_COUNTER(rom) ? 2 : 0)), &rom->content[at]);
+        ptr = pc_cpu(pc_win);
+        at = (uint16_t)pc_win;
         vpatch(rom, 0x6f6c, 2, LO(ptr), HI(ptr));
     }
     /* Right under the stats window, as wide, so clearing the window and 3 more rows clears both (pc_close).
      * Position: high nibble row, low nibble column, in 2-tile blocks; byte 1 is the height in blocks. */
-    {
-        const uint8_t *w = &rom->content[ptr >= 0xc000 ? ptr : (uint16_t)(ptr - 0x4000)];
-        box[2] = w[2];
-        box[3] = (uint8_t)((((w[3] >> 4) + w[1]) << 4) | (w[3] & 0x0f));
-    }
-    memset(&rom->content[0x6fb0], 0x00, 23); /* hold $AFB0 while the box and stub look for room */
-    b = search_free_space(rom->content, 0x7f0a, BANK_1_FREE_END, sizeof(box));
-    if (b < 0)
-        b = dwr_try_free_space(rom->content, FIXED_FREE_START, sizeof(box));
-    if (b >= 0)
-        patch(rom, (uint16_t)b, sizeof(box), box);
-    o = b < 0 ? -1 : search_free_space(rom->content, 0x1d5d, 0x2653, 14); /* bank 0 is mapped at $CB39 */
-    if (o < 0) {
-        if (b >= 0)
-            memset(&rom->content[b], 0xff, sizeof(box));
-        printf("No room for Princess Coordinates; they are left out.\n");
-        return;
-    }
-    bp = b >= 0xc000 ? (uint16_t)b : (uint16_t)(b + 0x4000);
-    open = (uint16_t)(o + 0x8000);
+    box[2] = rom->content[at + 2];
+    box[3] = (uint8_t)((((rom->content[at + 3] >> 4) + rom->content[at + 1]) << 4) | (rom->content[at + 3] & 0x0f));
+    patch(rom, (uint16_t)pc_box, sizeof(box), box);
 
-    close = far_claim(rom, PC_CLOSE_B7);
-    show = far_claim(rom, PC_SHOW_B7);
-    value = far_claim(rom, PC_VALUE_B7);
-    if (close < 0 || show < 0 || value < 0) {
-        memset(&rom->content[b], 0xff, sizeof(box));
-        printf("No far call slots left for Princess Coordinates; they are left out.\n");
-        return;
-    }
     b7[PC_PTR_B7 - 0x8000] = LO(ptr);
     b7[PC_PTR_B7 - 0x8000 + 1] = HI(ptr);
     b7[PC_TX_B7 - 0x8000] = rom->map.warps_from[WARP_TANTEGEL].x;
@@ -5270,18 +5247,81 @@ static void princess_coordinates(dw_rom *rom)
         LO(bp), HI(bp),                           /* window 34: the box */
         0xad, 0xdf, 0x64, 0xc9, 0x04, 0xb0, 0x03, /* codes $9C, $9D; the others go on down the chain */
         0x4c, LO(chain), HI(chain),
-        0x00, (uint8_t)value, 0x77,               /* pc_value fills the print buffer */
+        0x00, (uint8_t)pc_slot[2], 0x77,          /* pc_value fills the print buffer */
         0x60);
     vpatch(rom, 0x6378, 3, 0x20, 0xb2, 0xaf);
-    vpatch(rom, (uint16_t)o, 14,
-        0x20, 0xf0, 0xc6, 0x00,                   /* open the stats window: the code this replaces */
-        0x00, (uint8_t)show, 0x77,                /* pc_show */
-        0x90, 0x04,                               /* bcc done */
-        0x20, 0xf0, 0xc6, 0x22,                   /* open window 34, the box */
-        0x60);
-    vpatch(rom, 0xcb39, 4, 0x20, LO(open), HI(open), 0xea);
-    vpatch(rom, 0x6f48, 3, 0x00, (uint8_t)close, 0x77); /* pc_close, then rts as before */
+    vpatch(rom, 0xcb39, 4, 0x00, (uint8_t)pc_slot[1], 0x77, 0xea); /* pc_open: the stats window, then the box */
+    vpatch(rom, 0x6f48, 3, 0x00, (uint8_t)pc_slot[0], 0x77);       /* pc_close, then rts as before */
     printf("Gwaelin will show your coordinates once she is home...\n");
+}
+
+/**
+ * X Search Spot: once Gwaelin is home, the overworld search spot is drawn as a marked block (4 font "?"
+ * tiles), so it stands out. Drawing only: the map byte is not changed, so walking, fights and SEARCH see the
+ * real terrain. The 2 block draw routines in bank 0 read the block's 4 tiles through $40/$41 at $A9F8 and
+ * $AE3D, with the block's map X/Y in $42/$43 (set by the lookup at $AC17). A hook at each checks X, and for the
+ * spot's column far-calls xs_far (timers_bank7.asm), which points $40/$41 at the marked block when the map is the
+ * overworld, Gwaelin is home ($DF bit 1) and Y is the spot.
+ *
+ * @param rom The rom struct.
+ */
+static void x_search_spot(dw_rom *rom)
+{
+    uint8_t *b7 = &rom->expansion[(FAR_BANK - 3) * 0x4000];
+    int at, slot;
+    uint16_t cpu = 0x8000, check, a, b, entry;
+
+    if (rom->search_table->map[0] != 1 || !rom->search_table->item[0])
+        return;
+    if (memcmp(&rom->content[0x29f8], "\xa6\x22\xa0\x00", 4)
+            || memcmp(&rom->content[0x2e3d], "\xa0\x00\xb1\x40", 4)) {
+        printf("The block draw code is not as expected, so the X Search Spot is left out.\n");
+        return;
+    }
+    if (far_used >= FAR_SLOTS) {
+        printf("No far call slot left for the X Search Spot; it is left out.\n");
+        return;
+    }
+    at = map_tail_space(rom, 31);
+    if (at < 0) {
+        at = dwr_try_free_space(rom->content, FIXED_FREE_START, 31);
+        cpu = 0;
+    }
+    if (at < 0) {
+        printf("No room for the X Search Spot, left out\n");
+        return;
+    }
+    slot = far_claim(rom, XS_FAR_B7);
+    check = (uint16_t)(at + cpu);
+    a = check + 10;
+    b = a + 8;
+    entry = b + 8;
+    b7[XS_Y_B7 - 0x8000] = rom->search_table->y[0];
+    b7[XS_ENT_B7 - 0x8000] = LO(entry);
+    b7[XS_ENT_B7 - 0x8000 + 1] = HI(entry);
+    vpatch(rom, (uint16_t)at, 31,
+        0xa5, 0x42, 0xc9, rom->search_table->x[0], 0xd0, 0x03, /* only the spot's column goes on to bank 7 */
+        0x00, (uint8_t)slot, 0x77,                      /* xs_far: Y, map and Gwaelin, then $40/$41 */
+        0x60,
+        0x20, LO(check), HI(check), 0xa6, 0x22, 0xa0, 0x00, 0x60,             /* $A9F8 */
+        0x20, LO(check), HI(check), 0xa0, 0x00, 0xb1, 0x40, 0x60,             /* $AE3D */
+        0x4b, 0x4b, 0x4b, 0x4b, 0x00);                  /* 4 "?" tiles, palette 0 */
+    vpatch(rom, 0x29f8, 4, 0x20, LO(a), HI(a), 0xea);
+    vpatch(rom, 0x2e3d, 4, 0x20, LO(b), HI(b), 0xea);
+}
+
+/* Torch and Fairy Water crits: torch_roll is in bank 7, so it takes a call table slot. With none left, the far
+ * call becomes clc : nop : nop and they never crit. */
+static void torch_crits(dw_rom *rom)
+{
+    int slot = far_claim(rom, TORCH_ROLL_B7);
+
+    if (slot < 0) {
+        printf("No far call slot left for torch crits; they are left out.\n");
+        vpatch(rom, TORCH_FAR, 3, 0x18, 0xea, 0xea);
+        return;
+    }
+    vpatch(rom, TORCH_FAR + 1, 1, (uint8_t)slot);
 }
 
 BOOL dwr_far_room(dw_rom *rom, int n)
@@ -6871,9 +6911,10 @@ static uint64_t dwr_randomize_once(const char* input_file, uint64_t seed, char *
     apply_stuff_to_rom(rom);
     /* Only when the map has a north-south bridge (tile $D) or roads (tile $E). */
     vertical_bridges(rom);
-    x_search_spot(rom);
+    princess_coordinates_room(rom);
     /* Gameplay hooks (stats recorders, key shop and cap, new quest, Run Bank), so the checksum covers them. */
     setup_expansion(rom);
+    x_search_spot(rom);   /* after setup_expansion, which copies the bank 7 code it writes into */
     run_bank_win_hook(rom);
 
     crc = rom_checksum(rom);

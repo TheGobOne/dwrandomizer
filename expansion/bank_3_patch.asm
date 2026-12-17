@@ -162,38 +162,22 @@ torch_in_battle:
     lda $e0
     cmp #$10            ; metal slime
     beq -
-    jsr $c55b           ; vanilla fairy water damage ($e744): random 5-12
-    lda $95
+    jsr $c55b           ; fairy water damage, as the Hurt spell's ($e744): random 0-7 plus the Hurt base,
+    lda $95             ; 5 in vanilla, 9 once dwr.c buffs Hurt
     and #$07
     clc
-    adc #$05
+    adc $e74d
     jmp torch_hit
 +   jmp $e6fd           ; 4c fd e6
 
-; A = damage. Rolls the hero's crit (same chance as the sword) and doubles the damage on a crit.
-; Never on the Dragonlord, never when Crit Chance is Never.
+; A = damage. torch_roll (timers_bank7.asm) rolls the hero's crit (same chance and Dragonlord rules as the
+; sword) and comes back with carry set on a crit, A kept. A crit doubles it.
 torch_hit:
+torch_far:
+    brk                 ; far call to torch_roll; dwr.c writes the slot index (no slot: clc, never a crit)
+    hex 00 77
+    bcc +
     pha
-    lda $e0
-    cmp #$26            ; Dragonlord, form 1
-    beq torch_no_crit
-    cmp #$27            ; Dragonlord, form 2
-    beq torch_no_crit
-    jsr $c55b           ; run the rng cycle routine
-    lda $e624           ; the sword's crit check: and #mask, ora #$xx (never) or cmp $c9 (AG/256)
-    cmp #$29
-    bne torch_ag
-    lda $95
-    and $e625           ; the sword's mask
-    bne torch_no_crit
-    beq torch_crit
-torch_ag:
-    cmp #$c5            ; cmp $c9 ?
-    bne torch_no_crit   ; no: Crit Chance is Never
-    lda $95
-    cmp $c9
-    bcs torch_no_crit
-torch_crit:
     lda #$88            ; same sound, counter and text as the sword's crit
     jsr inc_crit_ctr
     jsr $dbe4
@@ -201,10 +185,7 @@ torch_crit:
     hex 04
     pla
     asl                 ; double damage
-    jmp $e694
-torch_no_crit:
-    pla
-    jmp $e694
++   jmp $e694
 
 threes_company_check:
     jsr $c7cb ; Show dialogue (both paths print $A1, and $c7cb leaves $df alone)
@@ -289,25 +270,15 @@ snapshot_timer:
     sta WIN_LEVEL+1
     jmp do_dialog_hi
 
-; Replaces lda $e2 : sec at $E95D, where the enemy's HP drops by $00. On the Dragonlord's 2nd form,
-; adds the HP actually lost to DL2_DMG and shows the total at the top right of the screen.
+; Replaces lda $e2 : sec at $E95D, where the enemy's HP drops by $00. On the Dragonlord's 2nd form, far-calls
+; dl2_count (timers_bank7.asm), which adds the HP actually lost to DL2_DMG and shows the total.
 ; Returns A = enemy HP and carry set, as the replaced code did.
 dl2_hit:
     lda $e0
-    cmp #$27
+    cmp #$27            ; only the Dragonlord's 2nd form goes to bank 7 (dl2_count)
     bne dl2_done
-    lda $00
-    cmp $e2
-    bcc +
-    lda $e2             ; overkill: count only the HP he had
-+   clc
-    adc DL2_DMG
-    sta DL2_DMG
-    bcc +
-    inc DL2_DMG+1
-+
 dl2_far:
-    brk                 ; far call to dl2_draw in bank 7; dwr.c writes the slot index (no slot: 3 nops)
+    brk                 ; far call to dl2_count in bank 7; dwr.c writes the slot index (no slot: 3 nops)
     hex 00 77
 dl2_done:
     lda $e2
