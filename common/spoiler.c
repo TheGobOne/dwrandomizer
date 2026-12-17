@@ -11,7 +11,6 @@
 #include "chests.h"
 #include "custom_music.h"
 #include "dungeon_maps.h"
-#include "expansion.h"
 #include "map.h"
 #include "themes.h"
 #include "spoiler.h"
@@ -1799,7 +1798,7 @@ char *dwr_spoiler_json(dw_rom *rom, uint64_t crc)
                   CRIT_DL1(rom) ? "true" : "false", CRIT_DL2(rom) ? "true" : "false");
         /* the byte the ROM runs: torch_crits() writes clc there when no far slot was left */
         sb_printf(&sb, ",\"torchCrits\":%s",
-                  TORCH_IN_BATTLE(rom) && rom->content[TORCH_FAR] == 0x00 ? "true" : "false");
+                  rom->torch_crits ? "true" : "false");
         sb_printf(&sb, ",\"fluteScope\":%d,\"runMechanics\":%d,\"altRunning\":%s",
                   FORMIDABLE_FLUTE(rom), DWX_RUN_MECHANICS(rom),
                   /* chaos_running installs the map-based run code for either flag */

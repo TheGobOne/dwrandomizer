@@ -5336,6 +5336,7 @@ static void torch_crits(dw_rom *rom)
 {
     int slot;
 
+    rom->torch_crits = 0;
     if (!TORCH_IN_BATTLE(rom))
         return;   /* torch_in_battle() did not install torch_hit: TORCH_FAR is free space other code may use */
     slot = far_claim(rom, TORCH_ROLL_B7);
@@ -5346,6 +5347,7 @@ static void torch_crits(dw_rom *rom)
         return;
     }
     vpatch(rom, TORCH_FAR + 1, 1, (uint8_t)slot);
+    rom->torch_crits = 1;
 }
 
 BOOL dwr_far_room(dw_rom *rom, int n)

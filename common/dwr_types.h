@@ -356,6 +356,8 @@ typedef struct {
     uint8_t *music;
     uint8_t *title_text;
     dw_map_index princess_map;
+    /* Set by torch_crits() when torch and Fairy Water crits went in; the spoiler reads it. */
+    uint8_t torch_crits;
 } dw_rom;
 
 typedef enum {
