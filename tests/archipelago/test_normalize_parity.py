@@ -26,7 +26,7 @@ _spec.loader.exec_module(F)
 EXE = os.environ.get("DWR_EXE") or next((p for p in (os.path.join(ROOT, "build", "dwrandomizer.exe"), os.path.join(ROOT, "build", "dwrandomizer"))
             if os.path.exists(p)), None)
 ROM = os.environ.get("DWR_VANILLA", "C:/ROMs/vanilla/Dragon Warrior.nes")
-BASE = "IVIAAFSEKADQCIAACACYKYAAAAABKCAEAAIBQAEM74QW"   # Gob Standard
+BASE = "IVIAAFSEKADQCIAACACYKYAAAAABKCAEAAIBQAEM74QX4"   # Gob Standard
 
 # (label, byte, mask, value): the value is written into the masked bits of the byte.
 CASES = [

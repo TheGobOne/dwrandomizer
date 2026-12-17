@@ -21,7 +21,7 @@ const SITE = path.join(ROOT, 'site');
 const EXE = process.env.DWR_EXE || path.join(ROOT, 'build', process.platform === 'win32' ? 'dwrandomizer.exe' : 'dwrandomizer');
 const ROM = process.argv[2] || process.env.DWR_VANILLA || 'C:/ROMs/vanilla/Dragon Warrior.nes';
 const SEEDS = Number(process.argv[3] || 5);
-const GOB_STANDARD = 'IVIAAFSEKADQCIAACACYKYAAAAABKCAEAAIBQAEM74QW';
+const GOB_STANDARD = 'IVIAAFSEKADQCIAACACYKYAAAAABKCAEAAIBQAEM74QX4';
 const SPRITE = 'Loto';   // the same fixed sprite for both builds, so the whole ROM can be compared
 const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 

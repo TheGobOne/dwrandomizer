@@ -13,7 +13,7 @@ class DWRFlags(FreeText):
     quest items are kept out of the Charlock chests. No Armor in Charlock and No Sword in Charlock
     (on in Gob Standard) keep Erdrick's Armor and Erdrick's Sword out of them too."""
     display_name = "DWR Flags"
-    default = "IVIAAFSEKADQCIAACACYKYAAAAABKCAEAAIBQAEM74QW"  # Gob Standard
+    default = "IVIAAFSEKADQCIAACACYKYAAAAABKCAEAAIBQAEM74QX4"  # Gob Standard
 
 
 class ProgressionMark(Toggle):
