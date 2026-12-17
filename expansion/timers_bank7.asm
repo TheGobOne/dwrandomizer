@@ -230,3 +230,106 @@ dl2_digits:
     ora $3d
     bne -
     rts
+
+; Princess Coordinates (dwr.c princess_coordinates): once Gwaelin is home, standing still on the overworld opens
+; a small box with the distance from Tantegel (N/S, E/W) (window 34) under the pop-up stats window. Far-called from bank 0's open stub, bank 1's window
+; size read for close and the value code stub. Each keeps X and Y.
+pc_ptr:
+    hex 00 00           ; the pop-up stats window's data address; dwr.c writes it
+
+; $AF48 (window size for close): A = position byte. Was sta $6009 : rts. Closing the pop-up stats window while the
+; box shows also clears the box: its 3 rows sit right under the window, so the cleared area grows 3 rows.
+pc_close:
+    sta $6009
+    lda $3e
+    cmp pc_ptr
+    bne +
+    lda $3f
+    cmp pc_ptr+1
+    bne +
+    jsr pc_show
+    bcc +
+    inc $6007
+    inc $6007
+    inc $6007
++   clc                 ; as the vanilla path left it (asl of the window id)
+    lda $6009
+    rts
+
+; Carry set when the box shows: on the overworld, not in a fight, Gwaelin returned.
+pc_show:
+    lda MAP_INDEX
+    cmp #1
+    bne +
+    lda IN_BATTLE
+    bne +
+    lda $df
+    and #$02
+    beq +
+    sec
+    rts
++   clc
+    rts
+
+; Codes $9C (N/S row) and $9D (E/W row): fills the 6-tile print buffer ($64CA ones .. $64CF left) with the
+; letter, then the distance from Tantegel, "N    12". At 0 the letter is blank. The bank 1 stub returns to the
+; caller at $A37B, which prints the buffer.
+pc_value:
+    lda $64df
+    and #1
+    bne @x
+    lda $3b
+    sec
+    sbc pc_ty
+    ldx #$36            ; S
+    bcs @abs
+    eor #$ff
+    adc #1              ; carry is clear: 0 - A
+    ldx #$31            ; N
+    bne @abs
+@x: lda $3a
+    sec
+    sbc pc_tx
+    ldx #$28            ; E
+    bcs @abs
+    eor #$ff
+    adc #1
+    ldx #$3a            ; W
+@abs:
+    cmp #0
+    bne +
+    ldx #$5f            ; at 0 no letter
++   stx $64cf
+    ldx #$5f
+    stx $64ce
+    stx $64cd
+    stx $64cc
+    stx $64cb
+    cmp #100
+    bcc +
+    sbc #100
+    ldx #1
+    stx $64cc
++   ldx #0
+-   cmp #10
+    bcc +
+    sbc #10
+    inx
+    bne -
++   sta $64ca
+    txa
+    bne @t
+    lda $64cc
+    cmp #$5f
+    beq @done           ; under 10: no tens digit
+    lda #0
+@t: sta $64cb
+@done:
+    lda #6
+    sta $64e2
+    rts
+
+pc_tx:
+    hex 00              ; Tantegel's overworld X and Y; dwr.c writes them
+pc_ty:
+    hex 00

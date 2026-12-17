@@ -62,8 +62,14 @@ enum subroutine {
 #define FIXED_FREE_START 0xC33B
 
 #define TIMERS_BANK7 0x8040
-#define TIMERS_BANK7_SIZE 414
+#define TIMERS_BANK7_SIZE 585
 #define DL2_DRAW_B7 0x8114
+#define PC_PTR_B7 0x81DE
+#define PC_CLOSE_B7 0x81E0
+#define PC_SHOW_B7 0x8204
+#define PC_VALUE_B7 0x8219
+#define PC_TX_B7 0x8287
+#define PC_TY_B7 0x8288
 extern const uint8_t timers_bank7[TIMERS_BANK7_SIZE];
 
 void add_hook(dw_rom *rom, enum hooktype type, uint16_t address,

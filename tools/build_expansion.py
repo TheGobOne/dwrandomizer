@@ -86,6 +86,8 @@ def generate_header(timers:bytes):
         with open('timers_bank7.lua', 'r') as f:  # DL2 damage box, far-called from dl2_hit (dwr.c claims the slot)
             b7 = dict((k.strip(), int(v, 16)) for k, v in (e.split('=') for e in f if '=' in e))
         h.write(f'#define DL2_DRAW_B7 0x{b7["dl2_draw"]:X}\n')
+        for label in ('pc_ptr', 'pc_close', 'pc_show', 'pc_value', 'pc_tx', 'pc_ty'):  # Princess Coordinates
+            h.write(f'#define {label.upper()}_B7 0x{b7[label]:X}\n')
         h.write('extern const uint8_t timers_bank7[TIMERS_BANK7_SIZE];\n')
         h.write('\n')
         h.write('void add_hook(dw_rom *rom, enum hooktype type, uint16_t address,\n')

@@ -5122,6 +5122,122 @@ static void dl2_damage_box(dw_rom *rom)
     far_used++;
 }
 
+/* Points the next far call table slot at a bank 7 address. Returns the slot's index byte for "brk : index : $77",
+ * or -1 with no slot left. */
+static int far_claim(dw_rom *rom, uint16_t b7_addr)
+{
+    uint8_t *b7 = &rom->expansion[(FAR_BANK - 3) * 0x4000];
+    const uint16_t entry = (uint16_t)(FAR_TABLE + 2 * far_used);
+
+    if (far_used >= FAR_SLOTS || !far_free(b7, entry, 2))
+        return -1;
+    b7[entry - 0x8000] = LO(b7_addr);
+    b7[entry - 0x8000 + 1] = HI(b7_addr);
+    return FAR_INDEX + far_used++;
+}
+
+/**
+ * Princess Coordinates: once Gwaelin is returned, standing still on the overworld opens a small box with how far
+ * the hero is from Tantegel ("N  12", "E   7"), right under the pop-up stats window. Stands in for Gwaelin's Love,
+ * so Cursed Princess, which keeps Love, has none. Runs after death_counter and key_herb_counter, which set where
+ * the stats window is.
+ * The box is window 34, a new entry at the end of the window table ($AFB0, bank 1), which is where the stats
+ * window's data was before it moved. The idle code at $CB39 (bank 0 mapped) opens it after the stats window
+ * (pc_show in timers_bank7.asm says when), and closing the stats window clears the box too (pc_close).
+ *
+ * @param rom The rom struct
+ */
+static void princess_coordinates(dw_rom *rom)
+{
+    uint8_t box[7] = { 0x01, 0x03, 0x08, 0x00,         /* 3 rows high, 8 wide; placed under the stats window below */
+                       0x88,                           /* top border */
+                       0x9c,                           /* code $9C: N or S, and how far */
+                       0x9d };                         /* code $9D: E or W, and how far */
+    const uint16_t chain = rom->content[0x6379] | (rom->content[0x637a] << 8);
+    uint8_t *b7 = &rom->expansion[(FAR_BANK - 3) * 0x4000];
+    uint16_t ptr = rom->content[0x6f6c] | (rom->content[0x6f6d] << 8);
+    const uint16_t at = ptr >= 0xc000 ? ptr : (uint16_t)(ptr - 0x4000);
+    uint16_t len, bp, open;
+    int d, b, o, close, show, value;
+
+    if (!LOVE_REMOVED(rom))
+        return;
+    if (memcmp(&rom->content[0x6f48], "\x8d\x09\x60", 3) || memcmp(&rom->content[0xcb39], "\x20\xf0\xc6\x00", 4)) {
+        printf("The window code is not as expected, so Princess Coordinates are left out.\n");
+        return;
+    }
+    if (far_used + 3 > FAR_SLOTS) {
+        printf("No far call slots left for Princess Coordinates; they are left out.\n");
+        return;
+    }
+    len = (uint16_t)(4 + 0x13 + (DEATH_COUNTER(rom) ? 2 : 0) + (KEY_HERB_COUNTER(rom) ? 5 : 0));
+
+    /* The stats window leaves $AFB0 for the new table entry and the value code stub (23 bytes there). */
+    if (ptr == 0xafb0) {
+        d = search_free_space(rom->content, 0x7f0a, BANK_1_FREE_END, len);
+        if (d < 0)
+            d = dwr_try_free_space(rom->content, FIXED_FREE_START, len);
+        if (d < 0) {
+            printf("No room for Princess Coordinates; they are left out.\n");
+            return;
+        }
+        patch(rom, (uint16_t)d, len, &rom->content[at]);
+        ptr = d >= 0xc000 ? (uint16_t)d : (uint16_t)(d + 0x4000);
+        vpatch(rom, 0x6f6c, 2, LO(ptr), HI(ptr));
+    }
+    /* Right under the stats window, as wide, so clearing the window and 3 more rows clears both (pc_close).
+     * Position: high nibble row, low nibble column, in 2-tile blocks; byte 1 is the height in blocks. */
+    {
+        const uint8_t *w = &rom->content[ptr >= 0xc000 ? ptr : (uint16_t)(ptr - 0x4000)];
+        box[2] = w[2];
+        box[3] = (uint8_t)((((w[3] >> 4) + w[1]) << 4) | (w[3] & 0x0f));
+    }
+    memset(&rom->content[0x6fb0], 0x00, 23); /* hold $AFB0 while the box and stub look for room */
+    b = search_free_space(rom->content, 0x7f0a, BANK_1_FREE_END, sizeof(box));
+    if (b < 0)
+        b = dwr_try_free_space(rom->content, FIXED_FREE_START, sizeof(box));
+    if (b >= 0)
+        patch(rom, (uint16_t)b, sizeof(box), box);
+    o = b < 0 ? -1 : search_free_space(rom->content, 0x1d5d, 0x2653, 14); /* bank 0 is mapped at $CB39 */
+    if (o < 0) {
+        if (b >= 0)
+            memset(&rom->content[b], 0xff, sizeof(box));
+        printf("No room for Princess Coordinates; they are left out.\n");
+        return;
+    }
+    bp = b >= 0xc000 ? (uint16_t)b : (uint16_t)(b + 0x4000);
+    open = (uint16_t)(o + 0x8000);
+
+    close = far_claim(rom, PC_CLOSE_B7);
+    show = far_claim(rom, PC_SHOW_B7);
+    value = far_claim(rom, PC_VALUE_B7);
+    if (close < 0 || show < 0 || value < 0) {
+        memset(&rom->content[b], 0xff, sizeof(box));
+        printf("No far call slots left for Princess Coordinates; they are left out.\n");
+        return;
+    }
+    b7[PC_PTR_B7 - 0x8000] = LO(ptr);
+    b7[PC_PTR_B7 - 0x8000 + 1] = HI(ptr);
+    b7[PC_TX_B7 - 0x8000] = rom->map.warps_from[WARP_TANTEGEL].x;
+    b7[PC_TY_B7 - 0x8000] = rom->map.warps_from[WARP_TANTEGEL].y;
+    vpatch(rom, 0x6fb0, 16,
+        LO(bp), HI(bp),                           /* window 34: the box */
+        0xad, 0xdf, 0x64, 0xc9, 0x04, 0xb0, 0x03, /* codes $9C, $9D; the others go on down the chain */
+        0x4c, LO(chain), HI(chain),
+        0x00, (uint8_t)value, 0x77,               /* pc_value fills the print buffer */
+        0x60);
+    vpatch(rom, 0x6378, 3, 0x20, 0xb2, 0xaf);
+    vpatch(rom, (uint16_t)o, 14,
+        0x20, 0xf0, 0xc6, 0x00,                   /* open the stats window: the code this replaces */
+        0x00, (uint8_t)show, 0x77,                /* pc_show */
+        0x90, 0x04,                               /* bcc done */
+        0x20, 0xf0, 0xc6, 0x22,                   /* open window 34, the box */
+        0x60);
+    vpatch(rom, 0xcb39, 4, 0x20, LO(open), HI(open), 0xea);
+    vpatch(rom, 0x6f48, 3, 0x00, (uint8_t)close, 0x77); /* pc_close, then rts as before */
+    printf("Gwaelin will show your coordinates once she is home...\n");
+}
+
 BOOL dwr_far_room(dw_rom *rom, int n)
 {
     return far_space(rom, n) != 0;
@@ -6610,6 +6726,7 @@ static void personal_after_checksum(dw_rom *rom)
     quick_spell_personal(rom);
     death_counter(rom);
     key_herb_counter(rom);
+    princess_coordinates(rom);
     mt_push(rom->seed ^ UINT64_C(0x6d757369630002));
     randomize_music(rom);
     mt_pop();
