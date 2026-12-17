@@ -67,6 +67,12 @@ function nt_has(tiles)
   end
   return false
 end
+-- lowercase letters: tile 10 + n for a + n (the font's order in archipelago/dwr/client.py DW_FONT)
+function low(s)
+  local t = {}
+  for ch in s:gmatch(".") do t[#t + 1] = 10 + ch:byte() - 97 end
+  return t
+end
 -- DW text tiles: 0-9 digits, 0x24 + n for letter A + n, 0x5F space
 function txt(s)
   local t = {}

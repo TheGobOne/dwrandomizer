@@ -34,6 +34,20 @@ if os.environ.get("DWR_REQUIRE_CLI") == "1" and not HAVE:
     raise SystemExit(f"test_mesen_features: needs {MESEN}, {ROM} and {EXE}")
 
 
+B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
+
+
+def with_bits(code, *bits):
+    """code with each (byte, clear, set) applied; flag strings are base32 of the flag bytes, padded to 28."""
+    v = "".join(format(B32.index(c), "05b") for c in code).ljust(28 * 8, "0")
+    raw = [int(v[i * 8:i * 8 + 8], 2) for i in range(28)]
+    for b, clear, set_ in bits:
+        raw[b] = (raw[b] & ~clear & 0xFF) | set_
+    n = 44 if (raw[26] & 0x3F) or (raw[27] & 0xF0) else 42 if (raw[25] or raw[26]) else 40
+    v = "".join(format(x, "08b") for x in raw)
+    return "".join(B32[int(v[i * 5:i * 5 + 5], 2)] for i in range(n))
+
+
 def torch_hit(name="TORCH_HIT"):
     h = open(os.path.join(ROOT, "common", "expansion.h"), encoding="utf-8").read()
     return re.search(name + r" = 0x([0-9A-F]+)", h).group(1)
@@ -41,7 +55,14 @@ def torch_hit(name="TORCH_HIT"):
 
 RUNS = [("torch_crit.lua", {"T_ITEM": "1", "T_CRIT": "1"}), ("torch_crit.lua", {"T_ITEM": "1", "T_CRIT": "0"}),
         ("torch_crit.lua", {"T_ITEM": "2", "T_CRIT": "1"}), ("torch_crit.lua", {"T_ITEM": "2", "T_CRIT": "0"}),
-        ("dl2_box.lua", {}), ("pc_box.lua", {"T_RET": "1"}), ("pc_box.lua", {"T_RET": "0"})] + \
+        ("torch_crit.lua", {"T_ITEM": "2", "T_CRIT": "0", "T_SLIME": "1"}),
+        ("torch_crit.lua", {"T_ITEM": "1", "T_CRIT": "1", "T_SLIME": "1"}),
+        ("torch_crit.lua", {"T_ITEM": "1", "T_CRIT": "0", "T_SLIME": "1", "T_MISS": "1"}),
+        ("torch_crit.lua", {"T_ITEM": "2", "T_CRIT": "0", "T_SLIME": "1", "T_MISS": "1"}),
+        ("dl2_box.lua", {}), ("dl2_box.lua", {"T_END": "win"}), ("dl2_box.lua", {"SEED": "dd1"}),
+        ("dl2_box.lua", {"T_END": "run"}),
+        ("pc_box.lua", {"T_RET": "1"}), ("pc_box.lua", {"T_RET": "0"}), ("ap_mail.lua", {"SEED": "ap1"})] + \
+       [(s, {"T_RET": "1", "SEED": k}) for k in ("z2_1", "ap1") for s in ("pc_box.lua", "x_spot.lua")] + \
        [("x_spot.lua", {"T_RET": r, "SEED": s}) for s in XS_SEEDS for r in ("1", "0")] + \
        [("battle.lua", {"T_HOLD": "400", "SEED": "notorch" + s}) for s in ("1", "2")]
 
@@ -53,14 +74,20 @@ class MesenFeatures(unittest.TestCase):
         cls.tmp = tempfile.mkdtemp(prefix="dwr_mf_")
         cls.ow = {seed: cls.make(seed) for seed in sorted(set([SEED] + XS_SEEDS))}
         cls.ow.update({"notorch" + s: cls.make(s, NO_TORCH, "notorch") for s in ("1", "2")})
+        cls.ow["z2_1"] = cls.make("1", with_bits(FLAGS, (0, 0x03, 0), (26, 0, 0x10)), "z2_", want="drawing the zelda ii map")   # Random Map off, Zelda II map on
+        cls.ow["ap1"] = cls.make("1", FLAGS, "ap", ["--ap-slot", "Tester"])              # Archipelago ROM
+        cls.ow["dd1"] = cls.make("1", with_bits(FLAGS, (11, 0x02, 0), (16, 0x0C, 0x04)), "dd", want="disguised as")   # Free Charlock off, Disguised DL on
 
     @classmethod
-    def make(cls, seed, flags=FLAGS, tag=""):
+    def make(cls, seed, flags=FLAGS, tag="", pre=(), want=None):
         d = os.path.join(cls.tmp, tag + "seed" + seed)
         os.makedirs(d)
-        out = subprocess.run([EXE, ROM, flags, seed, d], capture_output=True, text=True, timeout=120)
+        out = subprocess.run([EXE, *pre, "--spoiler", "on", ROM, flags, seed, d], capture_output=True, text=True, timeout=120)
         assert out.returncode == 0, out.stdout + out.stderr
-        assert ("torches and fairy water" in out.stdout.lower()) == (flags == FLAGS), "Torches in Battle flag not as expected"
+        assert ("torches and fairy water" in out.stdout.lower()) == (flags != NO_TORCH), "Torches in Battle flag not as expected"
+        if want:   # the flag the build is for must survive the flag rules: look for it in the log or the spoiler
+            page = open(glob.glob(os.path.join(d, "*.spoiler.html"))[0], encoding="utf-8").read().lower()
+            assert want in out.stdout.lower() + page, f"{tag}: '{want}' not in the log or spoiler; a flag rule turned it off"
         ow = os.path.join(d, "ow.nes")
         subprocess.run([sys.executable, os.path.join(MDIR, "make_test_rom.py"), "rom", glob.glob(os.path.join(d, "DWR*.nes"))[0],
                         ow, "overworld"], check=True, capture_output=True)
@@ -79,7 +106,7 @@ class MesenFeatures(unittest.TestCase):
         os.makedirs(out)
         rom = os.path.join(self.tmp, f"mf{i}.nes")             # 1 ROM name per run: Mesen keeps a save per name
         shutil.copy(self.ow[env.get("SEED", SEED)], rom)
-        e = dict(os.environ, T_DIR=MDIR.replace("\\", "/"), T_OUT=out.replace("\\", "/"), T_HIT=torch_hit(), T_ATK=torch_hit("INC_ATTACK_CTR"), **env)
+        e = dict(os.environ, T_DIR=MDIR.replace("\\", "/"), T_OUT=out.replace("\\", "/"), T_HIT=torch_hit(), T_ATK=torch_hit("INC_ATTACK_CTR"), T_DL2=torch_hit("DL2_FAR"), **env)
         r = subprocess.run([MESEN, "--testrunner", rom, os.path.join(MDIR, script)], env=e,
                            capture_output=True, timeout=900)
         log = open(os.path.join(out, "log.txt"), encoding="utf-8").read() if os.path.exists(os.path.join(out, "log.txt")) else ""
