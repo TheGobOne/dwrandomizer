@@ -240,7 +240,7 @@ Inn and key prices can now be shuffled or randomized (1G - 255G). If you sell a 
 
 #### Dragonlord Crits ####
 
-You can now allow critical hits against the Dragonlord. There is a separate flag for each of his two forms (`DL1 Crits`, `DL2 Crits`).
+You can now allow critical hits against the Dragonlord. There is a separate flag for each of his two forms (`DL1 Crits`, `DL2 Crits`). Torches and Fairy Water thrown in battle (Torches in Battle) follow the same rules.
 
 
 #### Crit Chance ####

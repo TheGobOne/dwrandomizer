@@ -11,6 +11,7 @@
 #include "chests.h"
 #include "custom_music.h"
 #include "dungeon_maps.h"
+#include "expansion.h"
 #include "map.h"
 #include "themes.h"
 #include "spoiler.h"
@@ -1796,7 +1797,9 @@ char *dwr_spoiler_json(dw_rom *rom, uint64_t crc)
         sb_printf(&sb, ",\"critMode\":%d,\"critMask\":%d,\"critDl1\":%s,\"critDl2\":%s",
                   CRIT_CHANCE(rom), crit_mask,
                   CRIT_DL1(rom) ? "true" : "false", CRIT_DL2(rom) ? "true" : "false");
-        sb_printf(&sb, ",\"torchCrits\":%s", TORCH_IN_BATTLE(rom) ? "true" : "false");
+        /* the byte the ROM runs: torch_crits() writes clc there when no far slot was left */
+        sb_printf(&sb, ",\"torchCrits\":%s",
+                  TORCH_IN_BATTLE(rom) && rom->content[TORCH_FAR] == 0x00 ? "true" : "false");
         sb_printf(&sb, ",\"fluteScope\":%d,\"runMechanics\":%d,\"altRunning\":%s",
                   FORMIDABLE_FLUTE(rom), DWX_RUN_MECHANICS(rom),
                   /* chaos_running installs the map-based run code for either flag */
@@ -1844,8 +1847,8 @@ char *dwr_spoiler_json(dw_rom *rom, uint64_t crc)
         for (k = 0; k < (int)sizeof(key_items); k++) {
             uint8_t ki = key_items[k];
             BOOL found = FALSE;
-            if (ki == GWAELINS_LOVE && LOVE_REMOVED(rom))
-                continue;   /* Gwaelin no longer gives it (remove_gwaelins_love) */
+            if (ki == GWAELINS_LOVE)
+                continue;   /* never in a chest or search spot: Gwaelin gives it (Cursed Princess) or nobody does */
             for (i = 0; i < CHEST_COUNT; i++) {
                 if (rom->chests[i].item != ki) continue;
                 int g = guard_at(rom, rom->chests[i].map, rom->chests[i].x, rom->chests[i].y);

@@ -2848,21 +2848,22 @@ static void dwr_token_dialogue(dw_rom *rom)
          * truncation, but the worst cases (two 3-digit distances in the first form, 75 characters, or two
          * 2-digit ones in the second, 73) only cut trailing spaces. */
         if (!dx || !dy) {   /* in line with Tantegel: name only the direction that has a distance */
-            snprintf((char*)text, 72, "From Tantegel Castle travel %d leagues to the %s/",
-                    dx ? ABS(dx) : ABS(dy),
+            int d = dx ? ABS(dx) : ABS(dy);
+            snprintf((char*)text, 72, "From Tantegel Castle travel %d league%s to the %s/", d, d == 1 ? "" : "s",
                     dx ? (dx < 0 ? "west" : "east") : (dy < 0 ? "north" : "south"));
-            memset(text + strlen(text), ' ', 71 - strlen(text));   /* the slot is 71 bytes */
         } else if (ABS(dx) >= 100 || ABS(dy) >= 100) {
-            snprintf((char*)text, 72, "From Tantegel Castle travel %d leagues "
+            snprintf((char*)text, 72, "From Tantegel Castle travel %d league%s "
                     "to the %s and %d %s/         ",
-                    ABS(dy), (dy < 0) ? "north" : "south",
+                    ABS(dy), ABS(dy) == 1 ? "" : "s", (dy < 0) ? "north" : "south",
                     ABS(dx), (dx < 0) ? "west" : "east");
         } else {
             snprintf((char*)text, 72, "From Tantegel Castle travel %d "
-                    "leagues to the %s and %d to the %s/  ",
-                    ABS(dy), (dy < 0) ? "north" : "south",
+                    "league%s to the %s and %d to the %s/  ",
+                    ABS(dy), ABS(dy) == 1 ? "" : "s", (dy < 0) ? "north" : "south",
                     ABS(dx), (dx < 0) ? "west" : "east");
         }
+        if (strlen(text) < 71)
+            memset(text + strlen(text), ' ', 71 - strlen(text));   /* the slot is 71 bytes */
         set_text(rom, 0xa242, text);
     }
 }
@@ -5181,6 +5182,8 @@ static int pc_room(dw_rom *rom, uint16_t n)
 
 static void princess_coordinates_room(dw_rom *rom)
 {
+    int used;
+
     pc_win = pc_box = -1;
     if (!LOVE_REMOVED(rom))
         return;
@@ -5206,9 +5209,17 @@ static void princess_coordinates_room(dw_rom *rom)
         return;
     }
     memset(&rom->content[pc_win], 0x00, PC_WIN_MAX);
+    used = far_used;
     pc_slot[0] = far_claim(rom, PC_CLOSE_B7);   /* 3 slots were checked above */
     pc_slot[1] = far_claim(rom, PC_OPEN_B7);
     pc_slot[2] = far_claim(rom, PC_VALUE_B7);
+    if (pc_slot[0] < 0 || pc_slot[1] < 0 || pc_slot[2] < 0) {   /* give the held room back */
+        memset(&rom->content[pc_box], 0xff, 7);
+        memset(&rom->content[pc_win], 0xff, PC_WIN_MAX);
+        pc_box = pc_win = -1;
+        far_used = used;   /* the slots claimed before the failure point at routines nothing calls */
+        printf("No far call slot left for Princess Coordinates; they are left out.\n");
+    }
 }
 
 static uint16_t pc_cpu(int at)
@@ -5297,6 +5308,10 @@ static void x_search_spot(dw_rom *rom)
         return;
     }
     slot = far_claim(rom, XS_FAR_B7);
+    if (slot < 0) {   /* nothing is written yet, so the room found above stays free */
+        printf("No far call slot left for the X Search Spot; it is left out.\n");
+        return;
+    }
     check = (uint16_t)(at + cpu);
     a = check + 10;
     b = a + 8;
@@ -5319,7 +5334,11 @@ static void x_search_spot(dw_rom *rom)
  * call becomes clc : nop : nop and they never crit. */
 static void torch_crits(dw_rom *rom)
 {
-    int slot = far_claim(rom, TORCH_ROLL_B7);
+    int slot;
+
+    if (!TORCH_IN_BATTLE(rom))
+        return;   /* torch_in_battle() did not install torch_hit: TORCH_FAR is free space other code may use */
+    slot = far_claim(rom, TORCH_ROLL_B7);
 
     if (slot < 0) {
         printf("No far call slot left for torch crits; they are left out.\n");

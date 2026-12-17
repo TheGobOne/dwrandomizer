@@ -1,0 +1,102 @@
+"""ROM text and spoiler checks for the Gwaelin's Love replacements and torch crits (suite #277, #278, #281, #282).
+
+- Archipelago with Open Charlock: Cantlin gives directions to the search spot (an AP check), not "go fight".
+- Search spot in line with Tantegel: the Cantlin text and the spoiler name only the direction with a distance.
+- Spoiler: Gwaelin's Love is not a key item when it is removed, and meta.torchCrits follows Torches in Battle.
+"""
+import glob
+import os
+import subprocess
+import tempfile
+import unittest
+
+from test_spoiler_and_features import EXE, HAVE, ROM, F, encode_flags, parse_spoiler_json
+
+FLAGS = "IVIAAV2EKADEAMAACADQAEBWAAALACAAAAIBQAAA"   # the user's test flags: Torches in Battle on, no Cursed Princess
+
+
+def patch_flags(base, edits):
+    raw = (list(F.decode(base)) + [0] * 28)[:28]
+    for i, mask, value in edits:
+        raw[i] = (raw[i] & ~mask & 0xFF) | (value & mask)
+    return encode_flags(raw)
+
+
+def text(rom, at, n=75):
+    out = ""
+    for c in rom[0x10 + at:0x10 + at + n]:
+        if c == 0xFC:
+            break
+        out += (str(c) if c < 10 else chr(ord("a") + c - 10) if c < 0x24 else chr(ord("A") + c - 0x24)
+                if c < 0x3E else " " if c == 0x5F else ".")
+    return out
+
+
+def build(flags, seed, *extra):
+    d = tempfile.mkdtemp(prefix="dwr_nft_")
+    r = subprocess.run([EXE, "--spoiler", "on", *extra, ROM, flags, str(seed), d], capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stdout + r.stderr
+    rom = open(glob.glob(os.path.join(d, "*.nes"))[0], "rb").read()
+    html = glob.glob(os.path.join(d, "*.html"))
+    return rom, (parse_spoiler_json(html[0]) if html else None)
+
+
+@unittest.skipUnless(HAVE, f"needs the CLI and {ROM}")
+class NewFeatureText(unittest.TestCase):
+    def test_ap_open_charlock_gives_directions(self):
+        flags = patch_flags(FLAGS, [(7, 0x0C, 0x04)])        # Open Charlock on
+        rom, _ = build(flags, 1, "--ap-slot", "Test")
+        self.assertTrue(text(rom, 0xA242).startswith("From Tantegel Castle travel"), text(rom, 0xA242))
+
+    def test_in_line_hint_names_1_direction(self):
+        found = 0
+        for seed in range(1, 300):
+            rom, spoiler = build(FLAGS, seed)
+            fx = rom[0x3C010:0x40010]                         # fixed bank (256 KB PRG)
+            sx, sy, item = fx[0x2139], fx[0x213C], fx[0x213F]
+            tx, ty = fx[0x33C8 + 13], fx[0x33C8 + 14]        # warp 4 (from): Tantegel's overworld tile
+            if not item or (sx != tx and sy != ty):
+                continue
+            found += 1
+            t = text(rom, 0xA242)
+            self.assertRegex(t, r"^From Tantegel Castle travel [1-9]\d* leagues? to the (north|south|east|west)\. *$")
+            hint = [s["tokenHint"] for s in spoiler["searches"] if s["map"] == 1][0] if spoiler else ""
+            if spoiler:
+                self.assertNotIn(",", hint, hint)
+            if found == 2:
+                break
+        self.assertGreater(found, 0, "no seed in 1-299 has the spot in line with Tantegel")
+
+    def test_cantlin_slot_is_71_bytes(self):
+        """Every wording (1 or 2 directions, 1 or 3 digits, 1 league) fills the 71-byte slot and ends on $FC."""
+        seen = set()
+        for seed in range(1, 200):
+            rom, _ = build(FLAGS, seed)
+            self.assertEqual(rom[0x10 + 0xA242 + 71], 0xFC, f"seed {seed}: the terminator moved")
+            t = text(rom, 0xA242).rstrip()
+            seen.add(("and" in t, " 1 league " in t or " 1 league" in t, any(w.isdigit() and len(w) == 3 for w in t.split())))
+            self.assertEqual(len(text(rom, 0xA242, 71)), 71)
+        self.assertGreaterEqual(len(seen), 3, f"only {len(seen)} wordings seen")
+
+    def test_torches_off_claims_no_slot(self):
+        """Torches in Battle off: torch_crits() must not claim a far slot or write into TORCH_FAR, which is
+        free space then (Run Bank's dots routine landed there and got a wrong branch, suite 2026-12-16)."""
+        import re as _re
+        h = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common", "expansion.h"), encoding="utf-8").read()
+        roll = int(_re.search(r"#define TORCH_ROLL_B7 0x([0-9A-F]+)", h).group(1), 16)
+        for flags, want in ((patch_flags(FLAGS, [(3, 0x0C, 0x00)]), False), (FLAGS, True)):
+            rom, _ = build(flags, 808)
+            b7 = rom[0x10 + 7 * 0x4000:0x10 + 8 * 0x4000]
+            table = [b7[2 * i] | b7[2 * i + 1] << 8 for i in range(32)]
+            self.assertEqual(roll in table, want, f"torch_roll in the far table with Torches {'on' if want else 'off'}")
+
+    def test_spoiler_love_and_torch_crits(self):
+        _, on = build(FLAGS, 7)
+        self.assertTrue(on["meta"]["torchCrits"])
+        self.assertNotIn("Gwaelin's Love", [k["item"] for k in on["keyItems"]])
+        _, off = build(patch_flags(FLAGS, [(3, 0x0C, 0x00)]), 7)   # Torches in Battle off
+        self.assertFalse(off["meta"]["torchCrits"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -138,6 +138,7 @@ torch_in_battle:
     jsr $e04b           ; remove the item from inventory
     jsr $c7c5           ; show the "hurled a torch" message
     hex 29
+    jsr inc_attack_ctr  ; a throw counts as an attack (#288)
     lda $e0
     cmp #$10            ; are we fighting a metal slime?
     bne ++              ; no, go to higher damage
@@ -159,6 +160,7 @@ torch_in_battle:
     jsr $e04b           ; remove the item from inventory
     jsr $c7c5           ; show the "sprinked fairy water" message
     hex 2a
+    jsr inc_attack_ctr  ; a throw counts as an attack (#288)
     lda $e0
     cmp #$10            ; metal slime
     beq -

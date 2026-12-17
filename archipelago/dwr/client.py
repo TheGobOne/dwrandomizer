@@ -193,7 +193,7 @@ class DWRClient(BizHawkClient):
         if sig[10] and not self.music_noted:
             self.music_noted = True
             if sig[10] == 3:
-                logger.warning("The music pack did not fit in this ROM, so it plays the original music.")
+                logger.warning("The custom music (a music pack or the theme music) did not fit in this ROM, so it plays the original music.")
             elif sig[10] == 2:
                 logger.info("This ROM runs its custom music from the frame only, so busy frames can be slower.")
             else:

@@ -50,3 +50,57 @@ function boot(pad, want_map)
   end
 end
 if frame > 20000 then finish(1, "timeout") end
+
+-- Nametable tile (0x2000-0x27FF), and a scan for a run of tiles on 1 row. The 2 nametables sit side by side
+-- and scroll as 1 64-tile-wide row that wraps, so a window can start on 1 and end on the other.
+function nt(a) return emu.read(a, emu.memType.nesPpuMemory) end
+function nt_has(tiles)
+  for r = 0, 29 do
+    for c = 0, 63 do
+      local ok = true
+      for i = 1, #tiles do
+        local col = (c + i - 1) % 64
+        if nt((col < 32 and 0x2000 or 0x2400) + r * 32 + col % 32) ~= tiles[i] then ok = false; break end
+      end
+      if ok then return true end
+    end
+  end
+  return false
+end
+-- DW text tiles: 0-9 digits, 0x24 + n for letter A + n, 0x5F space
+function txt(s)
+  local t = {}
+  for ch in s:gmatch(".") do
+    if ch:match("%d") then t[#t + 1] = tonumber(ch)
+    elseif ch == " " then t[#t + 1] = 0x5f
+    else t[#t + 1] = 0x24 + ch:byte() - 65 end
+  end
+  return t
+end
+
+-- Walk near Tantegel until an overworld battle starts (the same hops as battle.lua). Call from the
+-- inputPolled callback once state is "ready" or "walking"; returns true from the frame the battle starts.
+local HOPS = { {-3, 0}, {3, 0}, {0, -3}, {0, 3}, {-6, 2}, {6, -2}, {-2, -6}, {2, 6}, {-9, 0}, {9, 0},
+  {0, -9}, {0, 9}, {-12, 5}, {12, -5}, {-5, -12}, {5, 12} }
+local hop, home_x, home_y, spot_x, last_x, still = 0, nil, nil, 0, 0, 0
+function seek_battle(pad)
+  if state == "ready" then
+    home_x, home_y = rd(0x3a), rd(0x3b); state = "walking"; t0 = frame - 300
+  end
+  if rd(0x6c4e) == 1 then return true end
+  if rd(0x45) ~= 1 then shot("left_overworld"); finish(1, string.format("hop %d walked into map %d", hop, rd(0x45))) end
+  local a = frame - t0
+  if a >= 300 then
+    hop = hop + 1
+    if hop > #HOPS then finish(1, "no battle at any of " .. #HOPS .. " spots") end
+    local x = math.max(1, math.min(118, home_x + HOPS[hop][1]))
+    local y = math.max(1, math.min(118, home_y + HOPS[hop][2]))
+    place(x, y); t0 = frame; spot_x, last_x, still = x, x, 0
+  elseif a > 20 then
+    local x = rd(0x3a)
+    if x == last_x then still = still + 1 else still = 0; last_x = x end
+    if still > 60 then t0 = frame - 300
+    elseif x >= spot_x then pad.left = true else pad.right = true end
+  end
+  return false
+end

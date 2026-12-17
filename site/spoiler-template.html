@@ -1078,6 +1078,7 @@ function renderOverview() {
   const mechRow = (label, valHtml, isMod = false) =>
     `<div class="mech-row ${isMod ? 'mod' : ''}"><span class="mk">${esc(label)}</span><span class="mv">${valHtml}</span></div>`;
 
+  const torchCrit = D.meta.torchCrits && D.meta.critMode !== 0;   // Never: torch_roll never crits either
   const critExtras = [
     D.meta.critDl1 ? `<span class="tag dl">DL1</span>` : "",
     D.meta.critDl2 ? `<span class="tag dl">DL2</span>` : "",
@@ -1137,7 +1138,7 @@ function renderOverview() {
     <div class="mech-grid">
       <div class="mech-card">
         <h3><span>Combat &amp; Movement</span><button type="button" class="xlink" style="font-size:12px;color:var(--soft)" data-jump-tab="bestiary">Bestiary &rarr;</button></h3>
-        ${mechRow("Crit Rate", `${esc(critDesc())} ${critExtras}${D.meta.torchCrits ? ` <span class="tag">+ Torches</span>` : ""}`, D.meta.critMode !== 1 || D.meta.critDl1 || D.meta.critDl2)}
+        ${mechRow("Crit Rate", `${esc(critDesc())} ${critExtras}${torchCrit ? ` <span class="tag">+ Torches</span>${rolledTag("Torches in Battle")}` : ""}`, D.meta.critMode !== 1 || D.meta.critDl1 || D.meta.critDl2 || torchCrit)}
         ${mechRow("Run Mechanics", `${esc(RUN_MECH[D.meta.runMechanics] || "?")} ${runExtras}`, D.meta.runMechanics !== 0 || D.meta.altRunning || D.meta.runBank)}
         ${mechRow("Flute Scope", `${esc(FLUTE_SCOPE[D.meta.fluteScope] || "?")} ${rolledTag("Flute Is For")}`, D.meta.fluteScope !== 0)}
         ${mechRow("Bonk Damage", `${esc(bonkDesc())} ${rolledTag("Bonk Damage")}`, D.meta.damageBonks !== 0)}
@@ -2446,7 +2447,7 @@ function renderBestiary() {
         <option value="casters">Has Spell / Breath</option>
       </select>
       <button type="button" class="btn sm subtle" id="bs-reset">Reset Filter</button>
-      <span class="pill" style="font-size:13px">Crit <b>${esc(critDesc().split("(")[0].trim())}</b></span>
+      <span class="pill" style="font-size:13px">Crit <b>${esc(critDesc().split("(")[0].trim())}${D.meta.torchCrits && D.meta.critMode !== 0 ? " + Torches" : ""}</b></span>
       <span class="pill" style="font-size:13px">Run <b>${esc(RUN_MECH[D.meta.runMechanics] || "Vanilla")}</b></span>
       <span class="pill" style="font-size:13px">Flute <b>${esc(FLUTE_SCOPE[D.meta.fluteScope] || "Golem only")}</b></span>
       <span class="count-lbl" id="bs-count"></span>
@@ -2955,7 +2956,7 @@ function buildPlainText() {
   if (D.meta.apMode) lines.push(`Archipelago Slot: ${D.meta.apSlot || '(unspecified)'}`);
   lines.push(`Map: ${D.meta.biome ? D.meta.biome + " (" + D.meta.mapSize + ")" : D.meta.mapMode}`);
   lines.push(`Gold Chests: ${D.meta.goldMin}-${D.meta.goldMax} G | Max Keys: ${D.meta.maxKeys} | Max Herbs: ${D.meta.maxHerbs}`);
-  lines.push(`Crit Chance: ${critDesc()} | Build Mode: ${BUILD_MODE[D.meta.buildMode]} | Flute: ${D.special.fluteSong}`);
+  lines.push(`Crit Chance: ${critDesc()}${D.meta.torchCrits && D.meta.critMode !== 0 ? " (Torches and Fairy Water too)" : ""} | Build Mode: ${BUILD_MODE[D.meta.buildMode]} | Flute: ${D.special.fluteSong}`);
   const onFlags = D.flags.filter(f => f.on).map(f => `${f.name}: ${f.value}${f.rolled ? ' (*ROLLED)' : ''}`);
   if (onFlags.length) {
     lines.push("");

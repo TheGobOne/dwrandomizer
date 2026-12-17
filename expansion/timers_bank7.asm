@@ -269,16 +269,16 @@ pc_close:
 
 ; Far call from torch_hit (bank_3_patch.asm), A = torch or Fairy Water damage. Carry set on a crit, A kept.
 ; Same chance as the sword ($E624: and #mask, ora #$xx for Never, or cmp $c9 for AG/256), and on the Dragonlord only
-; when the Crit DL1 or Crit DL2 flag lets the sword crit him.
+; when the DL1 Crits or DL2 Crits flag lets the sword crit him.
 torch_roll:
     pha
     lda $e0
-    cmp #$26            ; Dragonlord, form 1: only when Crit DL1 cleared the sword's branch ($E61A = 0)
+    cmp #$26            ; Dragonlord, form 1: only when DL1 Crits cleared the sword's branch ($E61A = 0)
     bne +
     lda $e61a
     bne @no
 +   lda $e0
-    cmp #$27            ; Dragonlord, form 2: only when Crit DL2 cleared it ($E61E = 0)
+    cmp #$27            ; Dragonlord, form 2: only when DL2 Crits cleared it ($E61E = 0)
     bne +
     lda $e61e
     bne @no

@@ -1,0 +1,52 @@
+-- Torch and Fairy Water crits through the real bank 7 far call. Needs an "overworld" ROM with Torches in
+-- Battle on and no Permanent Repel. Env: T_HIT = torch_hit address (expansion.h TORCH_HIT, hex),
+-- T_ITEM = 1 torch or 2 Fairy Water, T_CRIT = 1 (the sword crit check patched to always crit) or 0 (never).
+-- Throws the item in an overworld fight and checks: torch_hit ran once, the crit path ran T_CRIT times, the
+-- damage reaching $E694 is double (crit) or equal (no crit), and no DL2 "DMG" box was drawn.
+dofile(os.getenv("T_DIR") .. "/common.lua")
+local HIT = tonumber(os.getenv("T_HIT"), 16)
+local ATK = tonumber(os.getenv("T_ATK"), 16)
+local atks = 0
+local ITEM, CRIT = tonumber(os.getenv("T_ITEM")), tonumber(os.getenv("T_CRIT"))
+local battle_at, hits, crits, a_hit, a_out = nil, 0, 0, nil, nil
+-- $E624/$E625: the sword's crit check (and #mask / ora #n). File offset of the fixed bank: last 16 KB of PRG.
+local fixed = emu.getMemorySize(emu.memType.nesPrgRom) - 0x4000
+emu.write(fixed + 0x2624, CRIT == 1 and 0x29 or 0x09, emu.memType.nesPrgRom)
+emu.write(fixed + 0x2625, CRIT == 1 and 0x00 or 0x01, emu.memType.nesPrgRom)
+emu.addMemoryCallback(function() hits = hits + 1; a_hit = emu.getState()["cpu.a"] end, emu.callbackType.exec, HIT, HIT)
+emu.addMemoryCallback(function() if hits == 0 then atks = atks + 1 end end, emu.callbackType.exec, ATK, ATK)   -- throws before torch_hit
+emu.addMemoryCallback(function() crits = crits + 1 end, emu.callbackType.exec, HIT + 5, HIT + 5)   -- after brk (3), bcc (2)
+emu.addMemoryCallback(function() if hits > 0 and not a_out then a_out = emu.getState()["cpu.a"] end end,
+  emu.callbackType.exec, 0xe694, 0xe694)
+
+emu.addEventCallback(function()
+  frame = frame + 1
+  local pad = {}
+  if frame > 30000 then finish(1, "timeout in state " .. state) end
+  if state ~= "ready" and state ~= "walking" then boot(pad, 1)
+  elseif not battle_at then
+    if seek_battle(pad) then battle_at = frame end
+  else
+    local a = frame - battle_at
+    if a == 90 then wr(0xc1, ITEM); wr(0xc2, 0); wr(0xc3, 0); wr(0xc4, 0); wr(0xe2, 250) end
+    if a == 200 then wr(0xe2, 250) end
+    -- FIGHT/SPELL/RUN/ITEM window: right, down, down lands on ITEM; A opens the list, A uses the only item
+    if a >= 120 and a < 124 then pad.right = true end
+    if a >= 160 and a < 164 then pad.down = true end
+    if a >= 180 and a < 184 then pad.down = true end
+    if a >= 200 and a < 204 then pad.a = true end
+    if a >= 270 and a < 274 then pad.a = true end
+    if a == 420 then shot("throw") end
+    if a == 700 then
+      say(string.format("hits %d crits %d A in %s out %s", hits, crits, tostring(a_hit), tostring(a_out)))
+      if hits ~= 1 then finish(1, "the item never reached torch_hit") end
+      if atks ~= 1 then finish(1, "attack counter ran " .. atks .. " times before the hit, want 1") end
+      if crits ~= CRIT then finish(1, "crit path ran " .. crits .. " times, want " .. CRIT) end
+      local want = CRIT == 1 and (a_hit * 2) & 0xff or a_hit
+      if a_out ~= want then finish(1, "damage out " .. tostring(a_out) .. ", want " .. want) end
+      if nt_has(txt("DMG")) then finish(1, "DL2 damage box drawn in a normal fight") end
+      finish(0, "item " .. ITEM .. " crit " .. CRIT .. " ok")
+    end
+  end
+  emu.setInput(pad, 0)
+end, emu.eventType.inputPolled)

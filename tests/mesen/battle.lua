@@ -9,6 +9,7 @@ dofile(os.getenv("T_DIR") .. "/common.lua")
 local HOPS = { {-3, 0}, {3, 0}, {0, -3}, {0, 3}, {-6, 2}, {6, -2}, {-2, -6}, {2, 6}, {-9, 0}, {9, 0},
   {0, -9}, {0, 9}, {-12, 5}, {12, -5}, {-5, -12}, {5, 12} }
 local hop, home_x, home_y, battle_at = 0, nil, nil, nil
+local HOLD = tonumber(os.getenv("T_HOLD") or "90")   -- frames into the fight before the screenshot and check
 local spot_x, last_x, still = 0, 0, 0
 
 emu.addEventCallback(function()
@@ -45,8 +46,12 @@ emu.addEventCallback(function()
         elseif x >= spot_x then pad.left = true else pad.right = true end
       end
     end
-  elseif frame - battle_at == 90 then
-    shot("battle"); finish(0, "battle screenshot saved")
+  elseif frame - battle_at == HOLD then
+    shot("battle")
+    -- With T_HOLD set, the command window must be up: a bad patch in the battle code (2026-12-16, torches off)
+    -- reset to the title, where RAM such as $45 and $6C4E keeps its old values, so the screen is what is checked.
+    if os.getenv("T_HOLD") and not nt_has(txt("FIGHT")) then finish(1, "no FIGHT command " .. HOLD .. " frames into the fight") end
+    finish(0, "battle screenshot saved")
   end
   emu.setInput(pad, 0)
 end, emu.eventType.inputPolled)
