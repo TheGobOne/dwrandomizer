@@ -5,6 +5,7 @@
   docs/release-<version>.md exists.
 - common/spoiler_template.h matches what tools/build_spoiler_template.py makes from site/spoiler-template.html.
 - a page that shows "Ctrl+K" in its text has a Ctrl+K keydown handler (#245 shipped the hint with no handler).
+- the notes of the current release (1.8 on) have no Gob Standard, code names, addresses, finding numbers or backticks.
 """
 import importlib.util
 import os
@@ -35,6 +36,24 @@ def script_errors(html, name):
             if run.returncode:
                 errors.append(f"{name} script {i}: {run.stderr.strip()[:600]}")
     return errors
+
+
+
+# What a player's release notes must not hold (1.8 guardrail: notes list only what players saw, in plain words).
+# Notes from 1.8 on only: released entries are frozen, and the older ones use these words.
+NOTES_BANNED = [
+    (r"Gob Standard", "a Gob Standard change (it is never in the notes)"),
+    (r"\b[a-z]+(?:_[a-z0-9]+)+\b", "a snake_case code name"),
+    (r"\b[A-Za-z_][A-Za-z0-9_]*\(\)", "a function name"),
+    (r"\$[0-9A-Fa-f]{2,4}\b", "a ROM address"),
+    (r"#\d{2,}\b", "a finding number"),
+    (r"`", "code formatting"),
+    (r"\b(?:second|third|first) form\b", "a spelled-out number (write 2nd form)"),
+]
+
+
+def notes_problems(text):
+    return [f"{why}: {m.group(0)!r}" for pattern, why in NOTES_BANNED for m in re.finditer(pattern, text)]
 
 
 class ReleaseLint(unittest.TestCase):
@@ -74,6 +93,22 @@ class ReleaseLint(unittest.TestCase):
         }
         self.assertEqual({k: v for k, v in found.items() if v != version}, {}, f"dwr.h says {version}")
         self.assertTrue(os.path.exists(os.path.join(ROOT, "docs", f"release-{version}.md")), f"docs/release-{version}.md")
+
+    def test_release_notes_are_plain(self):
+        version = re.search(r'#define DWR_VERSION "TheGobOne Remix v([0-9.]+)"', read("common", "dwr.h")).group(1)
+        if tuple(int(x) for x in version.split(".")) < (1, 8):
+            self.skipTest("the notes rule starts with 1.8")
+        site = read("site", "index.html")
+        entry = re.search(r"const CHANGELOG=\[\s*\{id:'[^']*',title:'Version [0-9.]+',notes:\[(.*?)\n  \]\}", site, re.S).group(1)
+        changelog = re.search(r"^# " + re.escape(version) + r" .*?(?=^# |\Z)", read("CHANGELOG.md"), re.M | re.S).group(0)
+        found = {name: notes_problems(text) for name, text in (("docs/release-" + version + ".md", read("docs", f"release-{version}.md")),
+                                                               ("CHANGELOG.md", changelog), ("site CHANGELOG", entry))}
+        self.assertEqual({k: v for k, v in found.items() if v}, {})
+
+    def test_notes_lint_catches_what_it_bans(self):
+        bad = "Gob Standard now has 4 flags. Fixed follow_warp() and the $D3BF block (#290) in `dwr.c` for the second form."
+        self.assertEqual(len(notes_problems(bad)), 8)   # the 2 backticks count apart
+        self.assertEqual(notes_problems("Torch and Fairy Water Crits can crit the Dragonlord's 2nd form."), [])
 
     def test_spoiler_header_is_fresh(self):
         spec = importlib.util.spec_from_file_location("bst", os.path.join(ROOT, "tools", "build_spoiler_template.py"))

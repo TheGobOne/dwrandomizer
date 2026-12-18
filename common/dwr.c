@@ -111,6 +111,46 @@ static void ledger_check(const uint8_t *content)
 #define ledger_take(content, at, n) ((void)0)
 #define ledger_check(content) ((void)0)
 #endif
+#ifdef DWR_LEDGER
+
+/* The 1.8 release guardrail "a later pass re-checks what earlier passes built", as a debug build check: a layout
+ * that breaks one of these stops the build, so a test over many seeds finds it. Players' builds skip it. */
+static void layout_check(dw_rom *rom)
+{
+    char why[112];
+    int i, k;
+
+    for (i = 0; i < CHEST_COUNT; i++)   /* DW1 tracks opened chests by (x, y) only, until the hero is back outside */
+        for (k = i + 1; k < CHEST_COUNT; k++)
+            if (rom->chests[i].x == rom->chests[k].x && rom->chests[i].y == rom->chests[k].y) {
+                snprintf(why, sizeof(why), "Layout: chests %d and %d share (%d, %d).", i, k, rom->chests[i].x, rom->chests[i].y);
+                dwr_give_up(why);
+            }
+    for (i = SLIME; i <= RED_DRAGON; i++)   /* the Repel check reads this copy of the strengths */
+        if (rom->repel_table[i] != rom->enemies[i].str) {
+            snprintf(why, sizeof(why), "Layout: repel_table[%d] is %d, the enemy's strength is %d.", i, rom->repel_table[i], rom->enemies[i].str);
+            dwr_give_up(why);
+        }
+    for (i = 0; i < 51; i++) {   /* a warp that lands in a cave floor or leaves one stands on a stairs tile */
+        const dw_warp *ends[2] = { &rom->map.warps_from[i], &rom->map.warps_to[i] };
+
+        for (k = 0; k < 2; k++) {
+            dw_dungeon_tile t;
+
+            if (ends[k]->map < CHARLOCK_CAVE_1 || ends[k]->map > ERDRICKS_CAVE_2)
+                continue;
+            t = get_dungeon_tile(rom, (dw_map_index)ends[k]->map, ends[k]->x, ends[k]->y);
+            if (t != DUNGEON_TILE_STAIRS_UP && t != DUNGEON_TILE_STAIRS_DOWN) {
+                snprintf(why, sizeof(why), "Layout: warp %d %s (map %d, %d, %d) is not on stairs.", i, k ? "to" : "from",
+                        ends[k]->map, ends[k]->x, ends[k]->y);
+                dwr_give_up(why);
+            }
+        }
+    }
+}
+#else
+#define layout_check(rom) ((void)0)
+#endif
 static int search_free_space_raw(uint8_t *content, uint16_t start, uint16_t end, uint16_t n);
 
 /* The [ and ] are actually opening/closing quotes. The / is .'. = is .. */
@@ -7052,6 +7092,7 @@ static uint64_t dwr_randomize_once(const char* input_file, uint64_t seed, char *
     noir_mode(rom);
     add_reset_stubs(rom);
     ledger_check(rom->content);
+    layout_check(rom);
 
     no_space_handler = NULL;
 
