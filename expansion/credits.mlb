@@ -424,6 +424,7 @@ NesPrgRom:1C12C:@regs
 NesPrgRom:1C146:game_start
 NesPrgRom:1C29A:start_dwr_credits
 NesPrgRom:1C29E:inc_attack_ctr
+NesPrgRom:1C2A1:inc_attack_quiet
 NesPrgRom:1C2A5:inc_crit_ctr
 NesPrgRom:1C2AC:inc_miss_ctr
 NesPrgRom:1C2B3:inc_dodge_ctr

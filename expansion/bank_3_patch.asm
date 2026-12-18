@@ -19,8 +19,9 @@ start_dwr_credits:
     beq exec_expansion_sub
 
 inc_attack_ctr:
-    brk
+    brk                 ; the vanilla swing sound at $E605 (A = #$89 there)
     hex 04 17
+inc_attack_quiet:       ; torch and Fairy Water throws: no sound, A holds no sound id there (it stopped the music)
     lda #2
     bne exec_counter_sub    ; tail call, 2 bytes and 12 cycles less than jsr + rts
 
@@ -138,7 +139,7 @@ torch_in_battle:
     jsr $e04b           ; remove the item from inventory
     jsr $c7c5           ; show the "hurled a torch" message
     hex 29
-    jsr inc_attack_ctr  ; a throw counts as an attack (#288)
+    jsr inc_attack_quiet ; a throw counts as an attack (#288)
     lda $e0
     cmp #$10            ; are we fighting a metal slime?
     bne ++              ; no, go to higher damage
@@ -160,7 +161,7 @@ torch_in_battle:
     jsr $e04b           ; remove the item from inventory
     jsr $c7c5           ; show the "sprinked fairy water" message
     hex 2a
-    jsr inc_attack_ctr  ; a throw counts as an attack (#288)
+    jsr inc_attack_quiet ; a throw counts as an attack (#288)
     lda $e0
     cmp #$10            ; metal slime
     beq -
