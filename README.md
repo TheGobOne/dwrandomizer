@@ -1,7 +1,7 @@
 <div align="center">
 
 <a href="https://thegobone.github.io/dwrandomizer/">
-  <img src="docs/assets/banner.svg" alt="Dragon Warrior Randomizer - TheGobOne Remix v1.7.4" width="920">
+  <img src="docs/assets/banner.svg" alt="Dragon Warrior Randomizer - TheGobOne Remix v1.8" width="920">
 </a>
 
 <br>
@@ -23,7 +23,7 @@
 
 **A feature-packed NES *Dragon Warrior* randomizer remix — playable right in your browser.**
 
-[Visual Themes](#visual-themes--built-in-music) · [Highlights](#remix-highlights) · [Quick Start](#quick-start) · [All 25 Features](#all-25-remix-features) · [Technical Notes](#technical-notes--known-issues) · [Credits](#credits--license)
+[Visual Themes](#visual-themes--built-in-music) · [Highlights](#remix-highlights) · [Quick Start](#quick-start) · [All 29 Features](#all-29-remix-features) · [Technical Notes](#technical-notes--known-issues) · [Credits](#credits--license)
 
 <br>
 
@@ -47,8 +47,9 @@
   <img src="docs/assets/divider.svg" alt="" width="920">
 </div>
 
-## <img src="site/sprites/Red%20Slime.png" width="24" alt=""> What's New in v1.7.4
+## <img src="site/sprites/Red%20Slime.png" width="24" alt=""> What's New in v1.8
 
+- **v1.8 — Battle & Gwaelin QoL flags + stability pass:** 4 new Remix flags (**Torch and Fairy Water Crits**, **DL2 Damage Box**, **Princess Coordinates**, and **X Search Spot**), Gob Standard updated to 45 letters with all 4 on, Random Theme Music plays the rolled theme's music over a loaded pack (falling back on Classic/Winter), Archipelago rejects No Numbers, plus fixes across 6502 audio/timers, dungeons/stairs/chests, custom music, spoiler log, and Archipelago. → [Release Notes](docs/release-1.8.md)
 - **v1.7.4 — Real theme tiles:** DW2, DW3 and DW4 use the real game tiles for the overworld, towns and stairs, DW2 and DW3 towns are white on black, and towns blend into the ground they sit on in more themes. → [Release Notes](docs/release-1.7.4.md)
 - **v1.7.3 — Final Fantasy themes:** Final Fantasy I and II themes with their own music, more accurate DW2 and DW3 themes, and a bridge fix. → [Release Notes](docs/release-1.7.3.md)
 - **v1.7.2 — Patch:** Running away from a battle no longer keeps the battle timer running (every seed gets a new checksum), Classic keeps the Dragon Warrior look on the Zelda II map, Theme Music can be Random, Randomize Flute Music is gameplay again, and Open Charlock keeps places out of Charlock's moat. → [Release Notes](docs/release-1.7.2.md)
@@ -229,10 +230,10 @@ Follow **[docs/ARCHIPELAGO_SETUP.md](docs/ARCHIPELAGO_SETUP.md)** for full setup
   <img src="docs/assets/divider.svg" alt="" width="920">
 </div>
 
-## <img src="site/sprites/Metal%20Slime.png" width="24" alt=""> All 25 Remix Features
+## <img src="site/sprites/Metal%20Slime.png" width="24" alt=""> All 29 Remix Features
 
 <details>
-<summary><strong>Click to expand the full 25-feature table</strong> (every fork + remix option is documented in <code>docs/FLAGS.md</code>)</summary>
+<summary><strong>Click to expand the full 29-feature table</strong> (every fork + remix option is documented in <code>docs/FLAGS.md</code>)</summary>
 
 <br>
 
@@ -256,6 +257,10 @@ Follow **[docs/ARCHIPELAGO_SETUP.md](docs/ARCHIPELAGO_SETUP.md)** for full setup
 | **Fast Hills** | A step onto a hill takes as long as a step onto grass. |
 | **No Sword in Charlock** | Erdrick's Sword is never in a chest in Charlock Castle. |
 | **Bigger Radiant** | Radiant's full radius-7 light lasts 160 steps before shrinking (twice the original 80) and starts growing from radius 5 in a cave instead of 3. |
+| **Torch and Fairy Water Crits** | Thrown Torches and Fairy Water can land critical hits using the hero's sword crit chance (requires Torches in Battle; Dragonlord only when DL1/DL2 Crits allow it). |
+| **DL2 Damage Box** | Shows a live total-damage box in the corner during the Dragonlord's second form (and when disguised). |
+| **Princess Coordinates** | Once Gwaelin is returned home, standing still on the overworld shows your N/S and E/W distance from Tantegel below the stats window (removes Gwaelin's Love). |
+| **X Search Spot** | Once Gwaelin is returned home, marks the overworld search spot on the map with a `?` block (removes Gwaelin's Love). |
 | **Zelda II Map** | Uses the Zelda II overworld map. Cannot combine with Generated Map. |
 | **Shuffle** | Lite or Deep shuffle of towns and caves on the Vanilla or Zelda II map, plus Lock Tantegel. Cannot combine with Generated Map. |
 | **Disable Cursor Blink** | Keeps the menu cursor arrow solid instead of blinking. |

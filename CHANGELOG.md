@@ -1,3 +1,15 @@
+# 1.8 - Battle and Gwaelin QoL flags, stability fixes #
+
+* 4 new Remix flags (with 45-letter flag codes; Gob Standard turns all 4 on):
+  * Torch and Fairy Water Crits: thrown Torches and Fairy Water can crit like the sword (needs Torches in Battle; Dragonlord only with DL1/DL2 Crits).
+  * DL2 Damage Box: shows total damage dealt to Dragonlord's second form in a corner box.
+  * Princess Coordinates: shows N/S and E/W distance from Tantegel under the pop-up stats window once Gwaelin is returned home.
+  * X Search Spot: marks the overworld search spot on the map once Gwaelin is returned home.
+* Gwaelin's Love is removed only when Princess Coordinates or X Search Spot is on (Cursed Princess still keeps it).
+* Theme: Random with Theme Music on now plays the rolled theme's soundtrack even when a custom music pack is loaded, falling back to the pack only on Classic or Winter.
+* Archipelago now rejects No Numbers, adds client RAM/mail/inventory/herb/key safety guards, quotes YAML slot names on the site, and prefers CLI stderr on patch failure.
+* Fixes: Torch and Fairy Water throws keep battle music playing; Stair Shuffle duplicate Charlock warp and Swamp Cave key double-count; dungeon rotation chest overlaps, chest bin cap, and Repel table cap; custom music opening-note mute on vanilla jingles/stings, APU square register write, and 256-row/grouped pack picking; Free Charlock + Princess Coordinates; atomic timer snapshots; fixed-bank jump chain padding; and spoiler/site search fixes.
+
 # 1.7.4 - Real tiles for more themes #
 
 * DW2, DW3 and DW4 themes use the real game tiles for the overworld, towns and stairs. The DW2 forest is a 4-tile block, as in the original.
