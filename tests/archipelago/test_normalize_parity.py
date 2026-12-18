@@ -26,7 +26,7 @@ _spec.loader.exec_module(F)
 EXE = os.environ.get("DWR_EXE") or next((p for p in (os.path.join(ROOT, "build", "dwrandomizer.exe"), os.path.join(ROOT, "build", "dwrandomizer"))
             if os.path.exists(p)), None)
 ROM = os.environ.get("DWR_VANILLA", "C:/ROMs/vanilla/Dragon Warrior.nes")
-BASE = "IVIAAFSEKADQCIAACACYKYAAAAABKCAEAAIBQAEM74QW"   # Gob Standard
+BASE = "IVIAAFSEKADQCIAACACYKYAAAAABKCAEAAIBQAEM74QX4"   # Gob Standard
 
 # (label, byte, mask, value): the value is written into the masked bits of the byte.
 CASES = [
@@ -38,7 +38,7 @@ CASES = [
     ("Crit Chance 6", 17, 0x70, 0x60), ("Crit Chance 7", 17, 0x70, 0x70),
     ("No Sword in Charlock 3", 27, 0xC0, 0xC0),
     ("Summer Sale 2", 13, 0x0C, 0x08), ("Summer Sale 3", 13, 0x0C, 0x0C),
-    ("Byte 27 spare bit", 27, 0x10, 0x10),
+    ("Byte 27 spare bit", 27, 0x01, 0x01),
     ("Biome 0x02", 2, 0x33, 0x02), ("Biome 0x22", 2, 0x33, 0x22),
     ("Biome byte 25 = 13", 25, 0xFF, 13), ("Biome byte 25 = 12", 25, 0xFF, 12),
     ("Map Shuffle 3 (invalid)", 26, 0x0C, 0x0C),
@@ -65,12 +65,13 @@ def with_value(code, index, mask, value):
             if m & (0x80 >> bit):
                 bits[i * 8 + bit] = 1 if v & (0x80 >> bit) else 0
     bits += [0] * (-len(bits) % 5)
-    while len(bits) < (index + 1) * 8:   # byte 27 is past the end of the 44 letter code
+    while len(bits) < (index + 1) * 8:   # byte 27 is past the end of a 44 letter code
         bits += [0] * 5
     put(index, mask, value)
     if index == 2:
         put(25, 0xFF, 0)
-    del bits[max(220, len(code) * 5):]   # a 44 letter code holds 220 bits; the padding above is all zero past them
+    # A 44 letter code holds 220 bits, a 45 letter one (the low bits of byte 27) 225; the padding is zero past them.
+    del bits[max(225 if index == 27 and mask & 0x0F else 220, len(code) * 5):]
     return "".join(F.BASE32[int("".join(map(str, bits[i:i + 5])), 2)] for i in range(0, len(bits), 5))
 
 

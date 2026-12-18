@@ -1425,6 +1425,10 @@ static void emit_flags_json(sbuf *sb, dw_rom *rom)
     emit_flag(sb, &first, "Features", "Auto Stairs", AUTO_STAIRS(rom) ? "On" : "Off", AUTO_STAIRS(rom) != 0, FALSE);
     emit_flag(sb, &first, "Features", "Auto Doors", AUTO_DOORS(rom) ? "On" : "Off", AUTO_DOORS(rom) != 0, FALSE);
     emit_flag(sb, &first, "Features", "Bigger Radiant", BIGGER_RADIANT(rom) ? "On" : "Off", BIGGER_RADIANT(rom) != 0, FALSE);
+    emit_flag(sb, &first, "Features", "Torch and Fairy Water Crits", rom->torch_crits ? "On" : "Off", rom->torch_crits != 0, FALSE);
+    emit_flag(sb, &first, "Features", "DL2 Damage Box", rom->dl2_box_placed ? "On" : "Off", rom->dl2_box_placed != 0, FALSE);
+    emit_flag(sb, &first, "Features", "Princess Coordinates", rom->pc_placed ? "On" : "Off", rom->pc_placed != 0, FALSE);
+    emit_flag(sb, &first, "Features", "X Search Spot", rom->x_spot_placed ? "On" : "Off", rom->x_spot_placed != 0, FALSE);
     emit_flag(sb, &first, "Features", "NPC Guillotine", NPC_GUILLOTINE(rom) ? "On" : "Off", NPC_GUILLOTINE(rom) != 0, FALSE);
 
     /* Monsters */

@@ -333,9 +333,9 @@ typedef struct {
     uint8_t *content;
     uint8_t *expansion;
     /* 40 characters for the 25 original bytes, 42 when byte 25 (the biome number) or the top 2 bits of
-     * byte 26 are set, 44 when any other bit of byte 26 is. */
-    unsigned char flags_encoded[45];
-    /* 27 flag bytes. Decoding 44 characters also writes 4 spare bits into flags[27]. */
+     * byte 26 are set, 44 when any other bit of byte 26 is, 45 for the low bits of byte 27. */
+    unsigned char flags_encoded[46];
+    /* 28 flag bytes. Byte 27 holds No Sword in Charlock, Bigger Radiant and the 4 REMIX info and crit flags. */
     uint8_t flags[28];
     uint8_t chest_access[31];
     uint64_t seed;
@@ -358,6 +358,8 @@ typedef struct {
     dw_map_index princess_map;
     /* Set by torch_crits() when torch and Fairy Water crits went in; the spoiler reads it. */
     uint8_t torch_crits;
+    /* 1 when the feature's code and room were written (not just flagged on): the spoiler reads these. */
+    uint8_t dl2_box_placed, pc_placed, x_spot_placed;
 } dw_rom;
 
 typedef enum {

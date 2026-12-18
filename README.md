@@ -219,7 +219,7 @@ Leave out `flags` to use the default set, and leave out `seed` for a random one.
 dwrandomizer --theme dw4 --encounters low --bank-level easy --music pack.json5 dw.nes out/
 ```
 
-Flag codes are **40, 42, or 44 letters** (`A-Z` and `2-7`), depending on active flags; other lengths are refused. Run `dwrandomizer` with no arguments to list all options and sprite names, or browse **[docs/FLAGS.md](docs/FLAGS.md)** ([Biome codes](docs/FLAGS.md#biome) · [CLI options](docs/FLAGS.md#command-line-options)).
+Flag codes are **40, 42, 44, or 45 letters** (`A-Z` and `2-7`), depending on active flags; other lengths are refused. Run `dwrandomizer` with no arguments to list all options and sprite names, or browse **[docs/FLAGS.md](docs/FLAGS.md)** ([Biome codes](docs/FLAGS.md#biome) · [CLI options](docs/FLAGS.md#command-line-options)).
 
 ### 3. Archipelago Multiworld
 

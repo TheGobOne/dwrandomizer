@@ -673,7 +673,7 @@ def _load_world():
 
 class SlotData(unittest.TestCase):
     """The world's slot data and the client's log line use the same key."""
-    GOB_STANDARD = "IVIAAFSEKADQCIAACACYKYAAAAABKCAEAAIBQAEM74QW"
+    GOB_STANDARD = "IVIAAFSEKADQCIAACACYKYAAAAABKCAEAAIBQAEM74QX4"
 
     @classmethod
     def setUpClass(cls):

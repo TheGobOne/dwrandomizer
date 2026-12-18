@@ -39,7 +39,7 @@ class RejectedFlags(unittest.TestCase):
         self.assertEqual(site_bits, apworld_bits)
 
 
-GOB_STANDARD = "IVIAAFSEKADQCIAACACYKYAAAAABKCAEAAIBQAEM74QW"
+GOB_STANDARD = "IVIAAFSEKADQCIAACACYKYAAAAABKCAEAAIBQAEM74QX4"
 
 
 def with_bits(code, byte, mask, value):
@@ -95,7 +95,7 @@ def _with(code, byte, clear, value):
 
 
 class UnknownValues(unittest.TestCase):
-    GOB = "IVIAAFSEKADQCIAACACYKYAAAAABKCAEAAIBQAEM74QW"
+    GOB = "IVIAAFSEKADQCIAACACYKYAAAAABKCAEAAIBQAEM74QX4"
 
     def test_a_normal_code_has_none(self):
         self.assertEqual(flags.unknown_values(self.GOB), [])
@@ -124,7 +124,7 @@ class UnknownValues(unittest.TestCase):
         self.assertEqual(flags.unknown_values(self.GOB), [])   # the Gob preset has a biome in byte 25
 
     def test_invalid_lengths_rejected(self):
-        for bad_len in (39, 41, 43, 45):
+        for bad_len in (39, 41, 43, 46):
             with self.assertRaises(ValueError):
                 flags.decode("A" * bad_len)
 
@@ -163,8 +163,8 @@ class HandCopies(unittest.TestCase):
         ap = re.search(r'default = "([A-Z2-7]+)"\s*#\s*Gob Standard', options).group(1)
         doc = open(os.path.join(ROOT, "docs", "ARCHIPELAGO_SETUP.md"), encoding="utf-8").read()
         self.assertEqual(site, ap)
-        # every 44-letter code in the doc is a Gob Standard copy, so each one must match
-        copies = re.findall(r"(?<![A-Z2-7])[A-Z2-7]{44}(?![A-Z2-7])", doc)
+        # every 44 or 45 letter code in the doc is a Gob Standard copy, so each one must match
+        copies = re.findall(r"(?<![A-Z2-7])[A-Z2-7]{44,45}(?![A-Z2-7])", doc)
         self.assertGreaterEqual(len(copies), 3)
         self.assertEqual(set(copies), {ap})
 

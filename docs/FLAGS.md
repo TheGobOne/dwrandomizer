@@ -58,7 +58,7 @@ Needs Map Style: Generated. Chooses the shape of the generated overworld. The ch
 - Fjords: a round continent cut by branching sea inlets.
 - Random: picks one of the 13.
 
-Random, Lake, Earth, Westeros and later biomes are stored in a 26th flag byte, so their flag codes are at least 42 characters, or 44 when any option stored in the 27th or 28th flag byte is on (Fast Hills, Auto Doors, the Zelda II map options, No Sword in Charlock, Bigger Radiant and others). Codes for the first four biomes stay 40 characters. A 40 letter code with Biome set to Random is read as the new Random by both the website and the command line: it becomes a 42 letter code that picks from all 13. Seeds made with such a code on an older command line picked from the first 4, so their maps can differ.
+Random, Lake, Earth, Westeros and later biomes are stored in a 26th flag byte, so their flag codes are at least 42 characters, or 44 when any option stored in the 27th or 28th flag byte is on, and 45 when DL2 Damage Box, Princess Coordinates or X Search Spot is on (Fast Hills, Auto Doors, the Zelda II map options, No Sword in Charlock, Bigger Radiant and others). Codes for the first four biomes stay 40 characters. A 40 letter code with Biome set to Random is read as the new Random by both the website and the command line: it becomes a 42 letter code that picks from all 13. Seeds made with such a code on an older command line picked from the first 4, so their maps can differ.
 
 
 #### Safe Start ####
@@ -103,6 +103,22 @@ Erdrick's Sword is never in a chest in Charlock Castle. It works like No Armor i
 
 Radiant lights the full radius 7 circle for 160 steps before it starts to shrink, where the original lasts 80. The spell also starts growing from radius 5 in a cave instead of 3. It is the third bit of the 28th flag byte, so a code with it on is 44 characters.
 
+#### Torch and Fairy Water Crits ####
+
+Torches and Fairy Water thrown in battle can crit, with the same chance as the sword. They crit the Dragonlord only when DL1 Crits or DL2 Crits allows it for that form. Needs Torches in Battle. Off by default. It is the fourth bit of the 28th flag byte, so a code with it on is 44 characters. Command line: `--torch-crits on`.
+
+#### DL2 Damage Box ####
+
+In the fight with the Dragonlord's 2nd form, a box shows the total damage you have dealt. Off by default. It is in the low bits of the 28th flag byte, so a code with it on is 45 characters. Command line: `--dl2-box on`.
+
+#### Princess Coordinates ####
+
+Once Gwaelin is home, stopping on the overworld opens a small box under the stats window with how far you are from Tantegel, as N or S and E or W. It replaces Gwaelin's Love, so she no longer gives it. Cursed Princess leaves it out and keeps Love. Off by default. It is in the low bits of the 28th flag byte, so a code with it on is 45 characters. Command line: `--princess-coords on`.
+
+#### X Search Spot ####
+
+Once Gwaelin is home, the overworld search spot is marked on the map. Only the drawing changes: walking, fights and SEARCH see the real ground. It replaces Gwaelin's Love, so she no longer gives it (except with Cursed Princess). Off by default. It is in the low bits of the 28th flag byte, so a code with it on is 45 characters. Command line: `--x-spot on`.
+
 #### Zelda II Map ####
 
 The overworld is the Zelda II overworld map. Tantegel stands at the north palace, and the Dragon Warrior towns and caves stand on Zelda II towns and caves. It cannot go with Generated Map: on the site choose `Map Style: Zelda II`. It uses the 27th flag byte, so a code with it on is 44 characters. It also turns Big Swamp off, since the Zelda II map has no big swamp. Command line: `--z2-map on`.
@@ -126,7 +142,7 @@ Walking into a locked door opens it with a key, so there is no need to open the 
 
 #### Free Charlock ####
 
-Entering Charlock from the overworld puts you in the Dragonlord's room, beside him and facing him. Nothing starts by itself: talk to him when you are ready, and the usual dialogue and fight follow. Erdrick's Sword and Erdrick's Armor are never in a Charlock chest, since most of Charlock is skipped. Short Charlock, Easy Charlock, Three's Company, Cursed Princess, Radish Finish and Disguised Dragonlord are turned off and disabled while it is on. No Armor in Charlock and No Sword in Charlock are turned on and locked while it is on, on the website and in the generator. Because it forces No Sword in Charlock on, every Free Charlock code is 44 characters. On a very full ROM the build stops, as it does for other flags that need space. It is part of the checksum, along with Auto Return. Command line: `--free-charlock on`.
+Entering Charlock from the overworld puts you in the Dragonlord's room, beside him and facing him. Nothing starts by itself: talk to him when you are ready, and the usual dialogue and fight follow. Erdrick's Sword and Erdrick's Armor are never in a Charlock chest, since most of Charlock is skipped. Short Charlock, Easy Charlock, Three's Company, Cursed Princess, Radish Finish and Disguised Dragonlord are turned off and disabled while it is on. No Armor in Charlock and No Sword in Charlock are turned on and locked while it is on, on the website and in the generator. Because it forces No Sword in Charlock on, every Free Charlock code is at least 44 characters. On a very full ROM the build stops, as it does for other flags that need space. It is part of the checksum, along with Auto Return. Command line: `--free-charlock on`.
 
 
 #### Show Key & Herb Counter ####
@@ -240,7 +256,7 @@ Inn and key prices can now be shuffled or randomized (1G - 255G). If you sell a 
 
 #### Dragonlord Crits ####
 
-You can now allow critical hits against the Dragonlord. There is a separate flag for each of his two forms (`DL1 Crits`, `DL2 Crits`). Torches and Fairy Water thrown in battle (Torches in Battle) follow the same rules.
+You can now allow critical hits against the Dragonlord. There is a separate flag for each of his two forms (`DL1 Crits`, `DL2 Crits`). Torches and Fairy Water thrown in battle (Torch and Fairy Water Crits) follow the same rules.
 
 
 #### Crit Chance ####
@@ -519,6 +535,10 @@ Usage: `dwrandomizer [options] <rom_file> [flags [seed [sprite]]] <output_dir>`.
 | `--biome` | `continent` (Continents (Remix); `remix` or `"continents (remix)"` also work), `caldera`, `wasteland`, `riverlands`, `lake`, `earth`, `westeros`, `highlands`, `provinces`, `isles`, `serpent`, `labyrinth`, `fjords`, `random`. Needs Map Style: Generated |
 | `--no-sword` | `off`, `on` or `random`: No Sword in Charlock |
 | `--big-radiant` | `on` or `off`: Bigger Radiant |
+| `--torch-crits` | `on` or `off`: Torch and Fairy Water Crits (needs Torches in Battle) |
+| `--dl2-box` | `on` or `off`: DL2 Damage Box |
+| `--princess-coords` | `on` or `off`: Princess Coordinates |
+| `--x-spot` | `on` or `off`: X Search Spot |
 | `--free-charlock` | `on` or `off` |
 | `--auto-return` | `on` or `off` |
 | `--responsive-controls` | `on` or `off` |

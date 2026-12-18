@@ -1,6 +1,7 @@
 """Test ROM helper for the Mesen tests in this folder.
   python make_test_rom.py flags <code> <byte>=<and_mask>,<or_mask> ...  -> prints the new code (44 letters
-                                                                          when a byte from 25 on is set)
+                                                                          when a byte from 25 on is set, 45 for
+                                                                          the low bits of byte 27)
   python make_test_rom.py rom <in.nes> <out.nes> cave|overworld         -> the throne room stairs lead to
                                                                           the swamp cave or to Tantegel's
                                                                           overworld tile
@@ -31,7 +32,7 @@ def dec(code):
     return [int(bits[i:i + 8], 2) for i in range(0, len(bits), 8)]
 
 def enc(data, n):
-    bits = "".join(format(b, "08b") for b in data)[:n * 5]
+    bits = ("".join(format(b, "08b") for b in data) + "0000")[:n * 5]
     assert set("".join(format(b, "08b") for b in data)[n * 5:]) <= {"0"}
     return "".join(B32[int(bits[i:i + 5], 2)] for i in range(0, len(bits), 5))
 
@@ -40,7 +41,7 @@ if sys.argv[1] == "flags":
     for spec in sys.argv[3:]:
         i, masks = spec.split("="); a, o = masks.split(",")
         d[int(i)] = (d[int(i)] & int(a, 16)) | int(o, 16)
-    print(enc(d, 44 if any(d[25:]) else len(code)))
+    print(enc(d, 45 if d[27] & 0x0e else 44 if any(d[25:]) else len(code)))
 else:
     rom = bytearray(open(sys.argv[2], "rb").read())
     prg = rom[4] * 0x4000

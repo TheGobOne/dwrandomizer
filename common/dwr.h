@@ -63,13 +63,14 @@ extern const char *const dwr_biome_names[BIOME_COUNT];
 #define DISABLE_CURSOR_BLINK(x)   (x->flags[26] & 0x40)
 #define FAST_HILLS(x)             (x->flags[26] & 0x20)
 /* The bits of byte 26 that hold a flag. A new flag there goes in this mask, and in the site's check for
- * unused bits (site/index.html, oddBits). Byte 27: 44 characters reach only its top 4 bits (0xf0). */
+ * unused bits (site/index.html, oddBits). Byte 27: 44 characters reach only its top 4 bits (0xf0); its
+ * next 3 bits need a 45th character. */
 #define FLAGS_26_USED 0xff
-#define FLAGS_27_USED 0xe0
+#define FLAGS_27_USED 0xfe
 /* How long a flag code is for these 27 flag bytes: 40, or 42 when byte 25 or the top 2 bits of byte 26 are
  * set, or 44 when any other bit of byte 26 is. The site has the same rule (flags() in site/index.html). */
-/* Byte 27's top 4 bits fall in the 44th letter, the same rule as the site. */
-#define FLAG_CODE_LENGTH(raw)     ((((raw)[26] & 0x3f) || ((raw)[27] & 0xf0)) ? 44 : ((raw)[25] || (raw)[26]) ? 42 : 40)
+/* Byte 27's top 4 bits fall in the 44th letter and its next 3 in the 45th, the same rule as the site. */
+#define FLAG_CODE_LENGTH(raw)     (((raw)[27] & 0x0e) ? 45 : (((raw)[26] & 0x3f) || ((raw)[27] & 0xf0)) ? 44 : ((raw)[25] || (raw)[26]) ? 42 : 40)
 /* The other half of the Quick Spell pair. update_flags keeps it out of the maybe step. */
 #define FREE_CHARLOCK(x)          (x->flags[11] & 0x02)
 /* 0 default, 1 low, 2 medium, 3 high. These bits sit alone in their pairs, so they are never maybe flags. */
@@ -121,11 +122,16 @@ extern const char *const dwr_biome_names[BIOME_COUNT];
 #define NO_ARMOR_IN_CHARLOCK(x)   (x->flags[10] & 0x30)
 #define NO_SWORD_IN_CHARLOCK(x)   (x->flags[27] & 0x40)
 #define BIGGER_RADIANT(x)         (x->flags[27] & 0x20)
+/* The 4 REMIX info and crit flags, all off by default. Torch Crits only work with Torches in Battle. */
+#define TORCH_CRITS(x)            (x->flags[27] & 0x10)
+#define DL2_DAMAGE_BOX(x)         (x->flags[27] & 0x08)
+#define PRINCESS_COORDS(x)        (x->flags[27] & 0x04)
+#define X_SEARCH_SPOT(x)          (x->flags[27] & 0x02)
 #define EASY_CHARLOCK(x)          (x->flags[10] & 0xc0)
 
 #define CURSED_PRINCESS(x)        (x->flags[ 8] & 0x0c)
 #define THREES_COMPANY(x)         (x->flags[ 8] & 0x03)
-#define LOVE_REMOVED(x)           (!CURSED_PRINCESS(x))   /* not a flag: Cursed Princess keeps Gwaelin's Love */
+#define LOVE_REMOVED(x)           ((PRINCESS_COORDS(x) || X_SEARCH_SPOT(x)) && !CURSED_PRINCESS(x))   /* not a flag: either replacement removes Gwaelin's Love; Cursed Princess keeps it */
 
 #define MODERN_SPELLS(x)          (x->flags[11] & 0xc0)
 #define NOIR_MODE(x)              (x->flags[11] & 0x30)
@@ -244,8 +250,11 @@ int dwr_try_free_space(uint8_t *content, uint16_t start, uint16_t n);
  * gives the 3 bytes that call it. Main-loop code only, never the NMI. */
 BOOL dwr_far_room(dw_rom *rom, int n);
 BOOL dwr_far_place(dw_rom *rom, const uint8_t *code, int n, uint8_t call[3]);
-/* TRUE when the flag code uses only A-Z and 2-7 and is 40, 42 or 44 characters; prints why when not. */
+/* TRUE when the flag code uses only A-Z and 2-7 and is 40, 42, 44 or 45 characters; prints why when not. */
 BOOL dwr_flags_valid(const char *flags);
+/* Decodes a flag code (up to 45 characters) into 28 bytes. A 45 character code decodes 1 bit past byte 27,
+ * so this goes through a larger buffer instead of writing past raw. */
+void dwr_decode_flags(const char *code, uint8_t raw[28]);
 /* Sets dropdown values no option uses to the option's normal setting, as the site does. TRUE when it
  * changed a byte. */
 BOOL dwr_normalize_flags(uint8_t raw[28]);

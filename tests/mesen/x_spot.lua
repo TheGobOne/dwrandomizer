@@ -6,6 +6,7 @@
 -- takes 1 step, and a "?" a window covered must be drawn again.
 dofile(os.getenv("T_DIR") .. "/common.lua")
 local RET = os.getenv("T_RET") == "1"
+local WANT = RET and os.getenv("T_OFF") ~= "1"   -- T_OFF=1: X Search Spot off, so no "?" even with Gwaelin home
 local sx, sy = nil, nil
 local SIDES = { {"east", 1, 0, "left"}, {"west", -1, 0, "right"}, {"south", 0, 1, "up"}, {"north", 0, -1, "down"} }
 local side, shift, start, moved, walked, seen = 1, 0, nil, 0, 0, 0
@@ -40,14 +41,14 @@ function next_side(ok)
   if ok ~= nil then
     walked = walked + 1
     say(string.format("%s: walked, \"?\" %s", SIDES[side][1], ok and "shown" or "not shown"))
-    if ok ~= RET then shot("side_" .. SIDES[side][1]); finish(1, SIDES[side][1] .. ": \"?\" " .. (ok and "shown" or "missing")) end
+    if ok ~= WANT then shot("side_" .. SIDES[side][1]); finish(1, SIDES[side][1] .. ": \"?\" " .. (ok and "shown" or "missing")) end
   else
     say(SIDES[side][1] .. ": every start blocked, skipped")
   end
   side = side + 1; shift = 0
   if side > #SIDES then
     if walked == 0 then finish(1, "no side could walk") end
-    finish(0, walked .. " sides checked" .. (RET and ", " .. covered .. " redrawn after a window" or ""))
+    finish(0, walked .. " sides checked" .. (WANT and ", " .. covered .. " redrawn after a window" or ""))
   end
   begin()
 end
@@ -75,8 +76,8 @@ emu.addEventCallback(function()
       if frame - t0 > 0 and (moved == 0) then moved = frame end
       local m = frame - moved
       -- With Gwaelin home: open COMMAND (A), close it (B), take 1 step. A "?" a window covered must come back.
-      if m == 40 and not (RET and block()) then moved = 0; next_side(block()) end
-      if RET and m >= 40 and m < 43 then pad.a = true end
+      if m == 40 and not (WANT and block()) then moved = 0; next_side(block()) end
+      if WANT and m >= 40 and m < 43 then pad.a = true end
       if m == 100 then hidden = not block() end
       if m >= 110 and m < 113 then pad.b = true end
       -- 1 step closes the stats window: try toward the spot, then the other ways, until the hero moves

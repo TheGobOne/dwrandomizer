@@ -1,8 +1,9 @@
--- Princess Coordinates. Needs an "overworld" ROM (Gwaelin's Love removed, the default). Walks a few steps
+-- Princess Coordinates. Needs an "overworld" ROM (Princess Coordinates on, so Gwaelin's Love is removed). Walks a few steps
 -- from Tantegel, then stands still. With T_RET=1 (Gwaelin home, $DF bit 1) the box must show the distance
 -- from Tantegel (N/S row, E/W row, no letter at 0) and close on the next step. With T_RET=0 no box opens.
 dofile(os.getenv("T_DIR") .. "/common.lua")
 local RET = os.getenv("T_RET") == "1"
+local WANT = RET and os.getenv("T_OFF") ~= "1"   -- T_OFF=1: Princess Coordinates off, so no box even with Gwaelin home
 local home_x, home_y, last, still, rows = nil, nil, nil, 0, nil
 local DIRS = { "left", "right", "up", "down" }   -- 1st direction that is not blocked (a cave spot can be boxed in)
 local dir, moved_at = 1, nil
@@ -35,8 +36,9 @@ emu.addEventCallback(function()
       local shown = nt_has(rows[1]) and nt_has(rows[2])
       shot("idle_" .. (RET and 1 or 0))
       say(string.format("at %d,%d (dx %d dy %d) box %s", rd(0x3a), rd(0x3b), dx, dy, tostring(shown)))
-      if not RET then
-        if shown then finish(1, "box shown before Gwaelin is home") else finish(0, "no box without Gwaelin") end
+      if not WANT then
+        if shown then finish(1, RET and "box shown with Princess Coordinates off" or "box shown before Gwaelin is home") end
+        finish(0, RET and "no box with Princess Coordinates off" or "no box without Gwaelin")
       end
       if not shown then
         finish(1, "box missing or wrong text")
