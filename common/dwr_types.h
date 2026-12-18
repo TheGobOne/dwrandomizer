@@ -315,6 +315,9 @@ typedef struct {
     uint8_t walkable[MAP_DIM][MAP_DIM];
     uint8_t *chest_access;
     uint8_t key_access;
+    /* Per-chest keyless entrance masks for each KEY chest (prevents double-counting 1 chest via 2 entrances). */
+    uint8_t key_chest_access[31];
+    uint8_t key_chest_count;
     /* Set by map_encode when the map has a north-south bridge (tile $D), so its drawing code goes in. */
     uint8_t vertical_bridges;
     /* Set when the overworld has Safe Road tiles (tile $E, 0% encounters). */

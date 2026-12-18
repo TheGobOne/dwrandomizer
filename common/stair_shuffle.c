@@ -8,6 +8,7 @@
 
 #include "dwr.h"
 #include "map.h"
+#include "dungeon_maps.h"
 #include "patch.h"
 #include "mt64.h"
 
@@ -157,14 +158,19 @@ static void follow_warp(dungeon_map *map, uint8_t x, uint8_t y, BOOL have_keys)
     size_t i;
     dw_warp *from, *to;
 
+    /* Match the NES STAIRS routine (b3_d9c7): scan all warps_to first, then warps_from. */
+    for (i=0; warps_to[i].map; i++) {
+        to = &warps_to[i];
+        if (to->map == map->index && to->x == x && to->y == y) {
+            from = &warps_from[i];
+            return map_dungeon(get_map(from->map), from->x, from->y, have_keys);
+        }
+    }
     for (i=0; warps_to[i].map; i++) {
         from = &warps_from[i];
-        to = &warps_to[i];
         if (from->map == map->index && from->x == x && from->y == y) {
+            to = &warps_to[i];
             return map_dungeon(get_map(to->map), to->x, to->y, have_keys);
-        }
-        if (to->map == map->index && to->x == x && to->y == y) {
-            return map_dungeon(get_map(from->map), from->x, from->y, have_keys);
         }
     }
 }
@@ -576,7 +582,16 @@ BOOL stair_tile_reachable(dw_map_index map, uint8_t x, uint8_t y)
  */
 void stair_shuffle(dw_rom *rom)
 {
-
+    if (STAIR_SHUFFLE(rom)) {
+        /* Warp 37 ((CHARLOCK_CAVE_6, 9, 0) -> (CHARLOCK_CAVE_6, 0, 0)) duplicates Warp 35's
+         * endpoint (CHARLOCK_CAVE_6, 0, 0), which breaks bidirectional stair matching and can
+         * create unbeatable layouts or Charlock bypasses. Disable it before shuffling. */
+        dw_dungeon_tile loop_tile = get_dungeon_tile(rom, CHARLOCK_CAVE_6, 9, 0);
+        if (loop_tile == DUNGEON_TILE_STAIRS_UP || loop_tile == DUNGEON_TILE_STAIRS_DOWN)
+            set_dungeon_tile(rom, CHARLOCK_CAVE_6, 9, 0, DUNGEON_TILE_BRICK);
+        memset(&rom->map.warps_from[WARP_CHARLOCK_LOOP], 0, sizeof(dw_warp));
+        memset(&rom->map.warps_to[WARP_CHARLOCK_LOOP], 0, sizeof(dw_warp));
+    }
     stair_shuffle_init(rom);
     if (STAIR_SHUFFLE(rom)) {
         printf("Shuffling stairs...\n");

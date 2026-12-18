@@ -7024,9 +7024,9 @@ static uint64_t dwr_randomize_once(const char* input_file, uint64_t seed, char *
         if (strcmp(set, "Classic") && !custom_music_load_theme(set))
             printf("Theme Music: Random's %s was left out (no room), keeping the original music.\n", set);
     } else if (dwr_get_theme_music() && !DISABLE_MUSIC(rom)) {
-        if (!dwr_theme_is_explicit() && custom_music_has_user_pack())
-            printf("Keeping loaded custom music pack (theme %s was auto-selected).\n", dwr_get_theme());
-        else if (!custom_music_load_theme(dwr_get_theme()) &&
+        /* When Theme is Random, load the rolled theme's music if it has any; Classic and Winter have none, so a
+         * loaded custom music pack stays active for those rolls. */
+        if (!custom_music_load_theme(dwr_get_theme()) &&
                 strcmp(dwr_get_theme(), "Classic") && strcmp(dwr_get_theme(), "Winter"))
             printf("Warning: no Theme Music loaded for %s, keeping the original music.\n", dwr_get_theme());
     }

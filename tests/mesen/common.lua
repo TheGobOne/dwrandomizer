@@ -48,8 +48,8 @@ function boot(pad, want_map)
   elseif state == "arrive" then
     if frame - t0 == 120 then state = "ready"; t0 = frame; say("on map " .. rd(0x45) .. " at " .. rd(0x3a) .. "," .. rd(0x3b) .. " frame " .. frame) end
   end
+  if frame > 20000 then finish(1, "timeout") end
 end
-if frame > 20000 then finish(1, "timeout") end
 
 -- Nametable tile (0x2000-0x27FF), and a scan for a run of tiles on 1 row. The 2 nametables sit side by side
 -- and scroll as 1 64-tile-wide row that wraps, so a window can start on 1 and end on the other.

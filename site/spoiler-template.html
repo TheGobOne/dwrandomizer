@@ -870,7 +870,7 @@ function switchTab(id) {
   currentTab = id;
   $$("#nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === id));
   $$(".tab-pane").forEach(p => p.classList.toggle("active", p.dataset.pane === id));
-  if (id === "overworld") initOverworldView();
+  if (id === "overworld") { initOverworldView(); if (owState.scale <= 0) fitOverworld(); }
   if (id === "floors") renderFloorCanvas();
 }
 
@@ -1369,7 +1369,7 @@ function applyOwTransform() {
 
 function fitOverworld() {
   const stage = $("#ow-stage");
-  if (!stage) return;
+  if (!stage || !stage.clientWidth || !stage.clientHeight) return;
   const s = Math.min(stage.clientWidth / 1920, stage.clientHeight / 1920);
   owState.scale = s;
   owState.ox = (stage.clientWidth - 1920 * s) / 2;
@@ -1594,6 +1594,7 @@ function downloadAnnotatedMapPng() {
   owState.showPlaces = true; owState.showSpecial = true; owState.highlight = null; owState.highlightZone = null; /* zones follow the on-screen box */
   drawOverworldCanvas();
   owCanvas = prev; owState = prevState;
+  updateOwClearBtn();
   c.toBlob(b => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(b);
@@ -2933,7 +2934,7 @@ function buildSearchIndex() {
   const idx = [];
   for (const k of D.keyItems) if (k.found) idx.push({ cat: "Key Item", text: k.item, sub: `${k.place} (${k.x},${k.y})`, go: () => k.map === 1 ? focusOverworldTile(k.x, k.y, k.item) : jumpToFloor(k.map, k.x, k.y) });
   for (const c of D.chests) idx.push({ cat: "Chest", text: `${c.item} in ${c.place}`, sub: `(${c.x},${c.y})${c.guard ? ' - '+c.guard : ''}`, go: () => jumpToFloor(c.map, c.x, c.y) });
-  for (const s of D.searches) idx.push({ cat: "Search", text: `${s.item} in ${s.mapName}`, sub: s.tokenHint || `(${s.x},${s.y})`, go: () => s.map === 1 ? focusOverworldTile(s.x, s.y, s.item) : jumpToFloor(s.map, s.x, s.y) });
+  for (const s of D.searches) if (s.map !== 1 || s.itemId) idx.push({ cat: "Search", text: `${s.item} in ${s.mapName}`, sub: s.tokenHint || `(${s.x},${s.y})`, go: () => s.map === 1 ? focusOverworldTile(s.x, s.y, s.item) : jumpToFloor(s.map, s.x, s.y) });
   for (const p of D.places) idx.push({ cat: "Place", text: p.name + (p.origName ? " (" + p.origName + ")" : ""), sub: p.fromMap === 1 ? `(${p.x},${p.y})` : p.fromMapName, go: () => p.fromMap === 1 ? focusOverworldTile(p.x, p.y, p.name) : jumpToFloor(p.toMap, p.toX, p.toY) });
   for (const s of D.shops) if (s.present) for (const it of s.items) idx.push({ cat: "Shop", text: `${it.name} (${it.price} G)`, sub: `${s.mapName} ${s.kind}`, go: () => { switchTab("shops"); $("#sh-q").value = it.name; $("#sh-q").dispatchEvent(new Event("input")); } });
   for (const e of D.enemies) idx.push({ cat: "Enemy", text: e.name, sub: `HP ${e.hp} | XP ${e.xp} | ${e.gold}G`, go: () => openEnemyCard(e.id) });

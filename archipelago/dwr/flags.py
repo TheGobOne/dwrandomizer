@@ -18,6 +18,7 @@ UNSUPPORTED = [
     ("Three's Company", 8, 0x03, 0x01, "the win is not the Dragonlord, so the client cannot see the goal"),
     ("Radish Finish", 20, 0xC0, 0x40, "the win is not the Dragonlord, so the client cannot see the goal"),
     ("Disguised Dragonlord", 16, 0x0C, 0x04, "not tested with AP yet"),
+    ("No Numbers", 9, 0x30, 0x30, "hides the coordinates for the overworld search spot"),
     ("Zelda II Map", 26, 0x10, 0x10, "the logic assumes the DWR overworld, not the cut bridge or the moved places"),
 ]
 FREE_CHARLOCK = (11, 0x02)

@@ -82,12 +82,13 @@ emu.addEventCallback(function()
       if m >= 110 and m < 113 then pad.b = true end
       -- 1 step closes the stats window: try toward the spot, then the other ways, until the hero moves
       if m == 130 then step_from, step_dir = rd(0x3a) * 256 + rd(0x3b), 0 end
+      local stepped = false
       if m >= 140 and m < 400 and step_from then
-        if rd(0x3a) * 256 + rd(0x3b) ~= step_from then step_from = nil; moved = frame - 330   -- check 30 frames on, before the stats window opens again
+        if rd(0x3a) * 256 + rd(0x3b) ~= step_from then step_from = nil; moved = frame - 330; stepped = true   -- check 30 frames on, before the stats window opens again
         elseif (m - 140) % 60 < 10 then pad[STEP[s[4]][(m - 140) // 60 + 1] or "up"] = true end
       end
-      if m == 400 then finish(1, s[1] .. ": the hero could not take a step to close the stats window") end
-      if m == 360 then
+      if m == 400 and step_from then finish(1, s[1] .. ": the hero could not take a step to close the stats window") end
+      if m == 360 and not step_from and not stepped then
         if not block() then shot("menu_" .. s[1]); finish(1, s[1] .. ": \"?\" gone after the menu closed") end
         if hidden then covered = covered + 1; say(s[1] .. ": a window covered the \"?\" and it came back") end
         moved = 0; next_side(true)

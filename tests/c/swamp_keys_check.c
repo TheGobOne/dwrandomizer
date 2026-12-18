@@ -29,6 +29,7 @@ static void sk_setup(uint8_t north, uint8_t south, uint8_t garinham_lm, int sour
     sk_warps_to[WARP_TANTEGEL].map = TANTEGEL;
     sk_warps_to[WARP_GARINHAM].map = GARINHAM;
     sk_m->key_access = 0;
+    sk_m->key_chest_count = 0;
     sk_place(WARP_TANTEGEL, OVERWORLD, 10, HOME);
     sk_place(WARP_GARINHAM, OVERWORLD, 11, garinham_lm);
     sk_place(WARP_RIMULDAR, OVERWORLD, 12, rimuldar_home ? HOME : AWAY);
@@ -63,6 +64,13 @@ int main(void)
     sk_setup(TANTEGEL, GARINHAM, HOME, 2, FALSE);
     sk_expect("both ends in towns, 2 key chests: Rimuldar not needed", need_rimuldar(sk_m), FALSE);
     sk_expect("both ends in towns, 2 key chests: Z2 keys reachable", z2_key_reachable(sk_m, HOME), TRUE);
+
+    /* One shared chest reachable from 2 shuffled entrances counts as 1 key, not 2. */
+    sk_setup(TANTEGEL, GARINHAM, HOME, 2, FALSE);
+    sk_m->key_chest_count = 1;
+    sk_m->key_chest_access[0] = KEY_IN_TABLET | KEY_IN_MOUNTAIN;
+    sk_expect("both ends in towns, 1 shared key chest across 2 caves: Rimuldar needed", need_rimuldar(sk_m), TRUE);
+    sk_expect("both ends in towns, 1 shared key chest across 2 caves: Z2 keys not reachable", z2_key_reachable(sk_m, HOME), FALSE);
 
     sk_setup(GARINHAM, OVERWORLD, AWAY, 0, FALSE);
     sk_expect("end in Garinham on another mass, no key chest: Rimuldar needed (#167)", need_rimuldar(sk_m), TRUE);

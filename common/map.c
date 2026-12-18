@@ -1017,12 +1017,26 @@ static int key_sources_on(const dw_map *map, uint8_t lm)
         {WARP_MOUNTAIN_CAVE, KEY_IN_MOUNTAIN}, {WARP_GARINS_GRAVE, KEY_IN_GRAVE}
     };
     size_t i;
+    uint8_t lm_access = 0;
     int n = 0;
 
     for (i = 0; i < sizeof(sources) / sizeof(sources[0]); i++) {
         const dw_warp *sw = &map->warps_from[sources[i].warp];
 
-        if (sw->map == OVERWORLD && map->walkable[sw->x][sw->y] == lm && (map->key_access & sources[i].access))
+        if (sw->map == OVERWORLD && map->walkable[sw->x][sw->y] == lm)
+            lm_access |= sources[i].access;
+    }
+    if (map->key_chest_count > 0) {
+        /* Count distinct physical KEY chests reachable from entrances on land mass lm, so 1 chest
+         * reachable from 2 shuffled cave entrances is never counted as 2 keys. */
+        for (i = 0; i < map->key_chest_count; i++) {
+            if (map->key_chest_access[i] & lm_access)
+                n++;
+        }
+        return n;
+    }
+    for (i = 0; i < sizeof(sources) / sizeof(sources[0]); i++) {
+        if ((lm_access & sources[i].access) && (map->key_access & sources[i].access))
             n++;
     }
     return n;
@@ -1311,19 +1325,24 @@ static void check_keys(dw_rom *rom)
      * In Archipelago mode every chest becomes an AP check (no DWR keys in chests),
      * so leave key_access at 0 to guarantee a reachable key shop. */
     rom->map.key_access = 0;
+    rom->map.key_chest_count = 0;
     if (dwr_ap_enabled())
         return;
 
     for ( chest = rom->chests; chest < chest_end; chest++) {
+        uint8_t access;
         if (chest->item != KEY)
             continue;
         index = chest - rom->chests;
         /* The low nibble of chest_access is the dungeon entrances that reach this
          * chest without needing a key. The high nibble is the same set with keys,
          * which says nothing about whether a key can be obtained. */
-        rom->map.key_access |= rom->chest_access[index] & 0xf;
+        access = (uint8_t)(rom->chest_access[index] & 0xf);
         if (chest->map == TANTEGEL_BASEMENT)
-            rom->map.key_access |= KEY_IN_BASEMENT;
+            access |= KEY_IN_BASEMENT;
+        rom->map.key_access |= access;
+        if (access && rom->map.key_chest_count < 31)
+            rom->map.key_chest_access[rom->map.key_chest_count++] = access;
     }
 }
 

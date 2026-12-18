@@ -14,7 +14,7 @@ local OFF = os.getenv("T_OFF") == "1"
 local runat, picked, blocked = nil, nil, nil
 local DL2_FAR = tonumber(os.getenv("T_DL2"), 16)
 local battle_at, start_hp, checked, died, last = nil, nil, 0, nil, 0
-local want, overkill, won, seen_at = 0, false, nil, nil
+local want, overkill, overkill_at, won, seen_at = 0, false, nil, nil, nil
 emu.addMemoryCallback(function()
   local hit, hp = rd(0x00), rd(0xe2)
   if hit > hp then overkill = true end
@@ -67,12 +67,16 @@ emu.addEventCallback(function()
     if a % 60 < 4 then pad.a = true end
     local dmg = rd(0x6c54) + 256 * rd(0x6c55)
     if dmg > 0 and rd(0xe2) > 2 and not overkill then wr(0xe2, 2) end     -- the next hit overkills
-    if overkill and dmg == want then                                       -- the box draws in the far call
-      if dmg ~= want then shot("bad_total"); finish(1, "DL2_DMG " .. dmg .. ", HP lost " .. want) end
-      seen_at = seen_at or frame                                          -- the tiles go out over the next NMIs
-      if nt_has(txt("DMG")) and nt_has(txt(tostring(dmg))) then
-        say("overkill: total " .. dmg .. " matches the HP lost and is on screen"); shot("overkill"); won = frame
-      elseif frame - seen_at > 60 then shot("no_total"); finish(1, "total " .. dmg .. " not on screen at the win") end
+    if overkill then                                                       -- the box draws in the far call
+      overkill_at = overkill_at or frame
+      if dmg ~= want then
+        if frame - overkill_at > 5 then shot("bad_total"); finish(1, "DL2_DMG " .. dmg .. ", HP lost " .. want) end
+      else
+        seen_at = seen_at or frame                                          -- the tiles go out over the next NMIs
+        if nt_has(txt("DMG")) and nt_has(txt(tostring(dmg))) then
+          say("overkill: total " .. dmg .. " matches the HP lost and is on screen"); shot("overkill"); won = frame
+        elseif frame - seen_at > 60 then shot("no_total"); finish(1, "total " .. dmg .. " not on screen at the win") end
+      end
     end
   elseif not died then
     local a = frame - battle_at

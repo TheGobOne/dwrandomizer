@@ -153,10 +153,9 @@ ok:
  bcs noremap
  cmp #$18
  beq noremap
- ; Fresh jingle request ($11..$1A except $18): silence any playing FT song (including Triangle) before
- ; clearing SONG so vanilla jingle fallbacks (e.g. DW2 Silver Harp) never leave a hanging bass note,
- ; and force restart even if the same custom jingle plays twice in a row.
- jsr quiet
+ ; Fresh jingle request ($11..$1A except $18): rq_code already silenced the old FT song before Bank 1
+ ; initialized the jingle, so only clear DMC_TGT here (do not zero $4015 after Bank 1 ticked note 1).
+ jsr quiet_dmc
  lda #$ff
  sta CUR
  sta SONG
@@ -200,7 +199,7 @@ noremap:
 newreq:
  cmp #$0e
  bne go
- jsr quiet
+ jsr quiet_dmc
  inc DELAY
  lda DELAY
  cmp #60
@@ -218,7 +217,7 @@ go:
  bpl start
  ldy #0
  sty JDONE
- jsr quiet
+ jsr quiet_dmc
  sta SONG
  lda WANT
  sta CUR
@@ -365,6 +364,12 @@ quiet:
  ldy #$0f
  sty $4015
 quiet_out:
+ rts
+; Clear DMC target without zeroing $4015 (used when rq_code already silenced the old custom song before
+; Bank 1 initialized a vanilla jingle, battle sting, or unmapped BGM track). Keeps A.
+quiet_dmc:
+ ldy #0
+ sty DMC_TGT
  rts
 ; Channels left on while a game sound effect plays, by effect number (SFX holds the request, $80 + n).
 ; $E7 for the effects that only use noise (bank 1's table at $8339: 0, 3, 4, 7, 8, 10, 11, 18), so the

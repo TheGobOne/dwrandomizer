@@ -52,6 +52,8 @@ class Music:
             if exists(f'_{self.name}.dmc'):
                 with open(f'_{self.name}.dmc', 'rb') as f:
                     self.dmc = f.read()
+                if len(self.dmc) > 0x3ffa:
+                    raise SystemExit(f'{self.name}: DPCM {len(self.dmc)} bytes exceeds Bank 5 vector limit (0x3FFA)')
         finally:
             self.cleanup()
 

@@ -3,6 +3,7 @@
 #include <stdio.h>
 
 #include "dwr.h"
+#include "map.h"
 #include "mt64.h"
 #include "patch.h"
 #include "dungeon_maps.h"
@@ -372,7 +373,9 @@ static BOOL is_dungeon_tileset(dw_map_index map)
 static int chest_bin(dw_map_index map) {
     switch(map) {
         case TANTEGEL:
+        case TANTEGEL_BASEMENT:
             return 0;
+        case GARINHAM:
         case GARINS_GRAVE_1:
         case GARINS_GRAVE_2:
         case GARINS_GRAVE_3:
@@ -543,6 +546,9 @@ static void move_chests(dw_rom *rom)
                     TOWN_TILE_BRICK);
         }
     }
+    /* chest_spots overwrites (CHARLOCK_CAVE_6, 9, 0), which was Warp 37's stairs tile; clear Warp 37. */
+    memset(&rom->map.warps_from[WARP_CHARLOCK_LOOP], 0, sizeof(dw_warp));
+    memset(&rom->map.warps_to[WARP_CHARLOCK_LOOP], 0, sizeof(dw_warp));
     printf("Adding doors...\n");
     for (i=0; i < sizeof(new_doors) / 3; i++) {
         new_door = new_doors[i];
@@ -565,7 +571,7 @@ chest_placement_retry:
         while (j < sizeof(chest_spots) / 3) {
             bin = chest_bin(chest_spots[j][0]);
             if (!chest_xy_taken(rom, chest_spots[j][1], chest_spots[j][2], i)
-                    && (bin < 0 || chest_bins[bin] <= 8)) {
+                    && (bin < 0 || chest_bins[bin] < 8)) {
                 break;
             }
             j++;

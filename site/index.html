@@ -1095,8 +1095,8 @@ function moduleStops(data){
   if(d.length<15) return true;
   const p0=w(0); if(p0+2>d.length) return true;
   const head=w(p0); if(head+4>d.length) return true;
-  const frames=w(head), count=d[head+2], rows=d[head+3], seen=new Set();
-  if(!count||!rows||frames+2*count>d.length) return true;
+  const frames=w(head), count=d[head+2], rows=d[head+3]||256, seen=new Set();
+  if(!count||frames+2*count>d.length) return true;
   for(let f=0;f<count;f++){ const fp=w(frames+2*f); if(fp+10>d.length) return true; for(let c=0;c<5;c++) seen.add(w(fp+2*c)); }
   for(const start of seen){ if(!start) continue;
     let i=start, row=0, dur=-1;
@@ -1189,14 +1189,15 @@ const slotKey=(group,name)=>group+'/'+name;
 const hasTag=(song,tags)=>song.uses.some(u=>tags.some(t=>t.toLowerCase()===String(u).toLowerCase()));
 const THEME_MUSIC_THEMES=new Set(['Dragon Warrior II','Dragon Warrior III','Dragon Warrior IV','Zelda II','Final Fantasy I','Final Fantasy II']);
 function selectedMusicTheme(){ let t=State.find('theme')[4][State.v.theme|0]||'Classic'; if(t==='Random') return 'Random'; /* the seed may pick a theme with music */ return THEME_MUSIC_THEMES.has(t)?t:''; }
-function themeMusicName(){ const tm=State.v.thememusic|0; if(!tm) return ''; if(tm===2) return 'a random soundtrack'; const raw=State.find('theme')[4][State.v.theme|0]||'Classic'; if(raw==='Random') return State.pack?'':'the random theme\'s music (if it has any)'; /* a loaded pack wins over an auto-picked theme */ return THEME_MUSIC_THEMES.has(raw)?raw:''; }
+function themeMusicName(){ const tm=State.v.thememusic|0; if(!tm) return ''; if(tm===2) return 'a random soundtrack'; const raw=State.find('theme')[4][State.v.theme|0]||'Classic'; if(raw==='Random') return 'the random theme\'s music (if it has any)'; return THEME_MUSIC_THEMES.has(raw)?raw:''; }
+function themeMusicBlocksPack(){ const tm=State.v.thememusic|0; if(!tm||tm===2) return false; const raw=State.find('theme')[4][State.v.theme|0]||'Classic'; if(raw==='Random') return false; return !!themeMusicName(); }
 function assignedCount(){ return Object.entries(State.assign||{}).filter(([k,v])=>v!=='').length; }
 function trackBox(){
   const box=el('div',{class:'trackbox'});
   const only=el('input',{type:'checkbox',id:'taggedonly'}); only.checked=State.taggedOnly!==false;
   only.addEventListener('change',()=>{ State.taggedOnly=only.checked; paint(); });
   const cols=el('div',{class:'trackcols'});
-  const packOff=()=>!!(State.v.nomusic|0)||((State.v.thememusic|0)!==2&&!!themeMusicName());
+  const packOff=()=>!!(State.v.nomusic|0)||themeMusicBlocksPack();
   function fill(sel,group,slot){ const songs=State.pack?State.pack.songs:[], key=slotKey(group,slot[0]), cur=(State.assign||{})[key]??'';
     const tagged=[],other=[]; songs.forEach((s,i)=>(hasTag(s,slot[1])?tagged:other).push(i));
     const opt=i=>el('option',{value:i,text:songs[i].name});
@@ -1240,11 +1241,11 @@ function packControls(){
   const OLD_TAGS={castle:'Tantegel',battle:'Encounter',lastbattle:'Dragonlord',ending:'OriginalCredits',credits:'StatScroll',floor1:'Charlock',floor2:'Charlock',floor3:'Charlock',floor4:'Charlock',floor5:'Charlock',floor6:'Charlock',floor7:'Charlock',oldmancave:'(removed)',silverharp:'(removed)',fairyflute:'(removed)',rainbowbridge:'(removed)',death:'(removed)',dying:'(removed)',playerdeath:'(removed)',inn:'(removed)',gwaelin:'(removed)',cursed:'(removed)',victory:'(removed)',levelup:'(removed)'};
   function unknownTags(p){ const seen=new Set(); p.songs.forEach(s=>s.uses.forEach(u=>seen.add(String(u).toLowerCase())));
     return [...seen].filter(u=>!KNOWN_TAGS.has(u)).sort(); }
-  function paint(){ const p=State.pack, tm=themeMusicName();
-    if(!p){ status.classList.toggle('warn',!!tm&&!State.v.nomusic); status.textContent=tm&&!State.v.nomusic?('Theme Music is on for '+tm+'. '+((State.find('theme')[4][State.v.theme|0]||'')==='Random'?'A loaded music pack plays instead, since the theme was picked by the seed.':'Custom music packs are disabled while Theme Music is on.')):'No pack loaded. Game music plays as normal.'; return; }
+  function paint(){ const p=State.pack, tm=themeMusicName(), blocks=themeMusicBlocksPack(), randTm=(State.v.thememusic|0)===2;
+    if(!p){ status.classList.toggle('warn',!!tm&&!State.v.nomusic); status.textContent=tm&&!State.v.nomusic?('Theme Music is on for '+tm+'. '+(!blocks?(randTm?'A loaded music pack plays when the seed picks Classic.':'A loaded music pack plays if the seed picks Classic or Winter.'):'Custom music packs are disabled while Theme Music is on.')):'No pack loaded. Game music plays as normal.'; return; }
     const all=unknownTags(p), gone=all.filter(u=>OLD_TAGS[u]==='(removed)'), bad=all.filter(u=>OLD_TAGS[u]!=='(removed)'), old=bad.filter(u=>OLD_TAGS[u]);
-    status.classList.toggle('warn',!!(State.v.nomusic||tm||bad.length||gone.length));
-    const head=State.v.nomusic?'Disable Music is on, so the pack is left out of the ROM. ':tm?('Theme Music is on for '+tm+', so the custom music pack is disabled. '):'';
+    status.classList.toggle('warn',!!(State.v.nomusic||blocks||bad.length||gone.length));
+    const head=State.v.nomusic?'Disable Music is on, so the pack is left out of the ROM. ':blocks?('Theme Music is on for '+tm+', so the custom music pack is disabled. '):tm?(randTm?'Theme Music is set to Random: this pack plays if the seed picks Classic. ':'Theme is set to Random with Theme Music on: this pack plays if the seed picks Classic or Winter. '):'';
     status.textContent=head+'Loaded '+p.songs.length+' tracks from "'+p.name+'".'+(bad.length?' Tags this version does not use, so they match nothing: '+bad.join(', ')+'.'+(old.length?' Rename: '+old.map(u=>u+' to '+OLD_TAGS[u]).join(', ')+'.':''):'')
       +(gone.length?' Removed tags, now ignored: '+gone.join(', ')+'.':''); }
   inp.addEventListener('change',async()=>{ const f=inp.files[0]; if(!f) return;
@@ -1294,7 +1295,9 @@ const DEP_NAME={map:'Map Style: Generated',z2map:'Map Style: Zelda II',z2shuffle
 /* What a blocker has to be doing, where "is on" would not make sense (Run Mechanics is a dropdown). */
 const DEP_PHRASE={map:'Map Style is Generated or Random',z2map:'Map Style is Zelda II',runmech:'Run Mechanics is not Vanilla'};
 function needsOff(id){ const d=DEPENDS[id]; if(!d) return false;
-  if(d.needs){ const v=State.v[d.needs]|0; if(!(d.ok?d.ok(v):v)||needsOff(d.needs)) return true; }
+  if(d.needs){ const v=State.v[d.needs]|0, ok=d.ok?d.ok(v):!!v;
+    /* A parent forced off still satisfies an "off" requirement (e.g. Free Charlock forcing Cursed Princess off). */
+    if(!ok||(!(d.ok&&d.ok(0))&&needsOff(d.needs))) return true; }
   return !!(d.blockedBy&&d.blockedBy.some(o=>State.v[o]|0)); }
 /* The parent that is really missing: a needed flag that is itself off points at its own parent. */
 const rootNeed=n=>needsOff(n)&&DEPENDS[n].needs?rootNeed(DEPENDS[n].needs):n;
@@ -1387,7 +1390,7 @@ function control(it, opts){
         root.title=(baseTitle?baseTitle+' ':'')+tag.textContent+'.'; }
       /* The Random note only matters while the option is on or random. */
       else if(d.maybe&&d.maybe(State.v[d.needs]|0)&&(State.v[id]|0)){ tag.hidden=false; tag.textContent=d.maybeText; tag.title=d.maybeTitle||''; } else tag.hidden=true; };
-    const watch=[d.needs,...(DEPENDS[d.needs]?[DEPENDS[d.needs].needs]:[]),...(d.blockedBy||[]),...(d.forcedOnBy||[]),...(d.watch||[]),id];
+    const watch=[d.needs,...(DEPENDS[d.needs]?[DEPENDS[d.needs].needs,...(DEPENDS[d.needs].blockedBy||[])]:[]),...(d.blockedBy||[]),...(d.forcedOnBy||[]),...(d.watch||[]),id];
     State.on(i=>{ if(watch.includes(i)||i==='*') dep(); }); dep(); }
   return root;
 }
@@ -1415,7 +1418,7 @@ const ALIASES={xspot:'X Spot',pccoords:'Princess Coords',dl2box:'DL2 Box',neckla
 function matches(it,q){ if(VIA_MAPTYPE.includes(it[0])) return false; q=q.toLowerCase(); return !q||(q.length>=4&&'personal'.startsWith(q)&&(PERSONAL.includes(it[0])||it[0]==='theme'||it[0]==='thememusic'))||it[1].toLowerCase().includes(q)||it[2].toLowerCase().includes(q)||[].concat(ALIASES[it[0]]||[]).some(a=>a.toLowerCase().includes(q))||(Array.isArray(it[4])&&it[4].some(o=>String(o).toLowerCase().includes(q))); }
 
 /* Shared chrome pieces */
-const AP_REJECT=['chestloc','stairs','cursed','three','radish','disguised','z2map'];
+const AP_REJECT=['chestloc','stairs','cursed','three','radish','disguised','nonumbers','z2map'];
 /* The Archipelago tab and its refused-flag notes. Back in 1.4, in the menu slot ??? held. */
 const AP_SHOWN=true;
 function itemLabel(id){ for(const t of TABS) for(const it of t.items) if(it[0]===id) return it[1]; return id; }
@@ -1437,8 +1440,8 @@ async function copyOut(text,btn,label,done){ let ok=true;
 /* What a pasted text holds as flags: the code after a "Flags:" label, even when the whole Copy text is pasted. Without a
    label, the first line, with a note in brackets dropped and spaces and dashes ignored. */
 function cleanFlags(raw){
-  /* A browser turns the line breaks of a pasted Copy text into spaces, so with a "Flags:" label take the first run of code characters after it. */
-  const m=/flags\s*:\s*([A-Za-z2-7-]+)/i.exec(raw);
+  /* A browser turns the line breaks of a pasted Copy text into spaces, so with a "Flags:" label take the whole token up to whitespace or '('. */
+  const m=/flags\s*:\s*([^\s(]+)/i.exec(raw);
   if(m) return m[1].replace(/-/g,'').toUpperCase();
   const line=raw.split(/\r?\n/).map(s=>s.trim()).find(Boolean)||'';
   return line.replace(/^flags\s*:?/i,'').replace(/\(.*$/,'').replace(/[\s-]/g,'').toUpperCase(); }
@@ -1577,7 +1580,7 @@ function personalFixesWaitLoop(){
   let ok=false; try{ const b=buildOnce(false,true); ok=!!b.data&&!(b.log||[]).some(t=>t.includes('No room for the music wait loop')); }catch(e){ ok=false; }
   waitFixCache={key,rom:State.rom,ok}; return ok; }
 function spaceMessage(){ if(personalAloneFixes()) return 'Not enough ROM space with your personal options on. Turn some of them off (the ones marked PERSONAL) and it will fit.'; const on=spaceFixes();
-  if(State.pack&&!themeMusicName()) on.splice(1,0,'Custom Music Pack');
+  if(State.pack&&!themeMusicBlocksPack()) on.splice(1,0,'Custom Music Pack');
   return 'Not enough ROM space for these flags. '+(on.length?'Turning off any 1 of these makes it fit: '+on.join(', ')+'.':'Try turning off 2 or more of: '+SPACE_FLAGS.filter(id=>State.v[id]).map(id=>State.find(id)[1]).join(', ')+'.'); }
 /* The space flags that are on and whose removal alone lets the build fit, tried one at a time (#192). Largest first. */
 let spaceFixCache=null;
@@ -1599,7 +1602,7 @@ function buildOnce(spoiler,gameplayOnly){
   const theme=gameplayOnly?'Classic':(State.find('theme')[4][State.v.theme|0]||'Classic');
   FS.writeFile('/input.nes',State.rom.bytes);
   Module.ccall('custom_music_clear',null,[],[]);
-  const effectiveThemeMusic=(State.v.thememusic|0)!==2&&!!themeMusicName();   /* Random: C keeps the pack on a Classic pick */
+  const effectiveThemeMusic=themeMusicBlocksPack();   /* Random theme/music: C keeps the pack on Classic/Winter */
   const picks=(State.pack&&!effectiveThemeMusic)?chosenPack(seed):{count:0};
   if(picks.count){
     FS.writeFile('/pack.json5',picks.text);
@@ -1706,10 +1709,11 @@ function goBlock(out){
         if(drops.length) lines.push({text:'Out of room, so these personal options are left out of this ROM: '+drops.join(', ')+'.'}); }
       if(last.some(t=>t.includes('No room for the music wait loop'))) lines.push({text:'This ROM is short on space, so the custom music may slow down a little when the game is busy. '+(personalFixesWaitLoop()?'Turn off a personal option to fix it.':(()=>{ const on=SPACE_FLAGS.filter(id=>State.v[id]).map(id=>State.find(id)[1]); if(State.pack&&!themeMusicName()) on.splice(1,0,'Custom Music Pack'); else if(themeMusicName()) on.splice(1,0,'Theme Music'); return on.length?'Try turning off one of: '+on.slice(0,5).join(', ')+'.':'Turn off a flag or a music pick to fix it.'; })())});
       if(last.some(t=>t.includes('No room for the Hauksness whistle stop'))) lines.push({text:'The Hauksness Warp Whistle stop did not fit in this ROM, so the whistle has the 6 towns only.'});
+      const pickedTheme=last.some(t=>/^Theme Music: Random picked (?!Classic\.)|^Loaded \d+ .+ theme music tracks$/.test(t));
       if(picks.count&&((State.v.nomusic|0)||log.some(t=>t.includes('Disable Music is on')))){
         /* Nothing failed to fit: the pack was never put in the ROM. */
         lines.push({text:'Disable Music is on, so the music pack was left out of the ROM.'});
-      } else if(picks.count){
+      } else if(picks.count&&!pickedTheme){
         /* Placed songs are the log lines ending in (N bytes, bank B) or (N bytes, banks 8+9); the title starts after the padded slot name. */
         const left={}; let bytes=0, placed=0;
         last.forEach(t=>{ const m=/\((\d+) bytes, banks? (?:\d+|8\+9)\)\s*$/.exec(t); if(!m) return; const title=t.slice(15,m.index).trim(); left[title]=(left[title]||0)+1; bytes+=+m[1]; placed++; });
@@ -1723,7 +1727,7 @@ function goBlock(out){
           lines.push({text:'Music: '+(picks.count-missed.length)+' of '+picks.count+' songs placed ('+(bytes/1024).toFixed(1)+' KB of '+(room/1024).toFixed(1)+' KB). Slots without a song play the default game music.'+(last.some(t=>t.includes('the stat scroll is silent'))?' The stat scroll has no song, so it is silent.':'')});
           if(missed.length) lines.push({text:'These songs did not fit, so their slots play the default game music:',items:missed.map(p=>p.tag+': '+p.title),keys:missed.map(p=>p.key)});
         }
-      } else if(themeMusicName()&&log.some(t=>t.includes('keeping the original music'))){
+      } else if((pickedTheme||themeMusicName())&&log.some(t=>t.includes('keeping the original music'))){
         lines.push({text:'Theme Music did not fit in this ROM, so the default game music plays, and the stat scroll plays the built-in credits song.'});
       }
       o.textContent=''; if(State.logSeed) State.logSeed();
@@ -1877,7 +1881,7 @@ function summaryList(){
     if(it[3]===S) return el('li',null,it[1]+': '+it[4][x]);
     return el('li',null,it[1],(x===2?' (random)':''),it[4]==='bank'?' ['+BANK_LEVELS[State.bankLevel].name+', cap '+State.bankCap+']':''); }
   function lines(t){ const rows=t.items.filter(it=>it[3]!=='pack'&&it[0]!=='sprite'&&isActive(it)).map(line);
-    if(State.pack&&t.items.some(it=>it[0]==='pack')) rows.push(el('li',null,'Music pack: '+State.pack.name+(assignedCount()?' ('+assignedCount()+' chosen)':'')+(State.v.nomusic?' (left out: Disable Music is on)':themeMusicName()?' (disabled: Theme Music is on)':'')));
+    if(State.pack&&t.items.some(it=>it[0]==='pack')) rows.push(el('li',null,'Music pack: '+State.pack.name+(assignedCount()?' ('+assignedCount()+' chosen)':'')+(State.v.nomusic?' (left out: Disable Music is on)':themeMusicBlocksPack()?' (disabled: Theme Music is on)':themeMusicName()?((State.v.thememusic|0)===2?' (used if Random picks Classic)':' (used if Random picks Classic or Winter)'):'')));
     if(State.spoiler&&t.id==='speed') rows.push(el('li',{style:'color:#ffd23f',text:'Spoiler Log (changes checksum)'}));
     return rows; }
   function paint(){ ul.innerHTML='';
@@ -2260,6 +2264,7 @@ function searchWin(){
   /* Choosing a category ends the search. */
   const clearSearch=()=>{ inp.value=''; chg.checked=false; rmx.checked=false; note.textContent=''; };
   tabList.addEventListener('click',clearSearch);
+  tabsApi.btns.changelog.addEventListener('click',clearSearch);
   tabList.addEventListener('keydown',e=>{ if(['ArrowUp','ArrowDown','Home','End','Enter',' '].includes(e.key)) clearSearch(); });
   return el('section',{class:'win searchwin'},el('h2',{text:'Flags'}),inp,el('div',{class:'searchrow'},chgRow,rmxRow),note);
 }
@@ -2280,7 +2285,8 @@ function checkSpace(){ spaceTimer=null;
        can say "No room for ..." about code that is in the ROM after all. The pack being dropped is said between
        attempts, so that line is kept from anywhere. */
     const log=r.log||[], from=log.map(t=>/^Using seed#/.test(t)).lastIndexOf(true), lastLog=from<0?log:log.slice(from);
-    const handMissed=(!themeMusicName()&&r.picks&&r.picks.count)?lastLog.map(t=>/^\s*(.+?)\s+no room for its song/.exec(t)).filter(Boolean)
+    const pickedTheme=lastLog.some(t=>/^Theme Music: Random picked (?!Classic\.)|^Loaded \d+ .+ theme music tracks$/.test(t));
+    const handMissed=(!themeMusicBlocksPack()&&!pickedTheme&&r.picks&&r.picks.count)?lastLog.map(t=>/^\s*(.+?)\s+no room for its song/.exec(t)).filter(Boolean)
       .map(m=>LOG_SLOT[m[1]]).filter(n=>n&&State.assign&&State.assign[slotKey('Tracks',n)]!=null)
       .map(n=>({name:n,key:slotKey('Tracks',n)})):[];
     const missed=((r.picks&&r.picks.missed)||[]).concat(handMissed), moved=(State.autoDefaulted||[]).concat(missed.map(m=>m.name)); State.autoDefaulted=null;

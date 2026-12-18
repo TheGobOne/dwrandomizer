@@ -34,7 +34,7 @@
 #define FIRST_JINGLE 0x10 /* requests from here on are events */
 /* Sizes of the fixed-bank hooks and bank_map lookup table. */
 #define HOOK_YS_SIZE 10
-#define HOOK_RQ_SIZE 62 /* the request hook, a far call into bank 7 */
+#define HOOK_RQ_SIZE 67 /* the request hook, a far call into bank 7 */
 #define HOOK_FRAME_SIZE 23
 #define HOOK_BM_SIZE 16
 #define REQUEST_BATTLE_RESUME 0x18
@@ -55,6 +55,7 @@ typedef struct {
     char uses[MAX_USES][24];
     int use_count;
     BOOL enabled;
+    BOOL grouped;
     int square;
     uint8_t dmc;
     uint8_t *data;
@@ -363,6 +364,7 @@ static void read_item(reader *r, int group_square, const char *group_title)
 
     memset(&s, 0, sizeof(s));
     s.enabled = TRUE;
+    s.grouped = group_title && group_title[0] != '\0';
     s.square = group_square;
     s.bank = -1;
     r->p++; /* { */
@@ -949,7 +951,7 @@ static BOOL song_stops(const song_t *s)
     head = (size_t)d[head] | (size_t)d[head + 1] << 8;
     frames = (size_t)d[head] | (size_t)d[head + 1] << 8;
     count = d[head + 2];
-    rows = d[head + 3];
+    rows = d[head + 3] ? d[head + 3] : 256;
     for (f = 0; f < count; f++) {
         size_t fp = (size_t)d[frames + 2 * (size_t)f] | (size_t)d[frames + 2 * (size_t)f + 1] << 8;
         for (c = 0; c < 5; c++) {
@@ -1130,7 +1132,7 @@ static void pick_like_site(dw_rom *rom)
         k = 0;
         for (pass = 0; pass < 2; pass++)
             for (i = 0; i < song_count; i++)
-                if ((songs[i].title[0] == ':') == (pass == 0))
+                if ((!songs[i].grouped) == (pass == 0))
                     pack[k++] = songs[i];
     }
     pick_used = calloc((size_t)pack_count, 1);
@@ -1184,7 +1186,7 @@ static void pick_like_site(dw_rom *rom)
             for (k = 0; k < PICK_SLOTS; k++) {
                 int s = slot_order[k];
                 song_t *copy;
-                if (chosen[s] < 0 || (pack[chosen[s]].title[0] == ':') != (pass == 0))
+                if (chosen[s] < 0 || (!pack[chosen[s]].grouped) != (pass == 0))
                     continue;
                 copy = &songs[song_count++];
                 *copy = pack[chosen[s]];
@@ -1391,12 +1393,13 @@ static BOOL apply_music(dw_rom *rom)
         0xa2, 0x00, 0x8e, LO8(RAM_DELAY), HI8(RAM_DELAY),
         /* The game's music plays unless the driver starts a song for this request. */
         0xe8, 0x8e, LO8(RAM_JINGLE), HI8(RAM_JINGLE),   /* inx: X was 0 */
-        /* Quiet the channels only when a pack song was playing (its notes would hang). After the game's
-         * own music, such as the level-up jingle, the last note rings out as in the original game:
-         * cutting it dead clipped the jingle and popped. */
-        0xae, 0xfb, 0x6b, 0x30, 0x10,         /* ldx SONG ($6BFB), bmi: no pack song playing */
+        /* Quiet the channels only when a pack song was playing (its notes would hang). Runs before Bank 1
+         * starts the new track, so note 1 of a vanilla jingle/sting/BGM is never muted: $4008=$00 silences
+         * Triangle cleanly (unlike $80) and $4015=$0F stops DPCM without wiping tone length counters. */
+        0xae, 0xfb, 0x6b, 0x30, 0x15,         /* ldx SONG ($6BFB), bmi +21: no pack song playing */
         0xa2, 0x30, 0x8e, 0x00, 0x40, 0x8e, 0x04, 0x40, 0x8e, 0x0c, 0x40,
-        0xa2, 0x80, 0x8e, 0x08, 0x40,
+        0xa2, 0x00, 0x8e, 0x08, 0x40,
+        0xa2, 0x0f, 0x8e, 0x15, 0x40,
         0x60};
     _Static_assert(sizeof(rq_code) == HOOK_RQ_SIZE, "HOOK_RQ_SIZE must match the request hook");
     /* The fixed-bank hooks of the plain layout: $402x hook, frame hook, bank_map. */

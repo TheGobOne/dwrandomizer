@@ -282,12 +282,50 @@ static void rotate_forced_encounter(dw_rom *rom, uint8_t rotatemirror)
     rom->spike_table->y[1] = y;
 }
 
+/* TRUE if rotating map_index by rotatemirror puts any of its chests at the same (x, y) as another map's chest.
+ * DW1 tracks opened chests by (x, y) only ($601C-$602B) until returning to the Overworld. */
+static BOOL rotation_collides_chest(const dw_rom *rom, dw_map_index map_index, uint8_t rotatemirror)
+{
+    size_t i, k;
+    const dw_map_meta *meta = &rom->map.meta[map_index];
+
+    for (i = 0; i < 31; i++) {
+        uint8_t x, y, tmp;
+        if (rom->chests[i].map != map_index)
+            continue;
+        x = rom->chests[i].x;
+        y = rom->chests[i].y;
+        if (MIRROR_V(rotatemirror))
+            x = meta->width - x;
+        if (MIRROR_H(rotatemirror))
+            y = meta->height - y;
+        if (ROTATE_90(rotatemirror)) {
+            tmp = x;
+            x = meta->height - y;
+            y = tmp;
+        }
+        if (ROTATE_180(rotatemirror)) {
+            x = meta->width - x;
+            y = meta->height - y;
+        }
+        if (ROTATE_270(rotatemirror)) {
+            tmp = x;
+            x = y;
+            y = meta->width - tmp;
+        }
+        for (k = 0; k < 31; k++) {
+            if (rom->chests[k].map != map_index && rom->chests[k].x == x && rom->chests[k].y == y)
+                return TRUE;
+        }
+    }
+    return FALSE;
+}
+
 /**
  * Rotates a dungeon.
  *
  * @param rom The rom struct
  * @param map_index The index of the map being rotated
- * @param rotatemirror Bits to indicate the rotation to be applied
  */
 static void rotate_mirror_map(dw_rom *rom, dw_map_index map_index)
 {
@@ -296,8 +334,22 @@ static void rotate_mirror_map(dw_rom *rom, dw_map_index map_index)
     const size_t bufsize = width * height;
     size_t i, x, y;
     uint8_t rotatemirror, *buf, *mirroredvbuf, *mirroredhbuf, *rotatedbuf;
+    int tries;
 
-    rotatemirror = mt_rand(0, 15);
+    rotatemirror = (uint8_t)mt_rand(0, 15);
+    if (rotatemirror && rotation_collides_chest(rom, map_index, rotatemirror)) {
+        uint8_t picked = 0;
+        for (tries = 1; tries < 16; tries++) {
+            uint8_t cand = (uint8_t)((rotatemirror + tries) & 15);
+            if (!cand)
+                continue;
+            if (!rotation_collides_chest(rom, map_index, cand)) {
+                picked = cand;
+                break;
+            }
+        }
+        rotatemirror = picked;
+    }
     spoiler_record_rotation(map_index, rotatemirror);
 
     if (!rotatemirror)

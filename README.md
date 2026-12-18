@@ -302,7 +302,7 @@ The timing notes come from FCEUX runs. Nothing here was checked on hardware.
 - Seeds and flag codes are **not** compatible with mcgrew's or juef17's versions.
 - Custom music packs cannot replace sound effects, and each ROM fits at most **24 songs** from a pack (`MAX_PLACED` in `common/custom_music.c`).
 - Targets desktop browsers only. Phones are not supported.
-- Archipelago rejects 7 gameplay flags when on. A rejected flag set to Random is turned off with a warning, and the BizHawk Client logs which ones on connect. See [docs/ARCHIPELAGO_SETUP.md](docs/ARCHIPELAGO_SETUP.md).
+- Archipelago rejects 8 gameplay flags when on. A rejected flag set to Random is turned off with a warning, and the BizHawk Client logs which ones on connect. See [docs/ARCHIPELAGO_SETUP.md](docs/ARCHIPELAGO_SETUP.md).
 
 ### Tested on
 

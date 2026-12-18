@@ -492,8 +492,10 @@ int main(int argc, char **argv)
     if ((!theme_cli || ini_theme) && dwr_ap_patch_theme()) {
         if (ini_theme)
             printf("dwr.ini: theme skipped, the AP patch sets it\n");
-        if (!dwr_set_theme(dwr_ap_patch_theme()))
+        if (!dwr_set_theme(dwr_ap_patch_theme())) {
             fprintf(stderr, "Warning: unknown theme \"%s\" in the AP patch; using Classic.\n", dwr_ap_patch_theme());
+            dwr_set_theme("Classic");
+        }
     }
     if ((!theme_music_cli || ini_theme_music) && dwr_ap_patch_theme_music() >= 0) {
         if (ini_theme_music)
@@ -643,7 +645,7 @@ int main(int argc, char **argv)
             if (odd_z2 && raw[26] == z2_before)
                 fprintf(stderr, "Some flag values are not recognized or break a rule, so those options use their normal setting.\n");
             if (raw[26] != z2_before) {
-                if (gen_map >= 0)
+                if (gen_map > 0)
                     fprintf(stderr, "Note: --generated-map on cleared conflicting map options (--z2-map, --shuffle, --lock-tantegel).\n");
                 else
                     fprintf(stderr, "Some map options conflict and are ignored: --z2-map, --shuffle and --lock-tantegel cannot go with Generated Map, and --lock-tantegel needs Deep, or Lite on the Zelda II map.\n");

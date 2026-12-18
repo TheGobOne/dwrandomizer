@@ -215,6 +215,7 @@ static void chaos_zones(dw_rom *rom)
         /* set the lowest strength enemy's HP to a max of 5. */
         low_str_enemy->hp = MIN(low_str_enemy->hp, 5);
         low_str_enemy->str = MIN(low_str_enemy->str, 10);
+        rom->repel_table[low_str_enemy->index] = low_str_enemy->str;
         /* remove any abilities */
         low_str_enemy->pattern = 0;
         /* constrict the xp value so it can't be abused */

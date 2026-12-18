@@ -1551,7 +1551,7 @@ static void emit_flags_json(sbuf *sb, dw_rom *rom)
     emit_flag(sb, &first, "Cosmetic", "Disable Music", DISABLE_MUSIC(rom) ? "On" : "Off", DISABLE_MUSIC(rom) != 0, FALSE);
     emit_flag(sb, &first, "Cosmetic", "Don't Mute Jingles", DONT_MUTE_JINGLES(rom) ? "On" : "Off", DONT_MUTE_JINGLES(rom) != 0, FALSE);
     {
-        BOOL user_pack = !DISABLE_MUSIC(rom) && custom_music_has_pack() && !custom_music_is_theme();
+        BOOL user_pack = !DISABLE_MUSIC(rom) && !custom_music_is_theme() && cap_custom_music_count > 0;
         emit_flag(sb, &first, "Cosmetic", "Custom Music Pack", user_pack ? "On" : "Off", user_pack, FALSE);
     }
     emit_flag(sb, &first, "Cosmetic", "Disable Spell Flashing", NO_SCREEN_FLASH(rom) ? "On" : "Off", NO_SCREEN_FLASH(rom) != 0, FALSE);
@@ -1805,8 +1805,8 @@ char *dwr_spoiler_json(dw_rom *rom, uint64_t crc)
                   rom->torch_crits ? "true" : "false");
         sb_printf(&sb, ",\"fluteScope\":%d,\"runMechanics\":%d,\"altRunning\":%s",
                   FORMIDABLE_FLUTE(rom), DWX_RUN_MECHANICS(rom),
-                  /* chaos_running installs the map-based run code for either flag */
-                  ALTERNATE_RUNNING(rom) || RANDOM_ENEMY_STATS(rom) ? "true" : "false");
+                  /* chaos_running only installs when Run Mechanics is Vanilla (0) */
+                  !DWX_RUN_MECHANICS(rom) && (ALTERNATE_RUNNING(rom) || RANDOM_ENEMY_STATS(rom)) ? "true" : "false");
         sb_printf(&sb, ",\"runBank\":%s,\"runBankCap\":%d,\"runBankLevel\":%d",
                   RUN_BANK(rom) ? "true" : "false",
                   RUN_BANK_CAP(rom) ? MIN(RUN_BANK_CAP(rom), 99) : 9, RUN_BANK_LEVEL(rom));

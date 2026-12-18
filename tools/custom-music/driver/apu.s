@@ -58,7 +58,7 @@ ft_update_2a03:
 	lda bit_mask, x
 	and var_Channels
 	bne :+
-	jmp @DoneSquare
+	jmp @NextSquare
 :
 .endif
 	lda var_ch_Note, x			; Kill channel if note = off
@@ -139,7 +139,9 @@ ft_update_2a03:
 	lda var_ch_Sweep + APU_OFFSET, x			; Check if sweep is active
 	beq @NoSquareSweep
 	and #$80
-	beq @DoneSquare								; If sweep is triggered, if then don't touch sound registers until next note
+	bne :+
+	jmp @NextSquare								; If sweep is triggered, don't touch sound registers until next note
+:
 
 	lda var_ch_Sweep + APU_OFFSET, x			; Trigger sweep
 	sta $4000, y								; $4001/4005
@@ -195,19 +197,20 @@ ft_update_2a03:
 @KillSquare:
 	lda #$30
 	sta $4000, y								; $4000/4004
+	jmp @NextSquare
 
 @DoneSquare:
 	lda var_ch_PhaseReset + APU_OFFSET, x
-	beq :+
+	beq @NextSquare
 	; do not attempt to reset phase if note is cut
 	lda var_ch_Note, x
-	beq :+
+	beq @NextSquare
 	dec var_ch_PhaseReset + APU_OFFSET, x
 	lda var_ch_LengthCounter + APU_OFFSET, x
 	and #$F8
 	ora var_ch_PeriodCalcHi + APU_OFFSET, x
 	sta $4000, y								; $4003/4007
-:
+@NextSquare:
 	inx
 	cpx #$02
 	bcs :+
