@@ -1,14 +1,13 @@
-# 1.8 - Battle and Gwaelin QoL flags, stability fixes #
+# 1.8 - Torch crits, DL2 Damage Box, Princess Coordinates and X Search Spot #
 
-* 4 new Remix flags (with 45-letter flag codes; Gob Standard turns all 4 on):
-  * Torch and Fairy Water Crits: thrown Torches and Fairy Water can crit like the sword (needs Torches in Battle; Dragonlord only with DL1/DL2 Crits).
-  * DL2 Damage Box: shows total damage dealt to Dragonlord's second form in a corner box.
-  * Princess Coordinates: shows N/S and E/W distance from Tantegel under the pop-up stats window once Gwaelin is returned home.
-  * X Search Spot: marks the overworld search spot on the map once Gwaelin is returned home.
-* Gwaelin's Love is removed only when Princess Coordinates or X Search Spot is on (Cursed Princess still keeps it).
-* Theme: Random with Theme Music on now plays the rolled theme's soundtrack even when a custom music pack is loaded, falling back to the pack only on Classic or Winter.
-* Archipelago now rejects No Numbers, adds client RAM/mail/inventory/herb/key safety guards, quotes YAML slot names on the site, and prefers CLI stderr on patch failure.
-* Fixes: Torch and Fairy Water throws keep battle music playing; Stair Shuffle duplicate Charlock warp and Swamp Cave key double-count; dungeon rotation chest overlaps, chest bin cap, and Repel table cap; custom music opening-note mute on vanilla jingles/stings, APU square register write, and 256-row/grouped pack picking; Free Charlock + Princess Coordinates; atomic timer snapshots; fixed-bank jump chain padding; and spoiler/site search fixes.
+* 4 new flags: Torch and Fairy Water Crits, DL2 Damage Box, Princess Coordinates and X Search Spot.
+* Princess Coordinates and X Search Spot replace Gwaelin's Love. With Cursed Princess she still gives it.
+* With Theme on Random and Theme Music on, the theme the seed picks plays its own music, even with a custom music pack loaded. The pack plays when the seed picks Classic or Winter.
+* Torches and Fairy Water thrown in battle count in the Attacks counter.
+* Archipelago: No Numbers is no longer allowed, and the Cantlin hint always gives directions to the search spot.
+* Fixed Stair Shuffle seeds that could not be beaten, and swamp crossing seeds that counted 1 key twice.
+* Fixed chests on rotated dungeon floors that were already empty because a chest on another floor was opened.
+* Fixed the cut-off 1st note of the game's own jingles with a custom music pack.
 
 # 1.7.4 - Real tiles for more themes #
 

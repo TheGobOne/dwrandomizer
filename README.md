@@ -49,7 +49,7 @@
 
 ## <img src="site/sprites/Red%20Slime.png" width="24" alt=""> What's New in v1.8
 
-- **v1.8 — Battle & Gwaelin QoL flags + stability pass:** 4 new Remix flags (**Torch and Fairy Water Crits**, **DL2 Damage Box**, **Princess Coordinates**, and **X Search Spot**), Gob Standard updated to 45 letters with all 4 on, Random Theme Music plays the rolled theme's music over a loaded pack (falling back on Classic/Winter), Archipelago rejects No Numbers, plus fixes across 6502 audio/timers, dungeons/stairs/chests, custom music, spoiler log, and Archipelago. → [Release Notes](docs/release-1.8.md)
+- **v1.8 — 4 new flags:** Torch and Fairy Water Crits, DL2 Damage Box, Princess Coordinates and X Search Spot. Theme Random plays the picked theme's own music over a loaded pack, plus fixes for Stair Shuffle, swamp keys, chests on rotated floors and music packs. → [Release Notes](docs/release-1.8.md)
 - **v1.7.4 — Real theme tiles:** DW2, DW3 and DW4 use the real game tiles for the overworld, towns and stairs, DW2 and DW3 towns are white on black, and towns blend into the ground they sit on in more themes. → [Release Notes](docs/release-1.7.4.md)
 - **v1.7.3 — Final Fantasy themes:** Final Fantasy I and II themes with their own music, more accurate DW2 and DW3 themes, and a bridge fix. → [Release Notes](docs/release-1.7.3.md)
 - **v1.7.2 — Patch:** Running away from a battle no longer keeps the battle timer running (every seed gets a new checksum), Classic keeps the Dragon Warrior look on the Zelda II map, Theme Music can be Random, Randomize Flute Music is gameplay again, and Open Charlock keeps places out of Charlock's moat. → [Release Notes](docs/release-1.7.2.md)
