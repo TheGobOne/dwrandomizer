@@ -37,6 +37,13 @@ if MISS then
   emu.write(fixed0 + at + 6, 0x00, emu.memType.nesPrgRom)   -- and #$01 -> and #$00 (the operand, 7th byte)
 end
 emu.addMemoryCallback(function() misses = misses + 1 end, emu.callbackType.exec, 0xe658, 0xe658)
+-- The battle music keeps playing after the throw: the triangle channel ($4008-$400B) still gets writes.
+-- A throw that called inc_attack_ctr with no sound id in A stopped the music (inc_attack_quiet fixes it).
+local tri_after, thrown_at = 0, nil
+emu.addMemoryCallback(function()
+  if (hits > 0 or misses > 0) and not thrown_at then thrown_at = frame end
+  if thrown_at and frame > thrown_at + 120 then tri_after = tri_after + 1 end
+end, emu.callbackType.write, 0x4008, 0x400B)
 emu.addMemoryCallback(function() if hits == 0 then atks = atks + 1 end end, emu.callbackType.exec, ATK, ATK)   -- throws before torch_hit
 if BAD_ATK then
   emu.addMemoryCallback(function() if hits == 0 then bad_atks = bad_atks + 1 end end, emu.callbackType.exec, BAD_ATK, BAD_ATK)
@@ -65,8 +72,9 @@ emu.addEventCallback(function()
     if a >= 270 and a < 274 then pad.a = true end
     if a == 420 then shot("throw") end
     if a == 700 then
-      say(string.format("hits %d crits %d atks %d bad_atks %d A in %s out %s", hits, crits, atks, bad_atks, tostring(a_hit), tostring(a_out)))
+      say(string.format("hits %d crits %d atks %d bad_atks %d tri %d A in %s out %s", hits, crits, atks, bad_atks, tri_after, tostring(a_hit), tostring(a_out)))
       if bad_atks ~= 0 then finish(1, "throw entered INC_ATTACK_CTR (InitMusicSFX with garbage A) " .. bad_atks .. " times") end
+      if tri_after == 0 then finish(1, "the battle music stopped after the throw") end
       if MISS then
         if atks ~= 1 then finish(1, "attack counter ran " .. atks .. " times, want 1") end
         if misses ~= 1 then finish(1, "miss path ran " .. misses .. " times, want 1") end

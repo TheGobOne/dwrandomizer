@@ -116,7 +116,7 @@ class MesenFeatures(unittest.TestCase):
         os.makedirs(out)
         rom = os.path.join(self.tmp, f"mf{i}.nes")             # 1 ROM name per run: Mesen keeps a save per name
         shutil.copy(self.ow[env.get("SEED", SEED)], rom)
-        e = dict(os.environ, T_DIR=MDIR.replace("\\", "/"), T_OUT=out.replace("\\", "/"), T_HIT=torch_hit(), T_ATK=torch_hit("INC_ATTACK_CTR_NOSFX"), T_BAD_ATK=torch_hit("INC_ATTACK_CTR"), T_DL2=torch_hit("DL2_FAR"), **env)
+        e = dict(os.environ, T_DIR=MDIR.replace("\\", "/"), T_OUT=out.replace("\\", "/"), T_HIT=torch_hit(), T_ATK=torch_hit("INC_ATTACK_QUIET"), T_BAD_ATK=torch_hit("INC_ATTACK_CTR"), T_DL2=torch_hit("DL2_FAR"), **env)
         r = subprocess.run([MESEN, "--testrunner", rom, os.path.join(MDIR, script)], env=e,
                            capture_output=True, timeout=900)
         log = open(os.path.join(out, "log.txt"), encoding="utf-8").read() if os.path.exists(os.path.join(out, "log.txt")) else ""
