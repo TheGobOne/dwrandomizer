@@ -144,7 +144,7 @@ static int compare(const void *a, const void *b)
 }
 
 
-/* Flag codes use A-Z and 2-7, and are 40, 42 or 44 characters. Anything else would decode as zero
+/* Flag codes use A-Z and 2-7, and are 40, 42, 44 or 45 characters. Anything else would decode as zero
  * bits or part of a byte and silently change the flags, so refuse it with a message. */
 BOOL dwr_flags_valid(const char *flags)
 {
@@ -1752,8 +1752,9 @@ static void scared_metal_slimes(dw_rom *rom)
 }
 
 /**
- * Gwaelin no longer gives Gwaelin's Love (it took a bag slot). Skips the add and the "bag is full, she takes an
- * item" step, then goes on to the farewell text. Cursed Princess needs that full-bag step, so it keeps Love.
+ * With Princess Coordinates or X Search Spot on, Gwaelin no longer gives Gwaelin's Love (it took a bag slot). Skips
+ * the add and the "bag is full, she takes an item" step, then goes on to the farewell text. Cursed Princess needs
+ * that full-bag step, so it keeps Love.
  *
  * @param rom The rom struct
  */
@@ -3246,6 +3247,7 @@ static void free_unused_patch_routines(dw_rom *rom)
     const uint16_t patch_end = BANK_3_PATCH_END;
     const struct { BOOL unused; uint16_t from, to; } r[] = {
         {!TORCH_IN_BATTLE(rom), TORCH_IN_BATTLE, THREES_COMPANY_CHECK},
+        {!DL2_DAMAGE_BOX(rom), DL2_HIT, MODIFY_RUN_RATE},   /* setup_expansion() then adds no $E95D hook */
         {!THREES_COMPANY(rom), THREES_COMPANY_CHECK, STORE_PRINCESS_ITEM},
         {!CURSED_PRINCESS(rom), STORE_PRINCESS_ITEM, SCARED_SLIMES},
         {!SCARED_SLIMES(rom), SCARED_SLIMES, INIT_SAVE_RAM},
@@ -3257,6 +3259,12 @@ static void free_unused_patch_routines(dw_rom *rom)
     for (i = 0; i < sizeof(r) / sizeof(r[0]); i++)
         if (r[i].unused)
             memset(&rom->content[r[i].from], 0xff, r[i].to - r[i].from);
+    /* Torches without Torch Crits: torch_hit becomes jmp $E694 (A, the damage, unchanged) and its far call and
+     * crit branch after it are free. torch_crits() then leaves it alone. */
+    if (TORCH_IN_BATTLE(rom) && !TORCH_CRITS(rom)) {
+        vpatch(rom, TORCH_HIT, 3, 0x4c, 0x94, 0xe6);
+        memset(&rom->content[TORCH_HIT + 3], 0xff, THREES_COMPANY_CHECK - TORCH_HIT - 3);
+    }
 }
 
 static void stats_screen_hooks(dw_rom *rom);
@@ -3314,7 +3322,8 @@ void setup_expansion(dw_rom *rom)
     add_hook(rom, JSR, 0xdbb2, COUNT_SPELL_USE);
     add_hook(rom, JSR, 0xccb8, SNAPSHOT_TIMER);
     add_hook(rom, JSR, 0xe4ed, COUNT_ENCOUNTER);
-    add_hook(rom, JSR, 0xe95d, DL2_HIT);    /* lda $e2 : sec -> DL2 damage total */
+    if (DL2_DAMAGE_BOX(rom))   /* off: dl2_hit was freed (free_unused_patch_routines) and $E95D stays vanilla */
+        add_hook(rom, JSR, 0xe95d, DL2_HIT);    /* lda $e2 : sec -> DL2 damage total */
     add_hook(rom, DIALOGUE, 0xe5c7, PLAYER_AMBUSHED);
     add_hook(rom, JSR, 0xe605, INC_ATTACK_CTR);
     add_hook(rom, JSR, 0xe62a, INC_CRIT_CTR);
@@ -5141,10 +5150,9 @@ static void dl2_damage_box(dw_rom *rom)
     uint8_t *b7 = &rom->expansion[(FAR_BANK - 3) * 0x4000];
     const uint16_t entry = (uint16_t)(FAR_TABLE + 2 * far_used);
 
-    if (!DL2_DAMAGE_BOX(rom)) {   /* the same as with no slot: dl2_hit makes no far call */
-        vpatch(rom, DL2_FAR, 3, 0xea, 0xea, 0xea);
+    rom->dl2_box_placed = 0;
+    if (!DL2_DAMAGE_BOX(rom))   /* dl2_hit is free space now (free_unused_patch_routines): write nothing there */
         return;
-    }
     if (far_used >= FAR_SLOTS || !far_free(b7, entry, 2)) {
         printf("No far call slot left for the DL2 damage box; it is left out.\n");
         vpatch(rom, DL2_FAR, 3, 0xea, 0xea, 0xea);
@@ -5154,6 +5162,7 @@ static void dl2_damage_box(dw_rom *rom)
     b7[entry - 0x8000 + 1] = HI(DL2_COUNT_B7);
     vpatch(rom, DL2_FAR + 1, 1, (uint8_t)(FAR_INDEX + far_used));
     far_used++;
+    rom->dl2_box_placed = 1;
 }
 
 /* Points the next far call table slot at a bank 7 address. Returns the slot's index byte for "brk : index : $77",
@@ -5198,6 +5207,7 @@ static void princess_coordinates_room(dw_rom *rom)
     int used;
 
     pc_win = pc_box = -1;
+    rom->pc_placed = 0;
     if (!PRINCESS_COORDS(rom) || !LOVE_REMOVED(rom))
         return;
     if (memcmp(&rom->content[0x6f48], "\x8d\x09\x60", 3) || memcmp(&rom->content[0xcb39], "\x20\xf0\xc6\x00", 4)
@@ -5281,6 +5291,7 @@ static void princess_coordinates(dw_rom *rom)
     vpatch(rom, 0x6378, 3, 0x20, 0xb2, 0xaf);
     vpatch(rom, 0xcb39, 4, 0x00, (uint8_t)pc_slot[1], 0x77, 0xea); /* pc_open: the stats window, then the box */
     vpatch(rom, 0x6f48, 3, 0x00, (uint8_t)pc_slot[0], 0x77);       /* pc_close, then rts as before */
+    rom->pc_placed = 1;
     printf("Gwaelin will show your coordinates once she is home...\n");
 }
 
@@ -5300,6 +5311,7 @@ static void x_search_spot(dw_rom *rom)
     int at, slot;
     uint16_t cpu = 0x8000, check, a, b, entry;
 
+    rom->x_spot_placed = 0;
     if (!X_SEARCH_SPOT(rom) || rom->search_table->map[0] != 1 || !rom->search_table->item[0])
         return;
     if (memcmp(&rom->content[0x29f8], "\xa6\x22\xa0\x00", 4)
@@ -5341,6 +5353,7 @@ static void x_search_spot(dw_rom *rom)
         0x4b, 0x4b, 0x4b, 0x4b, 0x00);                  /* 4 "?" tiles, palette 0 */
     vpatch(rom, 0x29f8, 4, 0x20, LO(a), HI(a), 0xea);
     vpatch(rom, 0x2e3d, 4, 0x20, LO(b), HI(b), 0xea);
+    rom->x_spot_placed = 1;
 }
 
 /* Torch and Fairy Water crits: torch_roll is in bank 7, so it takes a call table slot. With none left, the far
@@ -5352,10 +5365,8 @@ static void torch_crits(dw_rom *rom)
     rom->torch_crits = 0;
     if (!TORCH_IN_BATTLE(rom))
         return;   /* torch_in_battle() did not install torch_hit: TORCH_FAR is free space other code may use */
-    if (!TORCH_CRITS(rom)) {   /* the far call becomes clc : nop : nop, so throws never crit */
-        vpatch(rom, TORCH_FAR, 3, 0x18, 0xea, 0xea);
-        return;
-    }
+    if (!TORCH_CRITS(rom))
+        return;   /* free_unused_patch_routines() made torch_hit a jmp $E694 and freed the rest: write nothing there */
     slot = far_claim(rom, TORCH_ROLL_B7);
 
     if (slot < 0) {

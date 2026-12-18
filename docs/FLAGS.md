@@ -58,7 +58,7 @@ Needs Map Style: Generated. Chooses the shape of the generated overworld. The ch
 - Fjords: a round continent cut by branching sea inlets.
 - Random: picks one of the 13.
 
-Random, Lake, Earth, Westeros and later biomes are stored in a 26th flag byte, so their flag codes are at least 42 characters, or 44 when any option stored in the 27th or 28th flag byte is on (Fast Hills, Auto Doors, the Zelda II map options, No Sword in Charlock, Bigger Radiant and others). Codes for the first four biomes stay 40 characters. A 40 letter code with Biome set to Random is read as the new Random by both the website and the command line: it becomes a 42 letter code that picks from all 13. Seeds made with such a code on an older command line picked from the first 4, so their maps can differ.
+Random, Lake, Earth, Westeros and later biomes are stored in a 26th flag byte, so their flag codes are at least 42 characters, or 44 when any option stored in the 27th or 28th flag byte is on, and 45 when DL2 Damage Box, Princess Coordinates or X Search Spot is on (Fast Hills, Auto Doors, the Zelda II map options, No Sword in Charlock, Bigger Radiant and others). Codes for the first four biomes stay 40 characters. A 40 letter code with Biome set to Random is read as the new Random by both the website and the command line: it becomes a 42 letter code that picks from all 13. Seeds made with such a code on an older command line picked from the first 4, so their maps can differ.
 
 
 #### Safe Start ####
@@ -113,11 +113,11 @@ In the fight with the Dragonlord's 2nd form, a box shows the total damage you ha
 
 #### Princess Coordinates ####
 
-Once Gwaelin is home, stopping on the overworld opens a small box under the stats window with how far you are from Tantegel, as N or S and E or W. Cursed Princess leaves it out. Off by default. It is in the low bits of the 28th flag byte, so a code with it on is 45 characters. Command line: `--princess-coords on`.
+Once Gwaelin is home, stopping on the overworld opens a small box under the stats window with how far you are from Tantegel, as N or S and E or W. It replaces Gwaelin's Love, so she no longer gives it. Cursed Princess leaves it out and keeps Love. Off by default. It is in the low bits of the 28th flag byte, so a code with it on is 45 characters. Command line: `--princess-coords on`.
 
 #### X Search Spot ####
 
-Once Gwaelin is home, the overworld search spot is marked on the map. Only the drawing changes: walking, fights and SEARCH see the real ground. Off by default. It is in the low bits of the 28th flag byte, so a code with it on is 45 characters. Command line: `--x-spot on`.
+Once Gwaelin is home, the overworld search spot is marked on the map. Only the drawing changes: walking, fights and SEARCH see the real ground. It replaces Gwaelin's Love, so she no longer gives it (except with Cursed Princess). Off by default. It is in the low bits of the 28th flag byte, so a code with it on is 45 characters. Command line: `--x-spot on`.
 
 #### Zelda II Map ####
 
@@ -142,7 +142,7 @@ Walking into a locked door opens it with a key, so there is no need to open the 
 
 #### Free Charlock ####
 
-Entering Charlock from the overworld puts you in the Dragonlord's room, beside him and facing him. Nothing starts by itself: talk to him when you are ready, and the usual dialogue and fight follow. Erdrick's Sword and Erdrick's Armor are never in a Charlock chest, since most of Charlock is skipped. Short Charlock, Easy Charlock, Three's Company, Cursed Princess, Radish Finish and Disguised Dragonlord are turned off and disabled while it is on. No Armor in Charlock and No Sword in Charlock are turned on and locked while it is on, on the website and in the generator. Because it forces No Sword in Charlock on, every Free Charlock code is 44 characters. On a very full ROM the build stops, as it does for other flags that need space. It is part of the checksum, along with Auto Return. Command line: `--free-charlock on`.
+Entering Charlock from the overworld puts you in the Dragonlord's room, beside him and facing him. Nothing starts by itself: talk to him when you are ready, and the usual dialogue and fight follow. Erdrick's Sword and Erdrick's Armor are never in a Charlock chest, since most of Charlock is skipped. Short Charlock, Easy Charlock, Three's Company, Cursed Princess, Radish Finish and Disguised Dragonlord are turned off and disabled while it is on. No Armor in Charlock and No Sword in Charlock are turned on and locked while it is on, on the website and in the generator. Because it forces No Sword in Charlock on, every Free Charlock code is at least 44 characters. On a very full ROM the build stops, as it does for other flags that need space. It is part of the checksum, along with Auto Return. Command line: `--free-charlock on`.
 
 
 #### Show Key & Herb Counter ####

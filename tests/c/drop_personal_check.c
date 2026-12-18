@@ -9,7 +9,7 @@ int main(int argc, char **argv)
 {
     char buf[64] = {0};
 
-    if (argc < 2 || strlen(argv[1]) > 44)
+    if (argc < 2 || strlen(argv[1]) > 45)
         return 2;
     strcpy(buf, argv[1]);
     printf("%d %s\n", drop_personal(buf, argc > 2 && argv[2][0] == '1') ? 1 : 0, buf);

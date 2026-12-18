@@ -30,7 +30,10 @@ XS_SEEDS = ["12345", "1", "2", "3", "4"]   # spots on a coast block some sides; 
 MDIR = os.path.join(ROOT, "tests", "mesen")
 HAVE = all(os.path.exists(p) for p in (MESEN, ROM, EXE))
 if HAVE:   # a CLI older than its sources would test old code
-    newest = max(os.path.getmtime(f) for d in ("common", "expansion") for f in glob.glob(os.path.join(ROOT, d, "*.[ch]")))
+    # generated headers that a build rewrites in place (same content, newer time) do not count as sources
+    GENERATED = {"spoiler_template.h", "themes_data.h", "credit_music.c", "theme_sfx_data.h"}
+    newest = max(os.path.getmtime(f) for d in ("common", "expansion") for f in glob.glob(os.path.join(ROOT, d, "*.[ch]"))
+                 if os.path.basename(f) not in GENERATED)
     if os.path.getmtime(EXE) < newest:
         raise SystemExit(f"test_mesen_features: {EXE} is older than common/ or expansion/ sources; rebuild it first")
 if os.environ.get("DWR_REQUIRE_CLI") == "1" and not HAVE:

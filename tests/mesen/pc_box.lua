@@ -1,4 +1,4 @@
--- Princess Coordinates. Needs an "overworld" ROM (Gwaelin's Love removed, the default). Walks a few steps
+-- Princess Coordinates. Needs an "overworld" ROM (Princess Coordinates on, so Gwaelin's Love is removed). Walks a few steps
 -- from Tantegel, then stands still. With T_RET=1 (Gwaelin home, $DF bit 1) the box must show the distance
 -- from Tantegel (N/S row, E/W row, no letter at 0) and close on the next step. With T_RET=0 no box opens.
 dofile(os.getenv("T_DIR") .. "/common.lua")

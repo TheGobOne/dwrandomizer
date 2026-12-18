@@ -104,7 +104,7 @@ emu.addEventCallback(function()
     end
   else
     if (frame - died) % 60 < 4 then pad.a = true end
-    if rd(0x45) == 5 then finish(0, "checked " .. checked .. " totals; died and woke in the throne room") end
+    if rd(0x45) == 5 then finish(0, (OFF and ("no box on " .. checked .. " HP losses") or ("checked " .. checked .. " totals")) .. "; died and woke in the throne room") end
     if frame - died > 6000 then shot("stuck"); finish(1, "no throne room after dying to form 2") end
   end
   emu.setInput(pad, 0)

@@ -26,7 +26,7 @@ int main(int argc, char **argv)
     char buf[64] = {0};
     uint64_t crc;
 
-    if (argc < 4 || strlen(argv[1]) > 44)
+    if (argc < 4 || strlen(argv[1]) > 45)
         return 2;
     strcpy(buf, argv[1]);
     stage = atoi(argv[2]);

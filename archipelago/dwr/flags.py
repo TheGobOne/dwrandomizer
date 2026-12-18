@@ -117,6 +117,9 @@ def unknown_values(flags: str) -> List[str]:
         ("Lock Tantegel", bool(byte(26) & 0x02) and (bool(byte(0) & 0x03) or not (byte(26) & 0x0C) or (not (byte(26) & 0x10) and (byte(26) & 0x0C) == 0x04)), "Off"),
         ("Zelda II Map", bool(byte(26) & 0x10) and bool(byte(0) & 0x03), "Off"),
     ]
+    text = clean(flags)
+    if len(text) == 45 and BASE32.find(text[44]) & 1:   # the pad bit past byte 27 (the site and CLI repair it)
+        checks.append(("Pad bit of the 45th letter", True, "off"))
     return [f"{name} (used as {normal})" for name, odd, normal in checks if odd]
 
 

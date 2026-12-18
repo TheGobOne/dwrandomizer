@@ -358,6 +358,8 @@ typedef struct {
     dw_map_index princess_map;
     /* Set by torch_crits() when torch and Fairy Water crits went in; the spoiler reads it. */
     uint8_t torch_crits;
+    /* 1 when the feature's code and room were written (not just flagged on): the spoiler reads these. */
+    uint8_t dl2_box_placed, pc_placed, x_spot_placed;
 } dw_rom;
 
 typedef enum {

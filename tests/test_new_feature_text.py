@@ -104,8 +104,8 @@ class NewFeatureText(unittest.TestCase):
 
 
     def test_new_flags_off_leave_the_code_out(self):
-        """All 4 flags off (the default): torch_crits() writes clc : nop : nop at TORCH_FAR, the DL2 far call is
-        3 nops, and the idle call at $CB39 and the block draw at bank 0 $A9F8 keep their original bytes. The
+        """All 4 flags off (the default): torch_hit is jmp $E694 (its crit code freed), $E95D keeps the original
+        lda $e2 : sec (no dl2_hit hook), and the idle call at $CB39 and the block draw at bank 0 $A9F8 keep their original bytes. The
         spoiler lists each flag as Off. With all 4 on, every one of those is patched."""
         import re as _re
         h = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common", "expansion.h"), encoding="utf-8").read()
@@ -128,15 +128,20 @@ class NewFeatureText(unittest.TestCase):
             return found
 
         rom, spoiler = build(patch_flags(FLAGS, [(27, 0x1E, 0)]), 12345)
-        self.assertEqual(bytes(fixed(rom, addr("TORCH_FAR"), 3)), bytes([0x18, 0xEA, 0xEA]))
-        self.assertEqual(bytes(fixed(rom, addr("DL2_FAR"), 3)), bytes([0xEA, 0xEA, 0xEA]))
+        self.assertEqual(bytes(fixed(rom, addr("TORCH_HIT"), 3)), bytes([0x4C, 0x94, 0xE6]))
+        self.assertEqual(bytes(fixed(rom, 0xE95D, 3)), bytes([0xA5, 0xE2, 0x38]))
         self.assertEqual(bytes(fixed(rom, 0xCB39, 4)), bytes([0x20, 0xF0, 0xC6, 0x00]))
         self.assertEqual(bytes(rom[0x10 + 0x29F8:0x10 + 0x29FC]), bytes([0xA6, 0x22, 0xA0, 0x00]))
         self.assertEqual(listed(spoiler), {n: "Off" for n in names})
+        self.assertEqual(bytes(fixed(rom, 0xD3BC, 2)), bytes([0xA9, 0x08]))       # Gwaelin's Love kept: lda #8 at $D3BC
+
+        for bit in (0x04, 0x02):                                                  # Princess Coordinates or X Search Spot alone
+            rom, _ = build(patch_flags(FLAGS, [(27, 0x1E, bit)]), 12345)
+            self.assertEqual(bytes(fixed(rom, 0xD3BC, 3)), bytes([0x4C, 0xEF, 0xD3]), f"bit {bit:#x}: Love not removed")
 
         rom, spoiler = build(FLAGS, 12345)
-        self.assertNotEqual(bytes(fixed(rom, addr("TORCH_FAR"), 3)), bytes([0x18, 0xEA, 0xEA]))
-        self.assertNotEqual(bytes(fixed(rom, addr("DL2_FAR"), 3)), bytes([0xEA, 0xEA, 0xEA]))
+        self.assertNotEqual(bytes(fixed(rom, addr("TORCH_HIT"), 3)), bytes([0x4C, 0x94, 0xE6]))
+        self.assertEqual(bytes(fixed(rom, 0xE95D, 3)), bytes([0x20, addr("DL2_HIT") & 0xFF, addr("DL2_HIT") >> 8]))
         self.assertNotEqual(bytes(fixed(rom, 0xCB39, 4)), bytes([0x20, 0xF0, 0xC6, 0x00]))
         self.assertNotEqual(bytes(rom[0x10 + 0x29F8:0x10 + 0x29FC]), bytes([0xA6, 0x22, 0xA0, 0x00]))
         self.assertEqual(listed(spoiler), {n: "On" for n in names})

@@ -163,8 +163,8 @@ class HandCopies(unittest.TestCase):
         ap = re.search(r'default = "([A-Z2-7]+)"\s*#\s*Gob Standard', options).group(1)
         doc = open(os.path.join(ROOT, "docs", "ARCHIPELAGO_SETUP.md"), encoding="utf-8").read()
         self.assertEqual(site, ap)
-        # every 44-letter code in the doc is a Gob Standard copy, so each one must match
-        copies = re.findall(r"(?<![A-Z2-7])[A-Z2-7]{44}(?![A-Z2-7])", doc)
+        # every 44 or 45 letter code in the doc is a Gob Standard copy, so each one must match
+        copies = re.findall(r"(?<![A-Z2-7])[A-Z2-7]{44,45}(?![A-Z2-7])", doc)
         self.assertGreaterEqual(len(copies), 3)
         self.assertEqual(set(copies), {ap})
 

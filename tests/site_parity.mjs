@@ -107,6 +107,7 @@ function encode(raw) {
   let bits = '';
   for (let i = 0; i < FLAG_BYTES; i++) bits += raw[i].toString(2).padStart(8, '0');
   let s = '';
+  bits = bits.padEnd(n * 5, '0');   // the last letter of a 45 letter code takes 4 bits, the rest zero
   for (let i = 0; i < n; i++) s += A[parseInt(bits.slice(i * 5, i * 5 + 5), 2)];
   return s;
 }

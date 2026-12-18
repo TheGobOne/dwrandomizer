@@ -276,7 +276,7 @@ body *{font-size:inherit!important}
  .idfields{flex:0 0 auto!important;width:calc(7.4rem + .6rem + 44em + 24px)}
  .idfields .row{flex-wrap:nowrap;align-items:stretch;gap:.6rem}
  .idfields .row label{flex:0 0 7.4rem;min-width:0;align-self:center}
- .idfields .row input#flags{flex:0 0 auto;width:calc(44em + 24px);max-width:100%;box-sizing:border-box;min-width:0;padding-left:6px;padding-right:6px}
+ .idfields .row input#flags{flex:0 0 auto;width:calc(46em + 24px);max-width:100%;box-sizing:border-box;min-width:0;padding-left:6px;padding-right:6px}
  .romrow{flex-wrap:nowrap;gap:.6rem;width:calc(7.4rem + .6rem + 44em + 16px);max-width:100%;box-sizing:border-box}.romrow .romforget{margin-left:auto;flex:0 0 auto}.romrow .romstat{min-width:0}.romrow .romfile{flex:0 0 auto}.romrow>label:not(.sr){flex:0 0 7.4rem;min-width:0}.romrow .romfile{width:12.2em;overflow:hidden}
  .idfields .row input#seed,.idfields .row input#checksum{flex:0 0 calc(20ch + 1.8rem);width:auto;min-width:0}
  .idfields .row .btn{flex:1 1 0;min-width:0;min-height:0!important;margin:0;padding:.1rem .3rem;box-sizing:border-box;white-space:nowrap}
@@ -776,8 +776,8 @@ const TABS = [
    ["responsive","Responsive Controls","Short presses are no longer missed. On the overworld, walking and the command window answer at once. Hill speed is a separate flag, Fast Hills.","c"],
    ["fasthills","Fast Hills","On the overworld, a step onto a hill takes as long as a step onto grass. Encounter rates do not change.","c"],
    ["dl2box","DL2 Damage Box","In the fight with the Dragonlord's 2nd form, a box shows the total damage you have dealt.","c"],
-   ["pccoords","Princess Coordinates","Once Gwaelin is home, stopping on the overworld opens a box under the stats window with how far you are from Tantegel (N or S, E or W). Not with Cursed Princess.","c"],
-   ["xspot","X Search Spot","Once Gwaelin is home, the overworld search spot is marked on the map.","c"]
+   ["pccoords","Princess Coordinates","Once Gwaelin is home, stopping on the overworld opens a box under the stats window with how far you are from Tantegel (N or S, E or W). Replaces Gwaelin's Love. Not with Cursed Princess.","c"],
+   ["xspot","X Search Spot","Once Gwaelin is home, the overworld search spot is marked on the map. Replaces Gwaelin's Love (Cursed Princess keeps it).","c"]
   ]
  },
  {
@@ -941,6 +941,8 @@ const State = {
     while(bytes.length<28) bytes.push(0);
     /* 40, 42, 44 or 45 letters. Other lengths would round to those, so check the length itself. */
     if(!FLAG_LENGTHS.includes(text.length)) return false;
+    /* The last letter of a 45 letter code holds 1 bit past byte 27; if it is set, the code is repaired on the way in. */
+    if(text.length===45&&(FLAG_CHARS.indexOf(text[44].toUpperCase())&1)) this.oddBits=true;
     this.all().forEach(it=>{ const m=FLAG_MAP[it[0]]; if(!m) return;
       if(m.values){ const raw=(bytes[m.byte]>>m.shift)&m.mask, name=Object.keys(m.values).find(k=>m.values[k]===raw);
         /* An unknown value goes to the option's normal setting, which is not always the first choice (Crit Chance). */
@@ -1274,6 +1276,8 @@ const DEPENDS={
   mapsize:{needs:'map',blockedBy:['z2map']}, biome:{needs:'map',blockedBy:['z2map']},
   z2map:{blockedBy:['map']}, z2shuffle:{blockedBy:['map']}, locktantegel:{needs:'z2shuffle',ok:v=>v===2||(v===1&&(State.v.z2map|0)),label:'Shuffle: Deep, or Lite on Zelda II',blockedBy:['map']},
   swamp:{blockedBy:['z2map']},
+  torchcrits:{needs:'torches', label:'Torches in Battle'},
+  pccoords:{needs:'cursed', ok:v=>v===0, label:'Cursed Princess: off'},
   onlyhealmore:{needs:'spells'}, healbefore:{needs:'spells'}, nohurtmore:{needs:'spells'},
   l1radiant:{needs:'spells'}, l1repel:{needs:'spells'},
   quickswap:{needs:'quickspell'}, unguarded:{needs:'guards'}, jingles:{needs:'nomusic'},
@@ -1406,7 +1410,7 @@ function flashMaster(){
 }
 function tabById(id){ return TABS.find(t=>t.id===id); }
 /* Names the options had before they were renamed. Searched, never shown. */
-const ALIASES={necklace:'Enable Death Necklace',discardflute:['DK Flute','Discardable Flute'],torches:'Enable Torches in Battle',sumsalechance:'Summer Sale Tristate Chance',wrap:'Enable Menu Wrapping',customspell:'Allow Custom Spell Names',
+const ALIASES={xspot:'X Spot',pccoords:'Princess Coords',dl2box:'DL2 Box',necklace:'Enable Death Necklace',discardflute:['DK Flute','Discardable Flute'],torches:'Enable Torches in Battle',sumsalechance:'Summer Sale Tristate Chance',wrap:'Enable Menu Wrapping',customspell:'Allow Custom Spell Names',
   flutefast:'Normal Flute Speed',bonk:'Bonk Dmg',lvlrefill:'Levelup Refill',unguarded:'Unguarded OW search spot',fasttext:'Fast Text',maptype:['Random Map','Generated Map'],mapsize:'Random Map Size',theme:['Winter Theme','Season','Palette'],thememusic:['Random music','Random soundtrack']};
 function matches(it,q){ if(VIA_MAPTYPE.includes(it[0])) return false; q=q.toLowerCase(); return !q||(q.length>=4&&'personal'.startsWith(q)&&(PERSONAL.includes(it[0])||it[0]==='theme'||it[0]==='thememusic'))||it[1].toLowerCase().includes(q)||it[2].toLowerCase().includes(q)||[].concat(ALIASES[it[0]]||[]).some(a=>a.toLowerCase().includes(q))||(Array.isArray(it[4])&&it[4].some(o=>String(o).toLowerCase().includes(q))); }
 

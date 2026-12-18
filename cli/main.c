@@ -531,7 +531,12 @@ int main(int argc, char **argv)
     memcpy(raw_before, raw, sizeof(raw));
     /* Dropdown values no option uses get their normal setting here, as on the site, so the file name and the
      * race card show the code the ROM is built from. dwr_randomize then finds nothing left to change. */
+    /* The last letter of a 45 letter code holds 1 bit past byte 27; if it is set the code is not one the site makes. */
+    const char last = flags[44];
+    const int last_index = last >= 'A' && last <= 'Z' ? last - 'A' : last - '2' + 26;
     BOOL odd_flags = dwr_normalize_flags(raw);
+    if (strlen(flags) == 45 && (last_index & 1))
+        odd_flags = TRUE;
     if (odd_flags)
         printf("Some flag values are not recognized or break a rule (for example a shuffle with Generated Map), so those options use their normal setting.\n");
     /* Forced bits (Free Charlock turns No Armor and No Sword on) are not a repair, but the code must show them. */
