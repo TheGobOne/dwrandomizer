@@ -91,10 +91,11 @@ Randomizer RAM (not in the original game; vanilla use of $6900-$6BFF is unverifi
 0x6827          | AP load flag            | 1 between a Continue's load and game start
 0x6828-0x682d   | AP received per slot    | Saved copy of the items received, 2 bytes for each of slots 0-2
 0x682e          | AP mailbox flag         | 1 when the client has a received-item message waiting
-0x6830-0x6840   | AP name buffer          | Item name for the found message (17 bytes)
+0x6830-0x6840   | (unused, pre-v005)      | Former 17-byte AP found-message name buffer (replaced by 0x6880-0x68a6 in v005)
 0x6842-0x6845   | AP seed hash            | Hash of the ROM that started this game, written at a new game
 0x6846-0x684b   | AP slot tags            | 2 bytes per slot: seed hash bytes 0 and 1 of the ROM that started it
-0x6850-0x6860   | AP mailbox text         | Item name in DW tiles, ended by $FA
+0x6850-0x6876   | AP mailbox text         | Mailbox sentence in DW tiles, ended by $FA (38 chars + terminator; v005)
+0x6880-0x68a6   | AP found-message text   | Found-message sentence in DW tiles, ended by $FA (38 chars + terminator; v005)
 0x6900-0x6AFF   | Music driver work RAM   | Dn-FamiTracker driver BSS (tools/custom-music/gen_driver.py)
 0x6B00-0x6B4D   | Music zero page swap    | Game and driver copies of $D0-$DD
 0x6BF0-0x6BFE   | Music state             | Song address, wait loop counters, bank select, jingle, song, want, current

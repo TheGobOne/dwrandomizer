@@ -5,14 +5,41 @@
 - Spoiler: Gwaelin's Love is not a key item when it is removed, and meta.torchCrits follows Torches in Battle.
 """
 import glob
+import importlib.util
+import json
 import os
+import re
 import subprocess
 import tempfile
 import unittest
 
-from test_spoiler_and_features import EXE, HAVE, ROM, F, encode_flags, parse_spoiler_json
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROM = os.environ.get("DWR_VANILLA", "C:/ROMs/Vanilla/Dragon Warrior.nes")
+EXE = os.environ.get("DWR_EXE", os.path.join(ROOT, "build", "dwrandomizer" + (".exe" if os.name == "nt" else "")))
+HAVE = all(os.path.exists(p) for p in (ROM, EXE))
+if os.environ.get("DWR_REQUIRE_CLI") == "1" and not HAVE:
+    raise SystemExit(f"test_new_feature_text: needs {ROM} and {EXE}")
 
+_spec = importlib.util.spec_from_file_location("dwr_flags", os.path.join(ROOT, "archipelago", "dwr", "flags.py"))
+F = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(F)
+
+B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
 FLAGS = "IVIAAV2EKADEAMAACADQAEBWAAALACAAAAIBQAAA"   # the user's test flags: Torches in Battle on, no Cursed Princess
+
+
+def encode_flags(raw):
+    raw = (list(raw) + [0] * 28)[:28]
+    n = 44 if (raw[26] & 0x3F) or (raw[27] & 0xF0) else 42 if (raw[25] or raw[26]) else 40
+    bits = "".join(format(b & 0xFF, "08b") for b in raw)
+    return "".join(B32[int(bits[i * 5:i * 5 + 5], 2)] for i in range(n))
+
+
+def parse_spoiler_json(html_path):
+    html = open(html_path, encoding="utf-8").read()
+    m = re.search(r"window\.DWR_SPOILER\s*=\s*(\{.*?\});\s*</script>", html, re.S)
+    assert m, f"DWR_SPOILER JSON not found in {html_path}"
+    return json.loads(m.group(1))
 
 
 def patch_flags(base, edits):
@@ -33,12 +60,12 @@ def text(rom, at, n=75):
 
 
 def build(flags, seed, *extra):
-    d = tempfile.mkdtemp(prefix="dwr_nft_")
-    r = subprocess.run([EXE, "--spoiler", "on", *extra, ROM, flags, str(seed), d], capture_output=True, text=True, timeout=120)
-    assert r.returncode == 0, r.stdout + r.stderr
-    rom = open(glob.glob(os.path.join(d, "*.nes"))[0], "rb").read()
-    html = glob.glob(os.path.join(d, "*.html"))
-    return rom, (parse_spoiler_json(html[0]) if html else None)
+    with tempfile.TemporaryDirectory(prefix="dwr_nft_") as d:
+        r = subprocess.run([EXE, "--spoiler", "on", *extra, ROM, flags, str(seed), d], capture_output=True, text=True, timeout=120)
+        assert r.returncode == 0, r.stdout + r.stderr
+        rom = open(glob.glob(os.path.join(d, "*.nes"))[0], "rb").read()
+        html = glob.glob(os.path.join(d, "*.html"))
+        return rom, (parse_spoiler_json(html[0]) if html else None)
 
 
 @unittest.skipUnless(HAVE, f"needs the CLI and {ROM}")

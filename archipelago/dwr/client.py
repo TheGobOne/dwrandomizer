@@ -153,6 +153,7 @@ class DWRClient(BizHawkClient):
         self.last_received = -1   # the save's received count at the last poll, -1 before the first
         self.notes = []           # warnings from _effect, logged once its write succeeds
         self.say = []             # sentences from _effect for the game (ROM version 005 and later)
+        self.extra_guards = []    # (addr, length) RAM bytes read by _effect that are not themselves written
         self.mail_queue = []      # mailbox texts still to show, one window per step
         self.off_noted = False    # the Random flags turned off were logged at connect
         self.mark = False         # the progression mark is on: progression items end in "!"
@@ -337,7 +338,7 @@ class DWRClient(BizHawkClient):
             ok = await self._guarded_write(
                 ctx.bizhawk_ctx,
                 [(MAIL_TEXT, self.mail_queue[0], "System Bus"), (MAIL_FLAG, b"\x01", "System Bus")],
-                [(MAIL_FLAG, b"\x00", "System Bus")])
+                [(MAIL_FLAG, b"\x00", "System Bus"), (MAP, bytes([ram[MAP]]), "RAM")])
             if ok:
                 self.mail_queue.pop(0)
                 self.mail_sent = True
@@ -356,10 +357,11 @@ class DWRClient(BizHawkClient):
         name = ctx.item_names.lookup_in_game(item.item)
         self.notes = []
         self.say = []
+        self.extra_guards = []
         self.shown = name   # what the game gives, when it is not the item itself
         writes = self._effect(name, ram)
         if writes is None:
-            await self._note_waiting(ctx, block, received, name)
+            await self._note_waiting(ctx, ram, block, received, name)
             return
         nxt = received + 1
         given = bool(writes)
@@ -383,11 +385,8 @@ class DWRClient(BizHawkClient):
             writes.append((MAIL_TEXT, msgs[0], "System Bus"))
             writes.append((MAIL_FLAG, b"\x01", "System Bus"))
         # Only write if nothing changed since the snapshot: the counter (a save loaded, a reset),
-        # and every game byte the effect rewrites (a shop purchase or herb use in between).
-        guards = [(AP_RECV, bytes(block[0:2]), "System Bus")]
-        for addr, data, domain in writes:
-            if domain == "RAM":
-                guards.append((addr, bytes(ram[addr:addr + len(data)]), "RAM"))
+        # MAP (a reset to title), MAIL_FLAG (no pending message), and every game byte the effect reads/writes.
+        guards = self._build_guards(ram, block, writes)
         ok = await self._guarded_write(ctx.bizhawk_ctx, writes, guards)
         if ok and any(addr == MAIL_FLAG for addr, _data, _domain in writes):
             self.mail_sent = True
@@ -428,6 +427,7 @@ class DWRClient(BizHawkClient):
         final: dict = {}   # address -> last bytes written
         self.notes = []
         self.say = []
+        self.extra_guards = []
         mentions = []      # (item, shown name, sender) of the items that get a mention in the message
         arrived = []       # (shown text, sender) of every item given, for the log
         given = 0
@@ -451,7 +451,7 @@ class DWRClient(BizHawkClient):
                     mentions.append((item, name if self.lines else self.shown, sender))
             n += 1
         if n == received:
-            await self._note_waiting(ctx, block, received,
+            await self._note_waiting(ctx, ram, block, received,
                                      ctx.item_names.lookup_in_game(ctx.items_received[received].item))
             return
         writes = [(addr, data, "RAM") for addr, data in final.items()]
@@ -476,10 +476,7 @@ class DWRClient(BizHawkClient):
         if msgs:
             writes.append((MAIL_TEXT, msgs[0], "System Bus"))
             writes.append((MAIL_FLAG, b"\x01", "System Bus"))
-        guards = [(AP_RECV, bytes(block[0:2]), "System Bus")]
-        for addr, data, domain in writes:
-            if domain == "RAM":
-                guards.append((addr, bytes(ram[addr:addr + len(data)]), "RAM"))
+        guards = self._build_guards(ram, block, writes)
         ok = await self._guarded_write(ctx.bizhawk_ctx, writes, guards)
         if ok and any(addr == MAIL_FLAG for addr, _data, _domain in writes):
             self.mail_sent = True
@@ -491,7 +488,26 @@ class DWRClient(BizHawkClient):
                 logger.info("Received %s from %s.", text, sender)
             logger.info("Received %d items at once (%d given).", n - received, given)
 
-    async def _note_waiting(self, ctx, block: bytes, received: int, name: str) -> None:
+    def _build_guards(self, ram: bytes, block: bytes, writes: list) -> list:
+        """Guards for an item write: AP_RECV, MAP, MAIL_FLAG when set, plus all RAM bytes written or relied on."""
+        guards = [
+            (AP_RECV, bytes(block[0:2]), "System Bus"),
+            (MAP, bytes([ram[MAP]]), "RAM"),
+        ]
+        if any(addr == MAIL_FLAG for addr, _data, _domain in writes):
+            guards.append((MAIL_FLAG, b"\x00", "System Bus"))
+        seen_ram = {(MAP, 1)}
+        for addr, data, domain in writes:
+            if domain == "RAM" and (addr, len(data)) not in seen_ram:
+                seen_ram.add((addr, len(data)))
+                guards.append((addr, bytes(ram[addr:addr + len(data)]), "RAM"))
+        for addr, length in self.extra_guards:
+            if (addr, length) not in seen_ram:
+                seen_ram.add((addr, length))
+                guards.append((addr, bytes(ram[addr:addr + length]), "RAM"))
+        return guards
+
+    async def _note_waiting(self, ctx, ram: bytes, block: bytes, received: int, name: str) -> None:
         """Says once per item that it waits for room: in the log, and in the game from ROM version 005."""
         if self.waiting_noted == received:
             return
@@ -499,7 +515,9 @@ class DWRClient(BizHawkClient):
             ok = await self._guarded_write(
                 ctx.bizhawk_ctx,
                 [(MAIL_TEXT, tiles(waiting_line(name)), "System Bus"), (MAIL_FLAG, b"\x01", "System Bus")],
-                [(AP_RECV, bytes(block[0:2]), "System Bus")])
+                [(AP_RECV, bytes(block[0:2]), "System Bus"),
+                 (MAP, bytes([ram[MAP]]), "RAM"),
+                 (MAIL_FLAG, b"\x00", "System Bus")])
             if not ok:
                 return
             self.mail_sent = True
@@ -547,6 +565,7 @@ class DWRClient(BizHawkClient):
             addr, cap = (HERBS, self.herb_cap) if name == "Herb" else (KEYS, self.key_cap)
             if ram[addr] < cap:
                 return [(addr, bytes([ram[addr] + 1]), "RAM")]
+            self.extra_guards.append((addr, 1))
             self.notes.append(f"You already hold {cap} of {name}, the most this seed allows: "
                               "100 Gold instead.")
             self.say.append(cap_line(name))
@@ -567,6 +586,7 @@ class DWRClient(BizHawkClient):
         held = [(inv[i] >> shift) & 0xF for i, shift in slots]
         if value in UNIQUE and value in held:
             # No game message: loading an older save gives earlier items again, and most are held.
+            self.extra_guards.append((INVENTORY, 4))
             self.notes.append(f"You already hold {name}, so it was skipped.")
             return []
         target = next((k for k, v in enumerate(held) if v == 0), None)
@@ -581,6 +601,7 @@ class DWRClient(BizHawkClient):
         if target is None:
             if value in UNIQUE:
                 return None  # quest items, the Dragon's Scale and Fighter's Ring wait for room
+            self.extra_guards.append((INVENTORY, 4))
             self.notes.append(f"Dropped {name}: the inventory is full.")
             self.say.append(dropped_line(name))
             return []

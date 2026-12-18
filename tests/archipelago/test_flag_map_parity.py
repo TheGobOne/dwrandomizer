@@ -38,25 +38,45 @@ def _flag_map():
     return {k: (v["byte"], (v["mask"] << v["shift"]) & 0xFF) for k, v in json.loads(m.group(1)).items()}
 
 
+# Site fields whose single mask spans multiple individual macros (or includes a random bit resolved in C).
+COMPOSITE_SITE_FIELDS = {"levelspeed", "nosword"}
+
+
+def _macro_union_by_byte(macros):
+    by_byte = {}
+    for _, b, m in macros:
+        by_byte[b] = by_byte.get(b, 0) | m
+    return by_byte
+
+
 class FlagMapParity(unittest.TestCase):
     def test_every_site_entry_has_a_macro(self):
         macros = _macros()
-        missing = [k for k, (byte, mask) in _flag_map().items()
-                   if k not in NOT_A_MACRO and not any(b == byte and m & mask for _, b, m in macros)]
-        self.assertEqual(missing, [], "FLAG_MAP entries with no dwr.h macro on those bits")
+        union = _macro_union_by_byte(macros)
+        missing = []
+        for k, (byte, mask) in _flag_map().items():
+            if k in NOT_A_MACRO:
+                continue
+            if k in COMPOSITE_SITE_FIELDS:
+                if not (union.get(byte, 0) & mask):
+                    missing.append(k)
+            elif not any(b == byte and m == mask for _, b, m in macros):
+                missing.append(k)
+        self.assertEqual(missing, [], "FLAG_MAP entries with no exact dwr.h macro on those bits")
 
     def test_every_macro_has_a_site_entry(self):
         site = list(_flag_map().values())
         missing = [n for n, b, m in _macros()
-                   if n not in NOT_IN_FLAG_MAP and not any(b == byte and m & mask for byte, mask in site)]
-        self.assertEqual(missing, [], "dwr.h macros with no FLAG_MAP entry on those bits")
+                   if n not in NOT_IN_FLAG_MAP and not any(b == byte and (m == mask or (m & mask) == m) for byte, mask in site)]
+        self.assertEqual(missing, [], "dwr.h macros with no FLAG_MAP entry covering all of their bits")
 
     def test_flags_py_bytes_match_macros(self):
         macros = _macros()
+        site = set(_flag_map().values())
         pairs = [flags.FREE_CHARLOCK, flags.NO_ARMOR_IN_CHARLOCK, flags.NO_SWORD_IN_CHARLOCK]
         pairs += [(byte, mask) for _, byte, mask, _, _ in flags.UNSUPPORTED]
-        bad = [p for p in pairs if not any(b == p[0] and m & p[1] for _, b, m in macros)]
-        self.assertEqual(bad, [], "flags.py byte and mask pairs with no dwr.h macro")
+        bad = [p for p in pairs if p not in site or not any(b == p[0] and m & p[1] for _, b, m in macros)]
+        self.assertEqual(bad, [], "flags.py byte and mask pairs not matching both FLAG_MAP and dwr.h")
 
 
 if __name__ == "__main__":

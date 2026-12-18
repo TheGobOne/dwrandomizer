@@ -1097,7 +1097,7 @@ static BOOL place_landmarks(dw_map *map)
 {
     int i, tmp, largest = 0, next = 0, lm_sizes[256],
             rimuldar_lm1, rimuldar_lm2, brecc_lm1, brecc_lm2;
-    uint8_t tantegel_lm, charlock_lm;
+    uint8_t tantegel_lm = 0, charlock_lm;
     BOOL swamp_placed = FALSE;
     dw_warp *warp;
     dw_warp_index caves[8] = {

@@ -944,7 +944,7 @@ const State = {
       else { let raw=(bytes[m.byte]>>m.shift)&m.mask; if(raw===3&&m.mask===3){ raw=it[0]==='sale'?2:1; this.oddFlags=this.oddFlags||it[0]==='sale'; } /* the game reads 3 as on, except Summer Sale, which reads it as Random */ this.v[it[0]]=m.invert?1-raw:raw; } });
     /* Byte 25 holds a real biome number, or 0xff for Random. Anything else is a biome this version does not have. */
     if(bytes[25]){ const list=this.find('biome')[4], rnd=list.indexOf('Random'), i=bytes[25]===0xff?rnd:bytes[25];
-      if(i>0&&i<=rnd&&(i<rnd||bytes[25]===0xff)) this.v.biome=i; else this.oddFlags=true; }
+      if(i>0&&i<=rnd&&(i<rnd||bytes[25]===0xff)){ this.v.biome=i; if(bytes[2]&0x33) this.oddFlags=true; } else this.oddFlags=true; }
     this.v.encounters=((bytes[3]&1)<<1)|(bytes[6]&1);
     this.v.quickswap=(bytes[26]&0x80)&&(this.v.quickspell|0)?1:0;
     if((bytes[26]&0x80)&&!this.v.quickswap) this.oddBits=true;
@@ -1477,7 +1477,7 @@ function flagsBlock(){
   nameIn.addEventListener('change',()=>{ nameIn.value=nameIn.value.replace(/[^A-Za-z0-9 _.-]/g,'').slice(0,16); syncName(); try{ localStorage.setItem('dwr_apname',nameIn.value); }catch(e){} });
   const AP_THEME_SLUG={'Classic':'classic','Winter':'winter','Dragon Warrior II':'dw2','Dragon Warrior III':'dw3','Dragon Warrior IV':'dw4','Zelda II':'zelda2','Final Fantasy I':'ff1','Final Fantasy II':'ff2','Random':'random'};
   const yamlText=()=>{ const th=AP_THEME_SLUG[State.find('theme')[4][State.v.theme|0]||'Classic']||'classic';
-    return 'name: '+slotName()+'\ngame: DWR\nDWR:\n  dwr_flags: '+State.flags()+'\n  theme: '+th+'\n  theme_music: '+['false','true','random_set'][State.v.thememusic|0]+'\n'; };
+    return 'name: '+JSON.stringify(slotName())+'\ngame: DWR\nDWR:\n  dwr_flags: '+State.flags()+'\n  theme: '+th+'\n  theme_music: '+['false','true','random_set'][State.v.thememusic|0]+'\n'; };
   /* A short line under the buttons says what happened. */
   const apSave=el('p',{class:'secnote',role:'status'});
   /* Save opens the browser's save window where it has one (Chrome and Edge); other browsers download the file. */
@@ -1512,7 +1512,7 @@ function flagsBlock(){
     /* This remix is not on the official Archipelago servers, so the host needs DWR's world file. The Pages deploy zips archipelago/dwr into it. */
     el('div',{class:'apbtns'},worldBtn),
     el('p',{class:'secnote',text:'The host needs this world file, since this remix is not built into Archipelago. Players: send it to your host. Host: put it in the custom_worlds folder of your Archipelago install. Use the one from this site, so it matches the ROM it makes.'}),
-    el('p',{class:'secnote'},'Linux host: download dwrandomizer from the release page and set randomizer in host.yaml to it. macOS host: build it from source, step 3 of ',el('a',{href:'https://github.com/TheGobOne/dwrandomizer/blob/main/docs/ARCHIPELAGO_SETUP.md',target:'_blank',rel:'noopener',text:'docs/ARCHIPELAGO_SETUP.md'}),'.'));
+    el('p',{class:'secnote'},'Linux host: download dwrandomizer from the release page and set randomizer in host.yaml to it. macOS host: build it from source, section 1, step 3 of ',el('a',{href:'https://github.com/TheGobOne/dwrandomizer/blob/main/docs/ARCHIPELAGO_SETUP.md',target:'_blank',rel:'noopener',text:'docs/ARCHIPELAGO_SETUP.md'}),'.'));
   const apPaint=()=>{ const on=AP_SHOWN?AP_REJECT.filter(id=>(State.v[id]|0)===1).map(itemLabel):[], rnd=AP_SHOWN?AP_REJECT.filter(id=>(State.v[id]|0)===2).map(itemLabel):[];
     // At most three names fit the two lines kept for this row, so the rows below do not jump.
     // The title and the screen reader label have them all.
@@ -2242,7 +2242,7 @@ function searchWin(){
     const hits=TABS.map(t=>({t,items:t.items.filter(it=>matches(it,q)&&(!only||isActive(it))&&(!remix||REMIX_IDS.includes(it[0])))})).filter(x=>x.items.length), n=hits.reduce((a,x)=>a+x.items.length,0);
     note.textContent=n+(n===1?' match':' matches');
     panel.setAttribute('role','tabpanel'); panel.removeAttribute('aria-labelledby'); panel.innerHTML='';
-    tabs.forEach(t=>{ tabsApi.btns[t.id].classList.remove('active'); tabsApi.btns[t.id].setAttribute('aria-selected','false'); });
+    tabs.forEach(t=>{ const b=tabsApi.btns[t.id]; b.classList.remove('active'); if(b.getAttribute('role')==='tab') b.setAttribute('aria-selected','false'); else b.setAttribute('aria-pressed','false'); });
     tabsApi.scoped(()=>panel.append(el('h2',{text:'Flags'}),el('p',{class:'blurb',text:n?(q?n+(n===1?' flag matches "':' flags match "')+q+'".':n+' '+(only&&remix?'changed Remix ':only?'changed ':'Remix ')+(n===1?'flag.':'flags.')):(q?'No flag matches "'+q+'". Try a shorter word.':only&&remix?'No Remix flag is changed yet.':'Nothing is changed yet.')}),
       el('p',{class:'legend',text:legendFor(hits.flatMap(x=>x.items))}),
       el('div',{class:'opts'},hits.flatMap(x=>[el('h3',{class:'optsec',text:x.t.long}),...x.t.sections.filter(s=>s.note&&s.ids.some(id=>x.items.some(it=>it[0]===id))).map(s=>el('p',{class:'secnote',text:s.note})),...x.items.map(it=>control(it))])))); }

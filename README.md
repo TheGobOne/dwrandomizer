@@ -105,7 +105,7 @@ Swap Alefgard's palettes, tiles, NPCs, soundtrack, and NES sound effects with 1 
     <td align="center" width="16.6%">
       <img src="site/sprites/Link.png" width="48" alt="Zelda II"><br>
       <strong>Zelda II</strong><br>
-      <sub>Tiles, NPCs + Zelda II Music &amp; SFX</sub>
+      <sub>Tiles + Zelda II Music &amp; SFX</sub>
     </td>
   </tr>
   <tr>
@@ -261,7 +261,7 @@ Follow **[docs/ARCHIPELAGO_SETUP.md](docs/ARCHIPELAGO_SETUP.md)** for full setup
 | **Disable Cursor Blink** | Keeps the menu cursor arrow solid instead of blinking. |
 | **Fast Flute** | Plays only the climbing scale from the Fairy Flute song, with or without Speed Hacks. |
 | **Discard Flute** | With a full inventory, lets you drop the flute for a new item or sell it to a shop for 1 G. |
-| **Archipelago** | Builds a ROM for an Archipelago multiworld (Windows; tested in FCEUX only). See [docs/ARCHIPELAGO_SETUP.md](docs/ARCHIPELAGO_SETUP.md). |
+| **Archipelago** | Builds a ROM for an Archipelago multiworld (played in BizHawk with NesHawk). See [docs/ARCHIPELAGO_SETUP.md](docs/ARCHIPELAGO_SETUP.md). |
 | **Website** | Single-page WebAssembly generator with tabbed options, `/` search, live ROM space check, Personal Presets, and interactive HTML Spoiler Log. |
 
 </details>
@@ -302,7 +302,7 @@ The timing notes come from FCEUX runs. Nothing here was checked on hardware.
 - Seeds and flag codes are **not** compatible with mcgrew's or juef17's versions.
 - Custom music packs cannot replace sound effects, and each ROM fits at most **24 songs** from a pack (`MAX_PLACED` in `common/custom_music.c`).
 - Targets desktop browsers only. Phones are not supported.
-- Archipelago play is Windows-only, and 7 gameplay flags are rejected when on. A rejected flag set to Random is turned off with a warning, and the BizHawk Client logs which ones on connect. See [docs/ARCHIPELAGO_SETUP.md](docs/ARCHIPELAGO_SETUP.md).
+- Archipelago rejects 7 gameplay flags when on. A rejected flag set to Random is turned off with a warning, and the BizHawk Client logs which ones on connect. See [docs/ARCHIPELAGO_SETUP.md](docs/ARCHIPELAGO_SETUP.md).
 
 ### Tested on
 

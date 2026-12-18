@@ -617,10 +617,10 @@ static void ap_save_and_load(dw_rom *rom)
      * them and write this ROM's hash. Only New Game tags a slot, so a slot
      * keeps the seed it was started with. */
     chain = rom->content[0xca1b] | (rom->content[0xca1c] << 8);
-    /* Bank 3 holds the routine when a 19-byte stub fits in the fixed bank: the stub switches to bank 3,
-     * runs the routine, switches back and jumps to the game's code. Otherwise the routine stays in the
-     * fixed bank, as before. */
-    stub = dwr_try_free_space(rom->content, FIXED_FREE_START, 19);
+    /* Bank 3 holds the routine when a 19-byte stub (20 when HI(chain)==$FF) fits in the fixed bank: the stub
+     * switches to bank 3, runs the routine, switches back and jumps to the game's code. Otherwise the routine
+     * stays in the fixed bank, as before. */
+    stub = dwr_try_free_space(rom->content, FIXED_FREE_START, (uint16_t)(HI(chain) == 0xff ? 20 : 19));
     in3 = stub >= 0;
     /* In the fixed bank the routine ends in the seed hash, whose last byte can be $FF. One byte of 0 after it
      * keeps the free space search from handing that byte out. */
@@ -696,6 +696,8 @@ static void ap_save_and_load(dw_rom *rom)
         _Static_assert(sizeof stub_code == 19, "start stub size");
         memcpy(&bank3[start - 0x8000], code, AP_START_SIZE);
         patch(rom, (uint16_t)stub, sizeof(stub_code), stub_code);
+        if (HI(chain) == 0xff) /* avoid ending in $FF next to free space */
+            vpatch(rom, (uint16_t)(stub + sizeof(stub_code)), 1, 0xea);
         vpatch(rom, 0xca1a, 3, 0x20, LO(stub), HI(stub));
     } else {
         patch(rom, start, AP_START_SIZE, code);

@@ -16,21 +16,38 @@ def read(*parts):
         return f.read()
 
 
+def all_theme_names():
+    return re.findall(r'"([^"]*)"', re.search(r"dwr_theme_names\[\]\s*=\s*\{(.*?)\}", read("common", "themes.c"), re.S).group(1))
+
+
 def public_theme_names():
-    names = re.findall(r'"([^"]*)"', re.search(r"dwr_theme_names\[\]\s*=\s*\{(.*?)\}", read("common", "themes.c"), re.S).group(1))
-    return [n for n in names if n != "Random"]
+    return [n for n in all_theme_names() if n != "Random"]
+
+
+def theme_alias(name):
+    """Canonical short CLI alias derived from a theme name in dwr_theme_names[] / theme_music_data.h."""
+    s = name.replace("Dragon Warrior ", "DW").replace("Final Fantasy ", "FF").replace(" ", "")
+    for roman, digit in (("IV", "4"), ("III", "3"), ("II", "2"), ("I", "1")):
+        if s.endswith(roman):
+            s = s[:-len(roman)] + digit
+            break
+    return s
 
 
 class ThemeLists(unittest.TestCase):
     def test_cli_theme_help_lists_every_alias(self):
         help_line = re.search(r'printf\("  --theme <name>[^\n]*', read("cli", "main.c")).group(0).lower()
-        for alias in ("dw2", "dw3", "dw4", "zelda2", "winter", "classic", "ff1", "ff2", "random"):
-            self.assertIn(alias, help_line, f"--theme help does not list {alias}")
+        for name in all_theme_names():
+            alias = theme_alias(name).lower()
+            self.assertIn(alias, help_line, f"--theme help does not list {alias} (for {name})")
 
     def test_cli_theme_music_help_names_every_music_set(self):
         help_line = re.search(r'printf\("  --theme-music[^\n]*', read("cli", "main.c")).group(0)
-        for name in ("DW2", "DW3", "DW4", "Zelda2", "FF1", "FF2"):
-            self.assertIn(name, help_line, f"--theme-music help does not name {name}")
+        music = re.findall(r'\{ "([^"]+)", tm_\w+_songs,', read("common", "theme_music_data.h"))
+        self.assertTrue(music, "no music sets found in common/theme_music_data.h")
+        for name in music:
+            alias = theme_alias(name)
+            self.assertIn(alias, help_line, f"--theme-music help does not name {alias} (for {name})")
 
     def test_readme_themes_row_names_every_theme(self):
         row = re.search(r"^\| \*\*Themes\*\* \|[^\n]*", read("README.md"), re.M).group(0)

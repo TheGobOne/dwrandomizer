@@ -24,10 +24,13 @@ jobs:
         with:
           ref: ${{ env.TAG }}
 
-      - name: Build the CLI
+      - name: Build and verify the CLI
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
           cmake --build build --target dwrandomizer
+          ./build/dwrandomizer | grep -q "Usage"
+          ver=$(sed -n 's/^#define DWR_VERSION "TheGobOne Remix v\([0-9.]*\)"/\1/p' common/dwr.h)
+          test "v$ver" = "$TAG" || { echo "Tag $TAG does not match DWR_VERSION v$ver"; exit 1; }
 
       - name: Attach to the release
         env:

@@ -424,6 +424,7 @@ NesPrgRom:1C12C:@regs
 NesPrgRom:1C146:game_start
 NesPrgRom:1C29A:start_dwr_credits
 NesPrgRom:1C29E:inc_attack_ctr
+NesPrgRom:1C2A1:inc_attack_ctr_nosfx
 NesPrgRom:1C2A5:inc_crit_ctr
 NesPrgRom:1C2AC:inc_miss_ctr
 NesPrgRom:1C2B3:inc_dodge_ctr
@@ -450,12 +451,13 @@ NesPrgRom:1C3DF:init_save_ram
 NesPrgRom:1C3EC:display_deaths
 NesPrgRom:1C40D:count_frame
 NesPrgRom:1C418:exit_battle
+NesPrgRom:1C420:@retry
 NesPrgRom:1C420:snapshot_timer
-NesPrgRom:1C43D:dl2_hit
-NesPrgRom:1C443:dl2_far
-NesPrgRom:1C446:dl2_done
-NesPrgRom:1C44A:modify_run_rate
-NesPrgRom:1C45B:bank_3_patch_end
+NesPrgRom:1C447:dl2_hit
+NesPrgRom:1C44D:dl2_far
+NesPrgRom:1C450:dl2_done
+NesPrgRom:1C454:modify_run_rate
+NesPrgRom:1C465:bank_3_patch_end
 NesPrgRom:1FE09:b3_fe09
 NesPrgRom:1FF91:b3_ff91
 NesPrgRom:1FF91:store_and_load_prg_bank

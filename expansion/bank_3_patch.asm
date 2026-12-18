@@ -21,6 +21,7 @@ start_dwr_credits:
 inc_attack_ctr:
     brk
     hex 04 17
+inc_attack_ctr_nosfx:
     lda #2
     bne exec_counter_sub    ; tail call, 2 bytes and 12 cycles less than jsr + rts
 
@@ -138,7 +139,7 @@ torch_in_battle:
     jsr $e04b           ; remove the item from inventory
     jsr $c7c5           ; show the "hurled a torch" message
     hex 29
-    jsr inc_attack_ctr  ; a throw counts as an attack (#288)
+    jsr inc_attack_ctr_nosfx  ; a throw counts as an attack (#288), without InitMusicSFX (A is garbage)
     lda $e0
     cmp #$10            ; are we fighting a metal slime?
     bne ++              ; no, go to higher damage
@@ -160,7 +161,7 @@ torch_in_battle:
     jsr $e04b           ; remove the item from inventory
     jsr $c7c5           ; show the "sprinked fairy water" message
     hex 2a
-    jsr inc_attack_ctr  ; a throw counts as an attack (#288)
+    jsr inc_attack_ctr_nosfx  ; a throw counts as an attack (#288), without InitMusicSFX (A is garbage)
     lda $e0
     cmp #$10            ; metal slime
     beq -
@@ -259,11 +260,16 @@ exit_battle:
     jmp $c6bb
 
 snapshot_timer:
-    ldx #2
+@retry:
+    ldx #0
 -   lda $662c,x
     sta $6f00,x
-    dex
-    bpl -
+    inx
+    cpx #3
+    bne -
+    lda $662c
+    cmp $6f00
+    bne @retry
     lda #1
     sta TIMERS_FROZEN
     lda $c7

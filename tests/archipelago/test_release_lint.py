@@ -87,6 +87,47 @@ class ReleaseLint(unittest.TestCase):
         self.assertTrue(fresh == read("common", "spoiler_template.h").replace("\r\n", "\n"),
                         "common/spoiler_template.h is stale: run tools/build_spoiler_template.py and rebuild the wasm")
 
+    def test_themes_header_is_fresh(self):
+        spec = importlib.util.spec_from_file_location("bt", os.path.join(ROOT, "tools", "build_themes.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        with tempfile.TemporaryDirectory() as d:
+            mod.OUT_H = os.path.join(d, "themes_data.h")
+            mod.write_header(mod.build_theme_tiles(), mod.build_theme_npcs())
+            with open(mod.OUT_H, encoding="utf-8") as f:
+                fresh = f.read()
+        self.assertTrue(fresh == read("common", "themes_data.h").replace("\r\n", "\n"),
+                        "common/themes_data.h is stale: run tools/build_themes.py")
+
+    def test_poptracker_pack_matches_apworld(self):
+        import json, sys, types
+        fake = types.ModuleType("BaseClasses")
+        fake.ItemClassification = types.SimpleNamespace(progression="progression", useful="useful", filler="filler")
+        old = sys.modules.get("BaseClasses")
+        sys.modules["BaseClasses"] = fake
+        try:
+            scope = {}
+            data_path = os.path.join(ROOT, "archipelago", "dwr", "data.py")
+            with open(data_path, encoding="utf-8") as f:
+                exec(compile(f.read(), data_path, "exec"), scope)
+        finally:
+            if old is None:
+                sys.modules.pop("BaseClasses", None)
+            else:
+                sys.modules["BaseClasses"] = old
+        items = json.loads(read("archipelago", "poptracker", "dwr_ap", "items", "items.json"))
+        locs = json.loads(read("archipelago", "poptracker", "dwr_ap", "locations", "locations.json"))
+        mapping = read("archipelago", "poptracker", "dwr_ap", "scripts", "mapping.lua")
+        for sub in ("manifest.json", "maps/maps.json", "layouts/tracker.json"):
+            json.loads(read("archipelago", "poptracker", "dwr_ap", *sub.split("/")))
+        self.assertEqual({e["name"] for e in items}, set(scope["ITEMS"].keys()))
+        mapped_items = {int(m) for m in re.findall(r"\[(\d+)\]\s*=\s*\{", mapping)}
+        mapped_locs = {int(m) for m in re.findall(r'\[(\d+)\]\s*=\s*"@', mapping)}
+        self.assertEqual(mapped_items, {it.code for it in scope["ITEMS"].values()})
+        self.assertEqual(mapped_locs, set(scope["LOCATION_NAME_TO_ID"].values()))
+        section_count = sum(len(c["sections"]) for area in locs for c in area["children"])
+        self.assertEqual(section_count, len(scope["LOCATION_NAME_TO_ID"]))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -100,7 +100,7 @@ map_time_table:
     .db  63,  21,  24,  27,  30,  33,  36,  39,  42,  42 ; 20..29 (Charlock B6, Swamp, Mtn B1-B2, Garin's B1-B4, Erdrick's)
 
 DL2_ROW EQU 12          ; screen tile row of "DMG", right of DL2; the total is on the row under it
-DL2_COL EQU 23          ; screen tile column: the open space right of DL2 (columns 22-27)
+DL2_COL EQU 24          ; screen tile column: open space right of DL2 (columns 24-27; keeps DL2's 20-23 attr cell untouched)
 
 ; Far call from dl2_hit (bank_3_patch.asm) on the Dragonlord's 2nd form: the slot is claimed in dwr.c
 ; (dl2_damage_box). Adds the HP he actually lost to DL2_DMG, then draws the total.

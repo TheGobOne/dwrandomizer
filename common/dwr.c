@@ -92,10 +92,17 @@ static void ledger_check(const uint8_t *content)
     for (i = 0; i < ledger_count; i++) {
         uint32_t end = (uint32_t)ledger[i].at + ledger[i].n;
 
-        if (!ledger_blank(content, i) && end < 0x10000 && content[end - 1] == 0xff && content[end] == 0xff) {
-            snprintf(why, sizeof(why), "Ledger: placed code at $%04X+%u ends in $FF next to free space.",
-                    ledger[i].at, ledger[i].n);
-            dwr_give_up(why);
+        if (!ledger_blank(content, i)) {
+            if (end < 0x10000 && content[end - 1] == 0xff && content[end] == 0xff) {
+                snprintf(why, sizeof(why), "Ledger: placed code at $%04X+%u ends in $FF next to free space.",
+                        ledger[i].at, ledger[i].n);
+                dwr_give_up(why);
+            }
+            if (ledger[i].at > 0 && content[ledger[i].at - 1] == 0xff && content[ledger[i].at] == 0xff) {
+                snprintf(why, sizeof(why), "Ledger: placed code at $%04X+%u starts with $FF next to free space.",
+                        ledger[i].at, ledger[i].n);
+                dwr_give_up(why);
+            }
         }
     }
 }
@@ -3636,7 +3643,7 @@ void dwr_spoiler_note(const char *fmt, ...)
 static void npc_shenanigans(dw_rom *rom)
 {
     const uint16_t NPCPointerTableStart = 0x1734;
-    uint8_t chosen_NPC, u = 0;
+    uint8_t chosen_NPC = 25, u = 0;
     int hint_merchant = -1;   /* the Tantegel merchant whose dialogue ($20) the hint takes */
     uint8_t swappable_check;
     int i = 0, j = 0, k = 0;
@@ -5216,8 +5223,11 @@ static void princess_coordinates_room(dw_rom *rom)
     if (pc_slot[0] < 0 || pc_slot[1] < 0 || pc_slot[2] < 0) {   /* give the held room back */
         memset(&rom->content[pc_box], 0xff, 7);
         memset(&rom->content[pc_win], 0xff, PC_WIN_MAX);
+        if (far_used > used)
+            memset(&rom->expansion[(FAR_BANK - 3) * 0x4000 + (FAR_TABLE - 0x8000) + 2 * used], 0xff,
+                   (size_t)(2 * (far_used - used)));
         pc_box = pc_win = -1;
-        far_used = used;   /* the slots claimed before the failure point at routines nothing calls */
+        far_used = used;
         printf("No far call slot left for Princess Coordinates; they are left out.\n");
     }
 }
@@ -5393,21 +5403,21 @@ static void stats_screen_hooks(dw_rom *rom)
 
     /* 1. Inventory item discovery recorder (hooked into SORT_INV_RECORD_HOOK).
      *    Also hosts rec_at_x (offset +0x14) shared by sword, armor, and key hooks. */
-    item_base = far_space(rom, 66);
+    item_base = far_space(rom, 74);
     if (!item_base) {
         printf("Not enough space in bank 7 for stats screen hooks!\n");
         dwr_no_room();
     }
     rec_at_x = (uint16_t)(item_base + 0x14);
-    item_tab = (uint16_t)(item_base + 0x32);
+    item_tab = (uint16_t)(item_base + 0x3a);
     {
-        const uint8_t rec_item[66] = {
+        const uint8_t rec_item[74] = {
             0xad, 0xc0, 0x67,                       /* lda $67c0 (ITEM_ADD_ID) */
             0x29, 0x0f,                             /* and #$0f */
             0xaa,                                   /* tax */
             0xbd, LO(item_tab), HI(item_tab),       /* lda item_slot_table,x */
             0xc9, 0xff,                             /* cmp #$ff */
-            0xf0, 0x24,                             /* beq @rts (+0x31) */
+            0xf0, 0x2c,                             /* beq @rts (+0x39) */
             0x85, 0x3c,                             /* sta $3c */
             0x0a,                                   /* asl a */
             0x18,                                   /* clc */
@@ -5417,15 +5427,19 @@ static void stats_screen_hooks(dw_rom *rom)
             0xbd, 0x60, 0x67,                       /* lda $6760,x */
             0x1d, 0x61, 0x67,                       /* ora $6761,x */
             0x1d, 0x62, 0x67,                       /* ora $6762,x */
-            0xd0, 0x12,                             /* bne @rts (+0x31) */
+            0xd0, 0x1a,                             /* bne @rts (+0x39) */
+            /* @retry (+0x1f): re-read if NMI incremented $662c mid-copy */
             0xad, 0x2c, 0x66,                       /* lda $662c */
             0x9d, 0x60, 0x67,                       /* sta $6760,x */
             0xad, 0x2d, 0x66,                       /* lda $662d */
             0x9d, 0x61, 0x67,                       /* sta $6761,x */
             0xad, 0x2e, 0x66,                       /* lda $662e */
             0x9d, 0x62, 0x67,                       /* sta $6762,x */
-            0x60,                                   /* @rts (+0x31) */
-            /* item_slot_table (+0x32): item id $0..$f -> ITEM_TIMES slot */
+            0xad, 0x2c, 0x66,                       /* lda $662c */
+            0xdd, 0x60, 0x67,                       /* cmp $6760,x */
+            0xd0, 0xe6,                             /* bne @retry (+0x1f) */
+            0x60,                                   /* @rts (+0x39) */
+            /* item_slot_table (+0x3a): item id $0..$f -> ITEM_TIMES slot */
             0xff, 0xff, 0xff, 0xff, 0xff, 0x06, 0x09, 0x04,
             0xff, 0xff, 0x02, 0x05, 0x03, 0x07, 0x08, 0xff
         };
@@ -5520,9 +5534,11 @@ static void stats_screen_hooks(dw_rom *rom)
     /* 7. Snapshot frame counter once per level-up ($3fe8 in bank 0 save_spells, before jmp $f050) */
     {
         const uint8_t snap_spell[] = {
-            0xad, 0x2c, 0x66, 0x8d, 0xb8, 0x67,     /* lda $662c / sta $67b8 */
+            0xad, 0x2c, 0x66, 0x8d, 0xb8, 0x67,     /* @retry: lda $662c / sta $67b8 */
             0xad, 0x2d, 0x66, 0x8d, 0xb9, 0x67,     /* lda $662d / sta $67b9 */
             0xad, 0x2e, 0x66, 0x8d, 0xba, 0x67,     /* lda $662e / sta $67ba */
+            0xad, 0x2c, 0x66, 0xcd, 0xb8, 0x67,     /* lda $662c / cmp $67b8 */
+            0xd0, 0xe6,                             /* bne @retry (NMI rolled $662c mid-copy) */
             0x60                                    /* rts */
         };
         if (!far_place(rom, snap_spell, (int)sizeof(snap_spell), call))
@@ -6169,13 +6185,16 @@ static void danger_meter(dw_rom *rom)
         /* An Archipelago build runs this from bank 3, to keep the fixed bank's room. */
         if (!dwr_ap_start_init(init_code, sizeof(init_code))) {
             uint16_t chain = rom->content[0xca1b] | (rom->content[0xca1c] << 8);
-
-            const int at = dwr_try_free_space(rom->content, FIXED_FREE_START, 13);
+            const uint16_t pad = HI(chain) == 0xff ? 1 : 0; /* avoid ending in $FF next to free space */
+            const int at = dwr_try_free_space(rom->content, FIXED_FREE_START, (uint16_t)(13 + pad));
 
             if (at >= 0) {
                 init = (uint16_t)at;
                 patch(rom, init, 10, init_code);
-                vpatch(rom, init + 10, 3, 0x4c, LO(chain), HI(chain));
+                if (pad)
+                    vpatch(rom, init + 10, 4, 0x4c, LO(chain), HI(chain), 0xea);
+                else
+                    vpatch(rom, init + 10, 3, 0x4c, LO(chain), HI(chain));
                 vpatch(rom, 0xca1a, 3, 0x20, LO(init), HI(init));
             } else {
                 /* The fixed bank is full: the 10 bytes and an rts go in bank 7 behind a far call, and a 6 byte stub
@@ -6235,12 +6254,16 @@ static void run_bank_win_hook(dw_rom *rom)
 
         run_bank_init_code(code);
         init_target = rom->content[0xca1b] | (rom->content[0xca1c] << 8);
-        const int at = dwr_try_free_space(rom->content, FIXED_FREE_START, RUN_BANK_INIT_SIZE + 3);
+        const uint16_t pad = HI(init_target) == 0xff ? 1 : 0; /* avoid ending in $FF next to free space */
+        const int at = dwr_try_free_space(rom->content, FIXED_FREE_START, (uint16_t)(RUN_BANK_INIT_SIZE + 3 + pad));
 
         if (at >= 0) {
             init = (uint16_t)at;
             patch(rom, init, RUN_BANK_INIT_SIZE, code);
-            vpatch(rom, init + RUN_BANK_INIT_SIZE, 3, 0x4c, LO(init_target), HI(init_target));
+            if (pad)
+                vpatch(rom, init + RUN_BANK_INIT_SIZE, 4, 0x4c, LO(init_target), HI(init_target), 0xea);
+            else
+                vpatch(rom, init + RUN_BANK_INIT_SIZE, 3, 0x4c, LO(init_target), HI(init_target));
         } else {
             /* The fixed bank is full: the code and an rts go in bank 7 behind a far call, and a 6 byte stub in the
              * fixed bank makes the call and then jumps to the old chain. */

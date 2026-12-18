@@ -86,6 +86,8 @@ class KeyItemsAndMarks(unittest.TestCase):
         self.assertEqual(T.received_line("Herb", "Alex", 2, True), "Herb from Alex!")
         self.assertEqual(T.found_text("Herb", "Alex", 2, True), "Herb for Alex!")
         self.assertEqual(T.found_text("Herb", "Alex", 2), "Herb for Alex.")
+        self.assertEqual(T.found_text("Silver Harp", progression=True), "Thou hast found the Silver Harp!")
+        self.assertEqual(T.received_line("Silver Harp", progression=True), "Thou hast found the Silver Harp!")
 
     def test_key_items_are_named_or_counted(self):
         self.assertEqual(T.includes_line(["Silver Harp"]), "Includes Silver Harp.")

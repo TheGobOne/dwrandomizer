@@ -306,7 +306,20 @@ class GiveItem(unittest.TestCase):
             writes, guards = give(["Wings"], self.ram)[0]
         self.assertIn("Dropped Wings", log.output[0])
         self.assertEqual(addrs(writes), [C.AP_RECV])
-        self.assertEqual(guards, [(C.AP_RECV, b"\x00\x00", "System Bus")])
+        self.assertEqual(guards, [
+            (C.AP_RECV, b"\x00\x00", "System Bus"),
+            (C.MAP, bytes([self.ram[C.MAP]]), "RAM"),
+            (C.INVENTORY, bytes(self.ram[C.INVENTORY:C.INVENTORY + 4]), "RAM"),
+        ])
+
+    def test_cap_to_gold_guards_herb_and_map_and_mail_flag(self):
+        self.ram[C.HERBS] = 6
+        with self.assertLogs("Client", level="WARNING"):
+            writes, guards = give(["Herb"], self.ram)[0]
+        self.assertIn((C.MAP, bytes([self.ram[C.MAP]]), "RAM"), guards)
+        self.assertIn((C.MAIL_FLAG, b"\x00", "System Bus"), guards)
+        self.assertIn((C.HERBS, bytes([6]), "RAM"), guards)
+        self.assertIn((C.GOLD, bytes(self.ram[C.GOLD:C.GOLD + 2]), "RAM"), guards)
 
     def test_quest_item_already_held_gets_no_message(self):
         self.ram[C.INVENTORY] = 0x0A  # Silver Harp

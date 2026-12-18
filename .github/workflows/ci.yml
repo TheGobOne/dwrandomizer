@@ -11,6 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # tags are needed so test_changelog_frozen.py does not skip
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -24,6 +26,7 @@ jobs:
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
           cmake --build build --target dwrandomizer
+          git diff --exit-code common/spoiler_template.h common/themes_data.h
 
       - name: Run ROM-free unit tests
-        run: python -m pytest tests/archipelago -v -rs   # -rs lists each skip: Guillotine and FoundText need the vanilla ROM
+        run: python -m pytest tests -v -rs   # -rs lists each skip: ROM, Edge and Mesen tests need local assets

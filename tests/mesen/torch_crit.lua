@@ -6,7 +6,8 @@
 dofile(os.getenv("T_DIR") .. "/common.lua")
 local HIT = tonumber(os.getenv("T_HIT"), 16)
 local ATK = tonumber(os.getenv("T_ATK"), 16)
-local atks = 0
+local BAD_ATK = os.getenv("T_BAD_ATK") and tonumber(os.getenv("T_BAD_ATK"), 16) or nil
+local atks, bad_atks = 0, 0
 local ITEM, CRIT = tonumber(os.getenv("T_ITEM")), tonumber(os.getenv("T_CRIT"))
 local SLIME = os.getenv("T_SLIME") == "1"   -- fight a Metal Slime ($E0 = $10): 1 damage on a hit, half the throws miss
 -- T_MISS=1 (with T_SLIME): the Metal Slime roll is forced to miss. The roll is "jsr $c55b; lda $95; and #$01;
@@ -36,6 +37,9 @@ if MISS then
 end
 emu.addMemoryCallback(function() misses = misses + 1 end, emu.callbackType.exec, 0xe658, 0xe658)
 emu.addMemoryCallback(function() if hits == 0 then atks = atks + 1 end end, emu.callbackType.exec, ATK, ATK)   -- throws before torch_hit
+if BAD_ATK then
+  emu.addMemoryCallback(function() if hits == 0 then bad_atks = bad_atks + 1 end end, emu.callbackType.exec, BAD_ATK, BAD_ATK)
+end
 emu.addMemoryCallback(function() crits = crits + 1 end, emu.callbackType.exec, HIT + 5, HIT + 5)   -- after brk (3), bcc (2)
 emu.addMemoryCallback(function() if hits > 0 and not a_out then a_out = emu.getState()["cpu.a"] end end,
   emu.callbackType.exec, 0xe694, 0xe694)
@@ -60,7 +64,8 @@ emu.addEventCallback(function()
     if a >= 270 and a < 274 then pad.a = true end
     if a == 420 then shot("throw") end
     if a == 700 then
-      say(string.format("hits %d crits %d A in %s out %s", hits, crits, tostring(a_hit), tostring(a_out)))
+      say(string.format("hits %d crits %d atks %d bad_atks %d A in %s out %s", hits, crits, atks, bad_atks, tostring(a_hit), tostring(a_out)))
+      if bad_atks ~= 0 then finish(1, "throw entered INC_ATTACK_CTR (InitMusicSFX with garbage A) " .. bad_atks .. " times") end
       if MISS then
         if atks ~= 1 then finish(1, "attack counter ran " .. atks .. " times, want 1") end
         if misses ~= 1 then finish(1, "miss path ran " .. misses .. " times, want 1") end

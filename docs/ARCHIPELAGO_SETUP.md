@@ -29,7 +29,7 @@ dwr_options:
 - It comes from the `host.yaml` on the machine that builds the ROM, so each player picks their own pack, and the songs differ per slot.
 - If the file is missing or DWR cannot read it, the ROM is built with the game's music and the log says why.
 - The song for each scene is written next to the ROM as `<rom name>.music.txt`. A scene with no song that fits keeps the game's own song, and the log names it.
-- An Archipelago ROM keeps up to 846 bytes at the top of music bank 3: up to 646 for the found-message item names and 200 for AP code. A pack near the limit can lose a song that fits in a normal DWR ROM. See [Custom music and lag](../README.md#custom-music-and-lag) for making packs.
+- An Archipelago ROM keeps up to 1594 bytes at the top of music bank 3: up to 1394 for the found-message item names (34 locations × up to 41 bytes) and 200 for AP code. A pack near the limit can lose a song that fits in a normal DWR ROM. See [Custom music and lag](../README.md#custom-music-and-lag) for making packs.
 - The build log can print one of two music warnings. "No room for the music hooks, keeping the original music." means the pack's music was dropped and the game's music stays. "No room for the music wait loop, the music runs from the frame only." means the music plays but can slow on busy frames. With the default Gob Standard string and a music theme (DW2, DW3, DW4, Zelda II, FF1 or FF2), no seed checked printed either warning. Any 2 of Run Bank, Hurtmore Doors and Warp Whistle print the wait loop warning. All 3 on the vanilla map drop the music on every seed, so turn 1 of them off to keep the theme music. Elsewhere, a different seed or flag string usually fits.
 - "The read hook runs from bank 7." is only information. Responsive Controls works the same.
 - "No room for the checksum on the title menu, leaving it out." means there was no room for it in the main program bank or in bank 1, so the title menu shows no checksum line. The game plays the same, and the Archipelago client still checks the seed.
@@ -105,7 +105,7 @@ DWR's Archipelago support builds on Serpikmin's Dragon Warrior APWorld ([Serpikm
   - "The inventory is full: <item> replaces your <item>.": a quest item, the Dragon's Scale or the Fighter's Ring took the place of a Torch, Fairy Water or Wings. Nothing replaces the Dragon's Scale or Fighter's Ring.
   - "Dropped <item>.": a Torch, Fairy Water or Wings arrived with a full inventory.
   - "You already hold N of <item> ... 100 Gold instead.": a Herb or Magic Key arrived at the most the seed allows.
-  - "<item> is not a DWR item this client knows, so it was skipped.": the client and `dwr.apworld` are from different versions. A quest item you already hold is skipped without a log line.
+  - "<item> is not a DWR item this client knows, so it was skipped.": the client and `dwr.apworld` are from different versions. A quest item you already hold logs `"You already hold <item>, so it was skipped."` in the BizHawk Client without showing an in-game mailbox window.
 - "These DWR flags were set to Random and are off, because Archipelago does not support them: ...": your YAML had those flags on Random and Archipelago turned them off. Set them to off in your flags to stop the message.
 - "DWR could not build the ROM": check the paths in `host.yaml`.
 - "Invalid or missing manifest" in the Archipelago log: older `dwr.apworld` files lack the version fields Archipelago 0.7.0 needs. Update to the latest `dwr.apworld`.

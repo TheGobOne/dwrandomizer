@@ -1,9 +1,9 @@
 # CMake build for the command-line randomizer. Checked on Windows with Ninja and GCC.
 
-cmake_minimum_required(VERSION 3.7)
-project(dwrandomizer)
+cmake_minimum_required(VERSION 3.10)
+project(dwrandomizer C)
 
-set(CMAKE_CXX_STANDARD 11)
+set(CMAKE_C_STANDARD 11)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 if (DEBUG)
     set(CMAKE_BUILD_TYPE Debug)
@@ -86,7 +86,11 @@ if (EMSCRIPTEN)
     file(MAKE_DIRECTORY                                        ${CMAKE_BINARY_DIR}/release/)
     # The site is the generator. It needs the exports above, including FS.
     file(CREATE_LINK ${CMAKE_SOURCE_DIR}/site/index.html       ${CMAKE_BINARY_DIR}/release/index.html)
-    file(COPY ${CMAKE_SOURCE_DIR}/site/sprites DESTINATION ${CMAKE_BINARY_DIR}/release)
+    file(COPY ${CMAKE_SOURCE_DIR}/site/sprites                 DESTINATION ${CMAKE_BINARY_DIR}/release)
+    file(COPY ${CMAKE_SOURCE_DIR}/site/fonts                   DESTINATION ${CMAKE_BINARY_DIR}/release)
+    file(COPY ${CMAKE_SOURCE_DIR}/site/manifest.webmanifest
+              ${CMAKE_SOURCE_DIR}/site/icon-192.png
+              ${CMAKE_SOURCE_DIR}/site/icon-512.png            DESTINATION ${CMAKE_BINARY_DIR}/release)
     add_custom_command(TARGET dwrandomizer POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_BINARY_DIR}/dwrandomizer.js ${CMAKE_BINARY_DIR}/release/)
     add_custom_command(TARGET dwrandomizer POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_BINARY_DIR}/dwrandomizer.wasm ${CMAKE_BINARY_DIR}/release/)
 else()

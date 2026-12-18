@@ -117,9 +117,10 @@ def found_text(item: str, owner: str = "", player: int = 0, progression: bool = 
     "Heart Container for Alex." A long owner name is cut to fit. An owner with no DW font
     characters shows as "P" and the player number ("P3"), or "?" without one."""
     item = game_name(item)
+    tail = "!" if progression else "."
     if not owner:
-        return f"Thou hast found the {item}."
-    return _sentence(f"{item} for ", _owner(owner, player), "!" if progression else ".")
+        return f"Thou hast found the {item}{tail}"
+    return _sentence(f"{item} for ", _owner(owner, player), tail)
 
 
 def received_line(item: str, sender: str = "", player: int = 0, progression: bool = False) -> str:
@@ -127,7 +128,7 @@ def received_line(item: str, sender: str = "", player: int = 0, progression: boo
     (ROM version 005 and later). The sender is cut to fit; the item is not. Without a sender (the
     server, a !collect): "Thou hast found the Herb." """
     if not sender:
-        return found_text(item)
+        return found_text(item, progression=progression)
     item = game_name(item)
     return _sentence(f"{item} from ", _owner(sender, player), "!" if progression else ".")
 

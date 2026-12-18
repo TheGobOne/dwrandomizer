@@ -44,7 +44,7 @@ Needs Quick Spell. Puts SPELL in the top right slot of the battle window and the
 Needs Map Style: Generated. Chooses the shape of the generated overworld. The choice is part of the flags, so it is part of the checksum.
 
 - Continents (Remix): new land grown from the coasts and mountain ranges of the vanilla map, in a new arrangement. It replaced the old Continent generator. `--biome continent` still picks it.
-- Caldera: a mountain ring with two passes. Charlock sits in the middle of the basin and Tantegel is always outside the ring.
+- Caldera: 1 to 3 mountain rings with passes through them (up to 2 on Small, 1 on Very Small). Charlock sits in the middle of the basin and Tantegel is always outside the ring.
 - Wasteland: mostly desert and swamp, with few forests. Pair it with a lower Encounter Rate.
 - Riverlands: one large land cut up by rivers, joined by bridges.
 - Lake: a ring of land around a lake. Charlock sits on an island in the middle, reached by 2 to 4 long bridges. You still need the Rainbow Drop to cross from the island to the castle. Tantegel is never on the island.

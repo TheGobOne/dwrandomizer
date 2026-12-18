@@ -370,10 +370,10 @@ dialog.en-dlg::backdrop{background:rgba(0,0,0,.74)}
 (function(){
 "use strict";
 const D = window.DWR_SPOILER;
+if (!D) { document.body.innerHTML = "<p style='padding:24px;color:#ff5c5c'>Missing DWR_SPOILER data.</p>"; return; }
 /* Shops the Disguised Dragonlord took over are gone from the game, so they leave the tables and the cheapest picks. */
 D.inns = D.inns.filter(n => n.present !== false);
 D.keys.prices = D.keys.prices.filter(k => k.present !== false);
-if (!D) { document.body.innerHTML = "<p style='padding:24px;color:#ff5c5c'>Missing DWR_SPOILER data.</p>"; return; }
 
 /* ---------- Utilities ---------- */
 const $ = (s, r = document) => r.querySelector(s);

@@ -27,9 +27,20 @@ jobs:
             site
             archipelago
           sparse-checkout-cone-mode: true
+      - name: Lint site inline scripts
+        run: |
+          python3 -c '
+          import re, subprocess, tempfile, os
+          html = open("site/index.html", encoding="utf-8").read()
+          with tempfile.TemporaryDirectory() as d:
+              for i, body in enumerate(re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", html, re.S)):
+                  p = os.path.join(d, f"s{i}.js")
+                  open(p, "w", encoding="utf-8").write(body)
+                  subprocess.run(["node", "--check", p], check=True)
+          '
       # This remix is not on the official Archipelago servers, so the site serves its world file.
       - name: Build dwr.apworld
-        run: rm -f site/dwr.apworld && cd archipelago && zip -r ../site/dwr.apworld dwr -x '*__pycache__*'
+        run: rm -f site/dwr.apworld && cd archipelago && zip -r ../site/dwr.apworld dwr -x '*__pycache__*' '*.pyc'
       # spoiler-template.html is a build-time input for tools/build_spoiler_template.py, not served by the site.
       - name: Exclude build-only template from Pages artifact
         run: rm -f site/spoiler-template.html
