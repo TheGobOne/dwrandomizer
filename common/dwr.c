@@ -120,12 +120,17 @@ static void layout_check(dw_rom *rom)
     char why[112];
     int i, k;
 
-    for (i = 0; i < CHEST_COUNT; i++)   /* DW1 tracks opened chests by (x, y) only, until the hero is back outside */
+    for (i = 0; i < CHEST_COUNT; i++) {   /* DW1 tracks opened chests by (x, y) only, with (0, 0) as an empty slot */
+        if (rom->chests[i].x == 0 && rom->chests[i].y == 0) {
+            snprintf(why, sizeof(why), "Layout: chest %d is at (0, 0).", i);
+            dwr_give_up(why);
+        }
         for (k = i + 1; k < CHEST_COUNT; k++)
             if (rom->chests[i].x == rom->chests[k].x && rom->chests[i].y == rom->chests[k].y) {
                 snprintf(why, sizeof(why), "Layout: chests %d and %d share (%d, %d).", i, k, rom->chests[i].x, rom->chests[i].y);
                 dwr_give_up(why);
             }
+    }
     for (i = SLIME; i <= RED_DRAGON; i++)   /* the Repel check reads this copy of the strengths */
         if (rom->repel_table[i] != rom->enemies[i].str) {
             snprintf(why, sizeof(why), "Layout: repel_table[%d] is %d, the enemy's strength is %d.", i, rom->repel_table[i], rom->enemies[i].str);

@@ -1,7 +1,7 @@
 """Layout check (1.8 guardrail "a later pass re-checks what earlier passes built"): a debug build with -DDWR_LEDGER
-stops on a layout where 2 chests share (x, y), repel_table differs from an enemy's strength, or a warp into or out of a
-cave floor is not on a stairs tile (layout_check in common/dwr.c). This builds that CLI and runs it over many seeds of
-the flag mixes that move chests, stairs, dungeons and enemy stats.
+stops on a layout where a chest sits at (0, 0), 2 chests share (x, y), repel_table differs from an enemy's strength, or
+a warp into or out of a cave floor is not on a stairs tile (layout_check in common/dwr.c). This builds that CLI and runs
+it over many seeds of the flag mixes that move chests, stairs, dungeons and enemy stats.
 
 Each check was seen firing by breaking the code it guards: the repel update in chaos.c (88 of 210 builds stopped), the
 chest re-roll in dungeon_maps.c (53 of 210) and a stairs tile set to brick by hand. The Warp 37 clears in chests.c and

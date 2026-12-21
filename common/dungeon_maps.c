@@ -282,8 +282,9 @@ static void rotate_forced_encounter(dw_rom *rom, uint8_t rotatemirror)
     rom->spike_table->y[1] = y;
 }
 
-/* TRUE if rotating map_index by rotatemirror puts any of its chests at the same (x, y) as another map's chest.
- * DW1 tracks opened chests by (x, y) only ($601C-$602B) until returning to the Overworld. */
+/* TRUE if rotating map_index by rotatemirror puts any of its chests at (0, 0) or at the same (x, y) as another map's chest.
+ * DW1 tracks opened chests by (x, y) only ($601C-$602B) until returning to the Overworld, and treats (0, 0) as an empty
+ * slot — so a chest at (0, 0) always draws as floor ($04) and TAKE refuses to open it ($E1F0). */
 static BOOL rotation_collides_chest(const dw_rom *rom, dw_map_index map_index, uint8_t rotatemirror)
 {
     size_t i, k;
@@ -313,6 +314,8 @@ static BOOL rotation_collides_chest(const dw_rom *rom, dw_map_index map_index, u
             x = y;
             y = meta->width - tmp;
         }
+        if (x == 0 && y == 0)
+            return TRUE;
         for (k = 0; k < 31; k++) {
             if (rom->chests[k].map != map_index && rom->chests[k].x == x && rom->chests[k].y == y)
                 return TRUE;
