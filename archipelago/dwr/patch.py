@@ -48,10 +48,10 @@ class DWRPatch(APAutoPatchInterface):
     def patch(self, target: str) -> None:
         from settings import get_settings
         options = get_settings().dwr_options
-        if not self.text:
-            # Opened from a file: the text is in the zip, not in the constructor.
-            with zipfile.ZipFile(self.path) as opened:
-                self.text = opened.read(PATCH_TEXT).decode("utf-8")
+        if getattr(self, "path", None):
+            # Opened from a file: the text is in the zip, and so are the room address, player number and name that
+            # Archipelago's room page writes into the manifest. The BizHawk Client connects with them.
+            self.read()
         rom = options.rom_file
         exe = options.randomizer
         if sys.platform != "win32" and str(exe).lower().endswith(".exe"):
@@ -82,9 +82,11 @@ class DWRPatch(APAutoPatchInterface):
                 built = glob.glob(os.path.join(work, "DWR.*.nes"))
                 music = []
             if result.returncode != 0 or not built:
-                raise RuntimeError(f"DWR could not build the ROM:\n{result.stdout}\n{result.stderr}")
+                raise RuntimeError("DWR could not build the ROM. The last lines of its output:\n" + last_lines(result))
             check_rom_version(built[0], exe)
             shutil.move(built[0], target)
+            for line in build_warnings(result.stdout):
+                logger.warning("DWR: %s", line)
             if music:
                 report_music(result.stdout, os.path.splitext(target)[0] + ".music.txt")
 
@@ -105,6 +107,17 @@ def check_rom_version(path: str, exe: str) -> None:
         raise RuntimeError(f"The DWR randomizer at {exe} built an AP version {version} ROM, but this "
                            f"dwr.apworld needs version {MIN_ROM_VERSION.decode()} or newer. Update "
                            "the DWR randomizer to the version that came with this dwr.apworld.")
+
+
+def last_lines(result, count: int = 10) -> str:
+    """The end of a failed build's output. The reason is last, after thousands of lines of map retries."""
+    lines = (result.stdout + "\n" + result.stderr).strip().splitlines()
+    return "\n".join(lines[-count:])
+
+
+def build_warnings(stdout: str) -> list:
+    """Lines where the CLI changed what was asked for: a warning, or a feature or option left out for lack of room."""
+    return [line.strip() for line in stdout.splitlines() if "Warning:" in line or "left out" in line]
 
 
 # Lines the DWR CLI prints when some or all of the pack is left out.

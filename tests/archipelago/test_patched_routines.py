@@ -1,5 +1,6 @@
-"""Runs 3 patched routines on a 6502 (py65), with no ROM. The bytes come from the vpatch() calls in the C source:
-settle and redraw in settle_npcs_for_battle (dwr.c, Treasure Guards) and save_entry_pos (stair_shuffle.c, what OUTSIDE returns to)."""
+"""Runs 4 patched routines on a 6502 (py65), with no ROM. The bytes come from the vpatch() calls in the C source:
+settle and redraw in settle_npcs_for_battle (dwr.c, Treasure Guards), save_entry_pos (stair_shuffle.c, what OUTSIDE returns to)
+and the opened chest slot search at $E39A (dwr.c, other_patches)."""
 import os
 import re
 import unittest
@@ -81,6 +82,23 @@ class PatchedRoutines(unittest.TestCase):
             cpu = call(mem, base, x=7)
             self.assertEqual(cpu.a, 0x33)
             self.assertEqual(mem[0x662F], 0xEE if floor in (2, 6) or floor >= 15 else 7, f"map {floor}")
+
+    def test_chest_slot_search(self):
+        """$E39A picks the highest empty slot of the 8 opened chest slots at $601C ((x, y) each, (0, 0) is empty) and,
+        when all 8 are used, ends with X at 0 so the new chest takes slot 0. The caller code at $E3AB is a stand-in."""
+        code = vpatch_bytes("dwr.c", "vpatch(rom, 0xe39a, 17,")
+        self.assertEqual(len(code), 17)
+        for used in range(1 << 8):
+            mem = bytearray(0x10000)
+            mem[0xE39A:0xE39A + 17] = code
+            mem[0xE3AB:0xE3AE] = bytes([0x86, 0x00, 0x60])   # STX $00 ; RTS
+            for slot in range(8):
+                if used >> slot & 1:
+                    mem[0x601C + 2 * slot:0x601E + 2 * slot] = bytes([slot + 1, 0] if slot % 2 else [0, slot + 1])
+            mem[0x00] = 0xFF
+            call(mem, 0xE39A)
+            empty = [s for s in range(8) if not used >> s & 1]
+            self.assertEqual(mem[0x00], 2 * empty[-1] if empty else 0, f"used {used:08b}")
 
 
 if __name__ == "__main__":

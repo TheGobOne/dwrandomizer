@@ -546,9 +546,8 @@ static void move_chests(dw_rom *rom)
                     TOWN_TILE_BRICK);
         }
     }
-    /* chest_spots overwrites (CHARLOCK_CAVE_6, 9, 0), which was Warp 37's stairs tile; clear Warp 37. */
-    memset(&rom->map.warps_from[WARP_CHARLOCK_LOOP], 0, sizeof(dw_warp));
-    memset(&rom->map.warps_to[WARP_CHARLOCK_LOOP], 0, sizeof(dw_warp));
+    /* Warp 37 is not the Charlock loop any more: other_patches() made it the stairs between the throne room and
+     * Tantegel and bricked the old stairs tile, so it stays. */
     printf("Adding doors...\n");
     for (i=0; i < sizeof(new_doors) / 3; i++) {
         new_door = new_doors[i];

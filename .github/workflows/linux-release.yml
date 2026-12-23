@@ -1,7 +1,8 @@
-name: Linux CLI for a release
+name: Linux and Windows CLI for a release
 
-# Builds the dwrandomizer CLI on Linux from a release tag and attaches it to that GitHub release:
-# on its own when a release is published, or by hand for an older tag.
+# Builds the dwrandomizer CLI on Linux and on Windows from a release tag and attaches both to that GitHub release:
+# on its own when a release is published, or by hand for an older tag. Each job checks that the tag matches the
+# version in common/dwr.h, so a program from an older build cannot be attached to a newer release.
 on:
   release:
     types: [published]
@@ -36,3 +37,29 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "$TAG" build/dwrandomizer --clobber
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+
+      # GCC and Ninja, as on the maker's PC. -static keeps the program free of MinGW DLLs.
+      - name: Build and verify the CLI
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_C_COMPILER=gcc -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXE_LINKER_FLAGS=-static
+          cmake --build build --target dwrandomizer
+          ./build/dwrandomizer.exe | grep -q "Usage"
+          ver=$(sed -n 's/^#define DWR_VERSION "TheGobOne Remix v\([0-9.]*\)"/\1/p' common/dwr.h)
+          test "v$ver" = "$TAG" || { echo "Tag $TAG does not match DWR_VERSION v$ver"; exit 1; }
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" build/dwrandomizer.exe --clobber

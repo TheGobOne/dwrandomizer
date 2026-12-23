@@ -6,6 +6,7 @@
 - common/spoiler_template.h matches what tools/build_spoiler_template.py makes from site/spoiler-template.html.
 - a page that shows "Ctrl+K" in its text has a Ctrl+K keydown handler (#245 shipped the hint with no handler).
 - the notes of the current release (1.8 on) have no Gob Standard, code names, addresses, finding numbers or backticks.
+- site/dwrandomizer.src.sha256 matches the C sources (tools/wasm_stamp.py), so the wasm on the site is not older than the code.
 """
 import importlib.util
 import os
@@ -121,6 +122,14 @@ class ReleaseLint(unittest.TestCase):
                 fresh = f.read()
         self.assertTrue(fresh == read("common", "spoiler_template.h").replace("\r\n", "\n"),
                         "common/spoiler_template.h is stale: run tools/build_spoiler_template.py and rebuild the wasm")
+
+    def test_wasm_is_not_older_than_the_sources(self):
+        spec = importlib.util.spec_from_file_location("ws", os.path.join(ROOT, "tools", "wasm_stamp.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        self.assertEqual(read("site", "dwrandomizer.src.sha256").strip(), mod.source_hash(),
+                         "common/ or CMakeLists.txt changed since the wasm was built: rebuild site/dwrandomizer.wasm "
+                         "(plain Release), then run tools/wasm_stamp.py")
 
     def test_themes_header_is_fresh(self):
         spec = importlib.util.spec_from_file_location("bt", os.path.join(ROOT, "tools", "build_themes.py"))

@@ -581,11 +581,14 @@ body.compact .opt .tog{min-height:1.5rem}
 <main id="app"></main>
 <script>
 var wasmReady=false, wasmError='';
+/* pages.yml writes the commit here and on the script address. GitHub Pages lets a browser keep files for 10 minutes, so after a
+   deploy a refresh loaded the new page with the old dwrandomizer.js or wasm and built ROMs of the old version. */
+var DWR_BUILD='';
 /* State is a const further down, so it is not on window. This is null until it exists. */
 function pageState(){ try{ return State; }catch(e){ return null; } }
 function wasmFailed(why){ if(wasmReady||wasmError) return; wasmError='The randomizer could not start ('+why+'). Reload the page. If it keeps happening, dwrandomizer.js and dwrandomizer.wasm must sit next to this page.'; const S=pageState(); if(S){ if(S.say) S.say(wasmError); S.emit('rom'); } }
 setTimeout(function(){ if(!wasmReady) wasmFailed('it is taking too long to start'); },20000);
-var Module={onRuntimeInitialized(){ wasmReady=true; wasmError=''; const S=pageState(); if(S){ if(S.checkLinkVersion) S.checkLinkVersion(); S.emit('rom'); } }, onAbort:function(why){ wasmFailed(why||'it stopped'); }, print:t=>{ console.log(t); if(window.dwrLog) window.dwrLog.push(t); }, printErr:t=>{ console.error(t); if(window.dwrLog) window.dwrLog.push(t); }};
+var Module={locateFile:(p,dir)=>dir+p+(DWR_BUILD?'?v='+DWR_BUILD:''), onRuntimeInitialized(){ wasmReady=true; wasmError=''; const S=pageState(); if(S){ if(S.checkLinkVersion) S.checkLinkVersion(); S.emit('rom'); } }, onAbort:function(why){ wasmFailed(why||'it stopped'); }, print:t=>{ console.log(t); if(window.dwrLog) window.dwrLog.push(t); }, printErr:t=>{ console.error(t); if(window.dwrLog) window.dwrLog.push(t); }};
 </script>
 <script src="dwrandomizer.js" onerror="wasmFailed('dwrandomizer.js is missing')"></script>
 <script>
@@ -1069,11 +1072,11 @@ function songsFromPack(text){
 /* Room per music bank, from gen_driver.py's output (FT_SONGS), and the randomizer's song limit. */
 /* These room figures are a guess for picking songs, so the build is the truth: songs it could not place are read from its log and
    shown in the result window and the space line, and the picks are only a plan. */
-const BANK_ROOM=8414, MAX_MUSIC_SONGS=24;
+const BANK_ROOM=8402, MAX_MUSIC_SONGS=24, MIN_SONG_SIZE=256;
 /* Banks 6, 8..14, 5, 3, then bank 4 below and above the credits code (pick_room in custom_music.c).
    Even banks stop below the 32 KB reset stub at $BFD8 (40 bytes less), odd banks below vectors at $BFFA (6 less).
    A StatScroll song larger than bank 6 spans banks 8+9 in 32 KB mode (up to GIANT_CREDITS_ROOM). */
-const BANK5_ROOM=8408, BANK4_LOW=222, BANK4_HIGH=4, GIANT_CREDITS_ROOM=24792;
+const BANK5_ROOM=8396, BANK4_LOW=210, BANK4_HIGH=4, GIANT_CREDITS_ROOM=24780;
 const ROOMS=[BANK_ROOM-40,BANK_ROOM-40,BANK_ROOM-6,BANK_ROOM-40,BANK_ROOM-6,BANK_ROOM-40,BANK_ROOM-6,BANK_ROOM-40,BANK5_ROOM,BANK_ROOM-6,BANK4_LOW,BANK4_HIGH];
 /* The order custom_music_apply places songs in, which decides what fits. */
 const PLACE_ORDER=['StatScroll','Overworld','Encounter','Charlock','Cave','Town','Tantegel','Dragonlord','Title','OriginalCredits','CharlockFinalFloor','Hauksness'];
@@ -1144,7 +1147,12 @@ function chosenPack(seed){
     const key=slotKey(group,name);
     return {name,group,loop:loopSlot(group,name),tag:tags0[0],tags:tags0,v:assign[key],song:null,key}; }));
   /* Tracks picked by hand keep their room; Random slots then fill it, most often heard first. */
-  slots.forEach(x=>{ if(x.v==null||x.v===''||x.v==='random'||!songs[+x.v]) return; x.song=+x.v; placed.push({tag:x.tag,size:sz(x.song)}); });
+  /* The loader (custom_music.c) refuses a song under MIN_SONG_SIZE or over 1 bank (the Stat Scroll song may span banks 8 and 9).
+     A pick it would refuse is left out and reported like a song that did not fit, instead of making it reject the whole pack. */
+  const refused=[];
+  slots.forEach(x=>{ if(x.v==null||x.v===''||x.v==='random'||!songs[+x.v]) return; const n=sz(+x.v);
+    if(n<MIN_SONG_SIZE||n>(x.tag==='StatScroll'?GIANT_CREDITS_ROOM:BANK_ROOM)){ refused.push({name:x.name,key:x.key}); return; }
+    x.song=+x.v; placed.push({tag:x.tag,size:sz(x.song)}); });
   const rand=slots.filter(x=>x.v==='random').sort((x,y)=>FILL_ORDER.indexOf(x.tag)-FILL_ORDER.indexOf(y.tag));
   let left=rand.length;
   rand.forEach(x=>{
@@ -1159,7 +1167,7 @@ function chosenPack(seed){
     if(g) out.groups.push({...g,items:[copy]}); else out.single.push(copy); };
   slots.forEach(x=>{ if(x.song!==null) add(x.song,x.tag,x.key); });
   /* Random slots with tagged songs where none fit: the site says so instead of quietly keeping the game's music. */
-  const missed=rand.filter(x=>x.song==null&&x.hadOwn).map(x=>({name:x.name,key:x.key}));
+  const missed=rand.filter(x=>x.song==null&&x.hadOwn).map(x=>({name:x.name,key:x.key})).concat(refused);
   return {text:JSON.stringify(out),count,list,missed};
 }
 /* The ROM and music pack are kept in this browser's own storage, and never leave it. */
@@ -1178,13 +1186,21 @@ const PICKS_KEY='dwrMusicPicks';
 /* A new pack starts on its tagged songs. Slots with none keep the game's music. */
 function setPack(p){ State.pack=p; State.assign={}; State.packId=(State.packId||0)+1;
   if(p) Object.entries(MUSIC_SLOTS).forEach(([group,list])=>list.forEach(([name,tags])=>{ if(p.songs.some(s=>hasTag(s,tags))) State.assign[slotKey(group,name)]='random'; }));
-  try{ const v=JSON.parse(localStorage.getItem(PICKS_KEY)); if(p&&v&&v.name===p.name){ State.assign=v.assign||{};
+  try{ const v=JSON.parse(localStorage.getItem(PICKS_KEY)); if(p&&v&&v.name===p.name){ const defaults=State.assign; State.assign=v.assign||{};
     /* Picks saved under older section and slot names. */
     const ren={'Dungeon':'Charlock','Dragonlord Room':'Charlock Final Floor'};
     Object.keys(State.assign).forEach(k=>{ const [g,n]=k.split('/'), m=['Locations','Credits'].includes(g)||(g==='Jingles'&&(n==='Original Credits'||n==='Stat Scroll'));
-      if(m){ State.assign['Tracks/'+(ren[n]||n)]=State.assign[k]; delete State.assign[k]; } else if(g==='Jingles') delete State.assign[k]; }); } }catch(e){}
+      if(m){ State.assign['Tracks/'+(ren[n]||n)]=State.assign[k]; delete State.assign[k]; } else if(g==='Jingles') delete State.assign[k]; });
+    /* A pick is saved as a position in the pack, so a pack edited under the same file name would move it to another song.
+       The title saved with it finds the song again; a song that is gone goes back to the slot's default. */
+    const titles=v.titles||{};
+    Object.keys(State.assign).forEach(k=>{ const a=String(State.assign[k]), want=titles[k]; if(want==null||!/^\d+$/.test(a)||(p.songs[+a]&&p.songs[+a].name===want)) return;
+      const at=p.songs.findIndex(s=>s.name===want);
+      if(at>=0) State.assign[k]=String(at); else if(defaults[k]!=null) State.assign[k]=defaults[k]; else delete State.assign[k]; }); } }catch(e){}
   State.emit('pack'); }
-function savePicks(){ try{ if(State.pack) localStorage.setItem(PICKS_KEY,JSON.stringify({name:State.pack.name,assign:State.assign||{}})); }catch(e){} }
+function savePicks(){ try{ if(State.pack){ const titles={};
+  Object.entries(State.assign||{}).forEach(([k,a])=>{ const s=/^\d+$/.test(String(a))&&State.pack.songs[+a]; if(s) titles[k]=s.name; });
+  localStorage.setItem(PICKS_KEY,JSON.stringify({name:State.pack.name,assign:State.assign||{},titles})); } }catch(e){} }
 const slotKey=(group,name)=>group+'/'+name;
 const hasTag=(song,tags)=>song.uses.some(u=>tags.some(t=>t.toLowerCase()===String(u).toLowerCase()));
 const THEME_MUSIC_THEMES=new Set(['Dragon Warrior II','Dragon Warrior III','Dragon Warrior IV','Zelda II','Final Fantasy I','Final Fantasy II']);
@@ -1638,7 +1654,7 @@ function failMessage(log){
   const has=t=>log.some(x=>x.includes(t));
   if(has('not a Dragon Warrior ROM')) return "That file is not a Dragon Warrior ROM. Choose your Dragon Warrior ROM.";
   if(has('Could not draw a map')){ const b=State.find('biome')[4][State.v.biome|0], z=State.find('mapsize')[4][State.v.mapsize|0];
-    return 'Could not draw a map for this seed with Biome '+b+' and Map Size '+z+'. This is rare. Try another seed first, then Normal map size or Biome Continents (Remix).'; }
+    return 'Could not draw a map for this seed with Biome '+b+' and Map Size '+z+'. This is rare. Try another seed first, then '+(/^(Small|Very Small)$/.test(z)?'Normal':'Small')+' map size or Biome Continents (Remix).'; }
   if(has('Out of room')) return spaceMessage();
   return 'Something went wrong while randomizing. Your browser console may say more.'; }
 /* After a download: what was built, and anything the music pack could not place. */
@@ -1761,13 +1777,15 @@ function seedDefaultPresets(){
     const list=Array.isArray(raw)?raw.filter(p=>p&&typeof p.name==='string'&&typeof p.flags==='string'):[];
     let changed=false, seedChanged=false;
     for(const dp of DEFAULT_PERSONAL_PRESETS){
-      const key=dp.name.toLowerCase()+':'+dp.flags;
+      const name=dp.name.toLowerCase(), key=name+':'+dp.flags;
       if(seen.has(key)) continue;
+      /* The codes this browser was given under that name before. A preset still on one of them is an untouched default and
+         moves to the new code. One the player changed stays theirs, and a default the player deleted stays deleted. */
+      const given=[...seen].filter(k=>k.startsWith(name+':'));
       seen.add(key); seedChanged=true;
-      const idx=list.findIndex(p=>p.name.toLowerCase()===dp.name.toLowerCase());
-      if(idx>=0) list[idx]={...list[idx],name:dp.name,flags:dp.flags};
-      else list.unshift({name:dp.name,flags:dp.flags});
-      changed=true;
+      const idx=list.findIndex(p=>p.name.toLowerCase()===name);
+      if(idx>=0){ if(given.includes(name+':'+list[idx].flags)){ list[idx]={...list[idx],name:dp.name,flags:dp.flags}; changed=true; } }
+      else if(!given.length){ list.unshift({name:dp.name,flags:dp.flags}); changed=true; }
     }
     if(changed) localStorage.setItem(PRESET_KEY,JSON.stringify(list));
     if(seedChanged) localStorage.setItem(PRESET_DEFAULTS_KEY,JSON.stringify([...seen]));
@@ -1924,6 +1942,9 @@ try{ const q=new URLSearchParams(location.hash.slice(1)), f=q.get('f'), sd=q.get
   if(f&&linkOk&&ver&&/^[\w.\-]{1,20}$/.test(ver)) State.linkVersion=ver; else if(f&&linkOk&&!ver) State.linkNoVersion=true;
   if(sd&&/^\d{1,20}$/.test(sd)) State.seed=(BigInt(sd)>18446744073709551615n?18446744073709551615n:BigInt(sd)).toString();
   else if(sd) State.loadNote=((State.loadNote||'')+' The seed in the link is not a number of 20 digits or fewer, so a random seed is used.').trim(); }catch(e){}
+/* A link pasted into this tab changes only the address, so reload to read it, as a new tab would. A hash with no flags or
+   seed (an in-page anchor) is left alone. The page's own address updates use replaceState, which does not fire this. */
+window.addEventListener('hashchange',()=>{ const q=new URLSearchParams(location.hash.slice(1)); if(q.get('f')||q.get('s')) location.reload(); });
 /* A link made with another version can give a different ROM, so it says which version it came from. */
 State.checkLinkVersion=()=>{ const cur=dwrVersion(); if(!cur||!State.addNote) return;
   /* No version: an installed app or shortcut reopening an old address, which the display-mode check could not tell apart. No note. */
@@ -1932,7 +1953,13 @@ State.checkLinkVersion=()=>{ const cur=dwrVersion(); if(!cur||!State.addNote) re
   if(v!==cur) State.addNote('Link from v'+v+'; this page is v'+cur+'. The ROM may differ, so compare checksums.'); };
 /* No address is written before the version is known, so the page never makes a link that looks older than 1.2.2. */
 State.on(()=>{ try{ const v=dwrVersion(); if(!v) return; history.replaceState(null,'','#f='+State.flags(true)+'&s='+State.seed+'&v='+v); }catch(e){} });
-State.on(()=>{ try{ localStorage.setItem(COMFORT_KEY,JSON.stringify(Object.fromEntries(COMFORT.map(id=>[id,State.v[id]?1:0])))); }catch(e){} });
+/* Only the options this tab changed are written. Writing all of them let a 2nd tab left open with older values turn off
+   flash and shake options set in the 1st. */
+let comfortSeen=Object.fromEntries(COMFORT.map(id=>[id,State.v[id]?1:0]));
+State.on(()=>{ try{ const now=Object.fromEntries(COMFORT.map(id=>[id,State.v[id]?1:0])), changed=COMFORT.filter(id=>now[id]!==comfortSeen[id]);
+  comfortSeen=now; if(!changed.length) return;
+  const saved=JSON.parse(localStorage.getItem(COMFORT_KEY)||'{}')||{}; changed.forEach(id=>{ saved[id]=now[id]; });
+  localStorage.setItem(COMFORT_KEY,JSON.stringify(saved)); }catch(e){} });
 State.on(()=>{ try{ localStorage.setItem('dwrSprite',State.find('sprite')[4][State.v.sprite|0]||'Random'); }catch(e){} });
 State.on(()=>{ try{ localStorage.setItem('dwrTheme',State.find('theme')[4][State.v.theme|0]||'Classic'); }catch(e){} });
 State.on(()=>{ try{ localStorage.setItem('dwrThemeMusic',String(State.v.thememusic|0)); }catch(e){} });
@@ -2110,7 +2137,7 @@ function heroWin(){
   return el('section',{class:'win herowin'},el('h2',{text:'Sprite'}),pic,el('div',{class:'herosel'},prev,s,next),animRow);
 }
 scr.append(...skipLinks(),
- el('section',{class:'win title'},el('h1',null,'DRAGON WARRIOR RANDOMIZER - ',el('span',{class:'gobone',text:'THEGOBONE'}),' REMIX V1.8.1')),
+ el('section',{class:'win title'},el('h1',null,'DRAGON WARRIOR RANDOMIZER - ',el('span',{class:'gobone',text:'THEGOBONE'}),' REMIX V1.8.2')),
  el('section',{class:'win'},el('h2',{text:'Setup'}),
    el('div',{class:'idrow'},el('div',{class:'idfields'},el('div',{class:'row romrow'},el('label',{text:'ROM'}),rb.label,rb.input,rb.name,rb.status,rb.forget),el('div',{class:'row flagsrow'},el('label',{for:'flags',text:'Flags'}),fb.flags),fb.ap,
    el('div',{class:'row seedrow'},el('label',{for:'seed',text:'Seed'}),fb.seed,fb.rnd,fb.err),
@@ -2130,6 +2157,15 @@ const apCount=()=>{ const s=el('span',{class:'count apmark'}); const p=()=>{ con
   s.replaceChildren(bad?'✗':'✓',el('span',{class:'sr',text:bad?' a flag Archipelago refuses is on':' ok'})); }; State.on(p); p(); return s; };
 /* Patch notes. Put each new update first in CHANGELOG with a new id: the tab glows for anyone who has not opened that id yet. */
 const CHANGELOG=[
+  {id:'2026-12-22-1.8.2',title:'Version 1.8.2',notes:[
+    'Fixed Riverlands maps at Normal size failing to build. With Auto Doors, Responsive Controls and Hurtmore Doors on, more than half of the builds failed after waiting over a minute. They now build in a few seconds, and a map that still fails suggests a smaller map size.',
+    'Fixed chests paying out again on every TAKE after 8 chests were opened in 1 trip. Stair Shuffle and Random Chest Locations can put more than 8 chests in 1 trip. The newest chest now always closes, and an older one can show again when you return to its floor.',
+    'Fixed the stairs between the throne room and the castle floor below leading nowhere with Random Chest Locations or Stair Shuffle on.',
+    'Fixed Normalized XP/Gold with Random Enemy Stats: the weak enemy in the early zones could pay 100 or more XP. It keeps the small XP it is meant to give.',
+    'Fixed Random Key Carry rolling 1 key too few when the swamp cave crossing opens locked doors, which happened mainly in Archipelago.',
+    'Archipelago: a hard reset no longer sends the goal, a patch opened from a room page connects by itself, the Silver Harp is no longer lost for good when you leave the Staff of Rain shrine without opening its chest, and the build shows its warnings and the reason for a failure.',
+    'Site: a race link pasted into an open tab now loads, a refresh after an update no longer mixes the new page with the old randomizer, 2 open tabs no longer undo each other\'s flash and shake options, a hand-picked song that cannot fit is left out and listed instead of stopping the build, and saved music picks stay on their song when the pack changes.',
+  ]},
   {id:'2026-12-22-1.8.1',title:'Version 1.8.1',notes:[
     'Fixed chests that could not be seen or opened: with Random Chest Locations and Randomly Rotate/Mirror Dungeons on, a chest could land in the top left corner of a dungeon floor.',
     'Fixed OUTSIDE in Charlock with Stair Shuffle on: it could put you back on the throne room stairs, and now it takes you outside Charlock. Ported from sillydabbit\'s dabbit edition.',

@@ -98,7 +98,8 @@ def batch_text(count: int, sender: str = "") -> str:
 
 X_POS = 0x3A        # the hero's tile on the map
 Y_POS = 0x3B
-MAP = 0x45          # 0 until a game is running
+MAP = 0x45          # 1 to MAP_LAST in a game; 0 at the title screen
+MAP_LAST = 29       # Erdrick's Cave floor 2, the last map
 GOLD = 0xBC         # 2 bytes
 EQUIPMENT = 0xBE
 KEYS = 0xBF
@@ -228,7 +229,9 @@ class DWRClient(BizHawkClient):
             ])
         except bizhawk.RequestFailedError:
             return
-        if ram[MAP] == 0:
+        if not 1 <= ram[MAP] <= MAP_LAST:
+            # RAM is 0 at the title screen, but for 1 frame after a power cycle it holds the emulator's fill
+            # pattern (FF in the map, story and status bytes), which would read as Gwaelin rescued and the Dragonlord dead.
             self.mail_at = None  # a reset or the title screen: no window is open on the hero's tile
             self.mail_sent = False
             self.mail_queue = []

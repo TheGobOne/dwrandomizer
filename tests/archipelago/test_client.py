@@ -590,6 +590,40 @@ class LowFixes(unittest.TestCase):
         self.assertIsNone(client.mail_at)
 
 
+    def watch(self, ram):
+        BH.reads[:] = [[bytes(ram), bytes(7), b"\x00", bytes(4), b"\x00", bytes(6)]]
+        ctx = FakeCtx(["Herb"])
+        ctx.server, ctx.slot_data, ctx.finished_game, ctx.checked_locations = object(), {}, False, set()
+        asyncio.run(C.DWRClient().game_watcher(ctx))
+        return ctx
+
+    def test_a_reset_frame_of_fill_bytes_sends_no_goal(self):
+        """After a power cycle RAM holds the emulator's fill pattern for 1 frame: FF in the map, story and status."""
+        ctx = self.watch(b"\xff" * 0x100)
+        self.assertEqual(ctx.sent, [])
+        self.assertFalse(ctx.finished_game)
+
+    def test_the_same_bytes_in_a_game_do_send_the_goal(self):
+        """The failure branch of the test above: with a real map number the story bit is believed."""
+        ram = bytearray(b"\xff" * 0x100)
+        ram[C.MAP] = 1
+        ctx = self.watch(ram)
+        self.assertTrue(ctx.finished_game)
+        self.assertTrue(any(m.get("status") == 30 for m in ctx.sent if m["cmd"] == "StatusUpdate"))
+
+    def test_every_map_number_counts_as_a_game(self):
+        for m in range(1, C.MAP_LAST + 1):
+            ram = bytearray(0x100)
+            ram[C.MAP] = m
+            ram[C.STORY] = 0x04
+            self.assertTrue(self.watch(ram).finished_game, m)
+        for m in (0, C.MAP_LAST + 1, 0xFF):
+            ram = bytearray(0x100)
+            ram[C.MAP] = m
+            ram[C.STORY] = 0x04
+            self.assertFalse(self.watch(ram).finished_game, m)
+
+
 class SeedCheck(unittest.TestCase):
     ROM = b"\x01\x02\x03\x04"
 

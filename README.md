@@ -1,7 +1,7 @@
 <div align="center">
 
 <a href="https://thegobone.github.io/dwrandomizer/">
-  <img src="docs/assets/banner.svg" alt="Dragon Warrior Randomizer - TheGobOne Remix v1.8.1" width="920">
+  <img src="docs/assets/banner.svg" alt="Dragon Warrior Randomizer - TheGobOne Remix v1.8.2" width="920">
 </a>
 
 <br>
@@ -47,8 +47,9 @@
   <img src="docs/assets/divider.svg" alt="" width="920">
 </div>
 
-## <img src="site/sprites/Red%20Slime.png" width="24" alt=""> What's New in v1.8.1
+## <img src="site/sprites/Red%20Slime.png" width="24" alt=""> What's New in v1.8.2
 
+- **v1.8.2 fixes:** Riverlands maps at Normal size build, chests close after 8 in 1 trip, the throne room stairs work with Random Chest Locations and Stair Shuffle, plus Archipelago and site fixes. → [Release Notes](docs/release-1.8.2.md)
 - **v1.8.1 — Fixes:** Chests in the corner of a rotated dungeon floor can be opened, OUTSIDE leaves Charlock with Stair Shuffle on, and townspeople stay in step after a Treasure Guards fight in a town. → [Release Notes](docs/release-1.8.1.md)
 - **v1.8 — 4 new flags:** Torch and Fairy Water Crits, DL2 Damage Box, Princess Coordinates and X Search Spot. Theme Random plays the picked theme's own music over a loaded pack, plus fixes for Stair Shuffle, swamp keys, chests on rotated floors and music packs. → [Release Notes](docs/release-1.8.md)
 - **v1.7.4 — Real theme tiles:** DW2, DW3 and DW4 use the real game tiles for the overworld, towns and stairs, DW2 and DW3 towns are white on black, and towns blend into the ground they sit on in more themes. → [Release Notes](docs/release-1.7.4.md)
@@ -202,7 +203,7 @@ Open **[thegobone.github.io/dwrandomizer](https://thegobone.github.io/dwrandomiz
 
 ### 2. Command Line
 
-Build with CMake 3.7+ and a C compiler (built on Windows with GCC and MinGW Makefiles):
+Build with CMake 3.13+ and a C compiler (built on Windows with GCC and MinGW Makefiles):
 
 ```sh
 cmake -S . -B build

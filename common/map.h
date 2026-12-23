@@ -149,6 +149,14 @@ void fix_geography_talk(dw_rom *rom);
 void hints(dw_rom *rom);
 
 /**
+ * Locked doors the swamp cave crossing opens: 1 for each end inside Tantegel or Garinham.
+ *
+ * @param map The map struct
+ * @return 0, 1 or 2
+ */
+int swamp_doors(const dw_map *map);
+
+/**
  * Gives "main" direction from one warp to another
  *
  * @param rom The rom struct

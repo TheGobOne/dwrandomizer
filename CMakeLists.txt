@@ -75,12 +75,15 @@ endif()
 if (EMSCRIPTEN)
     add_executable(dwrandomizer ${SOURCE_FILES})
     target_link_libraries(dwrandomizer m)
+    # The default stack is 64 KB and a Wasteland or Riverlands build uses 56 KB of it. Nothing checks for an overflow
+    # in the browser, so a new local array of 9 KB would damage other data there while the CLI kept working.
     target_link_options(dwrandomizer PRIVATE
         "SHELL:
         -s EXPORTED_FUNCTIONS='_dwr_randomize,_version,_free_start,_custom_music_load,_custom_music_clear,_dwr_set_spoiler,_dwr_set_theme,_dwr_set_theme_music'
         -s EXPORTED_RUNTIME_METHODS='ccall,cwrap,FS'
         -s FORCE_FILESYSTEM=1
         -s ALLOW_MEMORY_GROWTH=1
+        -s STACK_SIZE=1MB
         -s WASM_BIGINT")
     file(REMOVE_RECURSE                                        ${CMAKE_BINARY_DIR}/release/)
     file(MAKE_DIRECTORY                                        ${CMAKE_BINARY_DIR}/release/)

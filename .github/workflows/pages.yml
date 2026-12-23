@@ -27,6 +27,15 @@ jobs:
             site
             archipelago
           sparse-checkout-cone-mode: true
+      # GitHub Pages lets a browser keep files for 10 minutes. After a deploy, a refresh then loaded the new page with the
+      # old dwrandomizer.js or wasm and built ROMs of the old version. The commit goes on the script address and, through
+      # Module.locateFile, on the wasm address, so the files of 1 deploy always load together.
+      - name: Stamp the commit on the randomizer files
+        run: |
+          sha=${GITHUB_SHA::10}
+          sed -i "s|src=\"dwrandomizer.js\"|src=\"dwrandomizer.js?v=$sha\"|; s|var DWR_BUILD='';|var DWR_BUILD='$sha';|" site/index.html
+          test "$(grep -c "dwrandomizer.js?v=$sha" site/index.html)" = 1
+          test "$(grep -c "var DWR_BUILD='$sha';" site/index.html)" = 1
       - name: Lint site inline scripts
         run: |
           python3 -c '

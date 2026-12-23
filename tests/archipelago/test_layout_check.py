@@ -1,11 +1,14 @@
 """Layout check (1.8 guardrail "a later pass re-checks what earlier passes built"): a debug build with -DDWR_LEDGER
 stops on a layout where a chest sits at (0, 0), 2 chests share (x, y), repel_table differs from an enemy's strength, or
-a warp into or out of a cave floor is not on a stairs tile (layout_check in common/dwr.c). This builds that CLI and runs
-it over many seeds of the flag mixes that move chests, stairs, dungeons and enemy stats.
+a warp into or out of a cave floor is not on a stairs tile, a stairs tile in a town, castle or cave has no warp
+leaving from it or landing on it, or the weak monster Random Enemy Stats leaves in an early zone pays more than its
+XP cap under Normalized XP/Gold (layout_check in common/dwr.c). This builds that CLI and runs it over many seeds of the
+flag mixes that move chests, stairs, dungeons and enemy stats.
 
 Each check was seen firing by breaking the code it guards: the repel update in chaos.c (88 of 210 builds stopped), the
-chest re-roll in dungeon_maps.c (53 of 210) and a stairs tile set to brick by hand. The Warp 37 clears in chests.c and
-stair_shuffle.c are not caught here: another pass reuses the freed slot, so removing a clear changes no final table.
+chest re-roll in dungeon_maps.c (53 of 210) and a stairs tile set to brick by hand. The stairs with no warp check was
+seen firing by putting back the Warp 37 clear in chests.c (before 1.8.2 it left the new throne room stairs with no warp),
+and the weak monster check by letting Normalized XP/Gold overwrite it again (about half the seeds stopped).
 
 Needs gcc, the vanilla ROM and a few seconds, so CI skips it (DWR_REQUIRE_CLI=1 fails instead of skipping).
 """
@@ -47,6 +50,7 @@ MIXES = {
     "chests": with_bits((0, 0x30, 0x10)),
     "rotation": with_bits((10, 0x0c, 0x04)),
     "enemy stats": with_bits((5, 0x0c, 0x0c)),
+    "weak monster xp": "EEKQIVCECUAEQICVCIBABFIUABQBAAAACBZCUAAQBAQWU",   # Random Enemy Stats and Normalized XP/Gold
 }
 SEEDS = 12
 

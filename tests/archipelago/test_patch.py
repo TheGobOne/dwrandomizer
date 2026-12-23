@@ -63,6 +63,36 @@ class Music(unittest.TestCase):
                 self.assertIn("Hauksness", f.read())
 
 
+class BuildReport(unittest.TestCase):
+    def test_warnings_and_left_out_lines_are_kept(self):
+        out = ("Making the controls responsive...\nNo room for Princess Coordinates; they are left out.\n"
+               "Warning: unknown theme \"Foo\", using Classic.\nChecksum: 1234\n")
+        self.assertEqual(P.build_warnings(out), ["No room for Princess Coordinates; they are left out.",
+                                                 "Warning: unknown theme \"Foo\", using Classic."])
+        self.assertEqual(P.build_warnings(OUTPUT.replace("no room for its song, leaving it out.", "fits")), [])
+
+    def test_a_failure_shows_the_last_10_lines_not_6000(self):
+        result = types.SimpleNamespace(stdout="Compressed map is too large (2300)\n" * 6000 + "Could not draw a map.\n",
+                                       stderr="If the build said it could not draw a map: try Small.")
+        text = P.last_lines(result)
+        self.assertEqual(len(text.splitlines()), 10)
+        self.assertTrue(text.endswith("try Small."))
+        self.assertIn("Could not draw a map.", text)
+
+    def test_a_patch_opened_from_a_file_reads_its_manifest_first(self):
+        """Archipelago's room page writes the server address into the manifest; patch() used to open the zip itself and skip it."""
+        seen = []
+        settings = sys.modules["settings"]
+        settings.get_settings = lambda: types.SimpleNamespace(dwr_options=types.SimpleNamespace(
+            rom_file="C:/nowhere/rom.nes", randomizer="C:/nowhere/dwrandomizer"))
+        patch = P.DWRPatch()
+        patch.path = "room.apdwr"
+        patch.read = lambda: seen.append("read")
+        with self.assertRaises(RuntimeError):   # the files are missing, which comes after the manifest is read
+            patch.patch("out.nes")
+        self.assertEqual(seen, ["read"])
+
+
 class RomVersion(unittest.TestCase):
     def rom(self, sig: bytes) -> str:
         with tempfile.NamedTemporaryFile(suffix=".nes", delete=False) as f:

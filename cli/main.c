@@ -259,8 +259,13 @@ static void print_map_failure_help(const char *flags)
         const int b = raw[25] ? raw[25] : (((raw[2] & 0x10) >> 3) | (raw[2] & 0x01));
         biome = b < BIOME_COUNT ? dwr_biome_names[b] : "Continent";
     }
-    fprintf(stderr, "If the build said it could not draw a map: it could not draw one for this seed with Biome %s and "
-            "Map Size %s. This is rare. Try another seed first, then Map Size Normal or Biome Continents (Remix).\n", biome, sizes[(raw[13] >> 6) & 3]);
+    {
+        const int size = (raw[13] >> 6) & 3;
+        /* Riverlands at Normal size is the case that fails most, and Small fixes it. */
+        fprintf(stderr, "If the build said it could not draw a map: it could not draw one for this seed with Biome %s and "
+                "Map Size %s. This is rare. Try another seed first, then Map Size %s or Biome Continents (Remix).\n",
+                biome, sizes[size], size == 1 || size == 2 ? "Normal" : "Small");
+    }
     fprintf(stderr, "If it said \"Not enough space\", the map is fine but the ROM ran out of room: turn off 1 of Run Bank, "
             "Hurtmore Doors, Warp Whistle or Auto Doors.\n");
 }

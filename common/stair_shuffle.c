@@ -588,16 +588,9 @@ BOOL stair_tile_reachable(dw_map_index map, uint8_t x, uint8_t y)
  */
 void stair_shuffle(dw_rom *rom)
 {
-    if (STAIR_SHUFFLE(rom)) {
-        /* Warp 37 ((CHARLOCK_CAVE_6, 9, 0) -> (CHARLOCK_CAVE_6, 0, 0)) duplicates Warp 35's
-         * endpoint (CHARLOCK_CAVE_6, 0, 0), which breaks bidirectional stair matching and can
-         * create unbeatable layouts or Charlock bypasses. Disable it before shuffling. */
-        dw_dungeon_tile loop_tile = get_dungeon_tile(rom, CHARLOCK_CAVE_6, 9, 0);
-        if (loop_tile == DUNGEON_TILE_STAIRS_UP || loop_tile == DUNGEON_TILE_STAIRS_DOWN)
-            set_dungeon_tile(rom, CHARLOCK_CAVE_6, 9, 0, DUNGEON_TILE_BRICK);
-        memset(&rom->map.warps_from[WARP_CHARLOCK_LOOP], 0, sizeof(dw_warp));
-        memset(&rom->map.warps_to[WARP_CHARLOCK_LOOP], 0, sizeof(dw_warp));
-    }
+    /* Warp 37 used to be the Charlock loop, (CHARLOCK_CAVE_6, 9, 0) to (CHARLOCK_CAVE_6, 0, 0), which doubled Warp
+     * 35's endpoint. other_patches() already made it the throne room stairs and bricked the old tile, so nothing
+     * is cleared here: clearing it left those stairs with no warp. */
     stair_shuffle_init(rom);
     if (STAIR_SHUFFLE(rom)) {
         printf("Shuffling stairs...\n");

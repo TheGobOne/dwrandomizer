@@ -152,6 +152,33 @@ static void layout_check(dw_rom *rom)
             }
         }
     }
+    if (RANDOM_ENEMY_STATS(rom) && NORMALIZED_XP_GOLD(rom))   /* the weak monster chaos_zones() leaves keeps its XP cap */
+        for (i = SLIME; i <= RED_DRAGON; i++)
+            if (rom->enemies[i].rank == 1.0f && rom->enemies[i].xp > (uint16_t)polyfit(25, &mon_xp_fac)) {
+                snprintf(why, sizeof(why), "Layout: the weak enemy %d pays %d XP, above its cap.", i, rom->enemies[i].xp);
+                dwr_give_up(why);
+            }
+    for (i = CHARLOCK; i <= ERDRICKS_CAVE_2; i++) {   /* a stairs tile some warp leaves from or lands on (the game also takes a warp backwards), or it shows "Thou hast found a bug" */
+        const BOOL cave = i >= CHARLOCK_CAVE_1;
+        int x, y;
+
+        for (y = 0; y <= rom->map.meta[i].height; y++)
+            for (x = 0; x <= rom->map.meta[i].width; x++) {
+                const int t = get_dungeon_tile(rom, (dw_map_index)i, (uint8_t)x, (uint8_t)y);
+
+                if (cave ? (t != DUNGEON_TILE_STAIRS_UP && t != DUNGEON_TILE_STAIRS_DOWN) :
+                        (t != TOWN_TILE_STAIRS_UP && t != TOWN_TILE_STAIRS_DOWN))
+                    continue;
+                for (k = 0; k < 51; k++)
+                    if ((rom->map.warps_from[k].map == i && rom->map.warps_from[k].x == x && rom->map.warps_from[k].y == y) ||
+                            (rom->map.warps_to[k].map == i && rom->map.warps_to[k].x == x && rom->map.warps_to[k].y == y))
+                        break;
+                if (k == 51) {
+                    snprintf(why, sizeof(why), "Layout: the stairs at map %d, %d, %d have no warp.", i, x, y);
+                    dwr_give_up(why);
+                }
+            }
+    }
 }
 #else
 #define layout_check(rom) ((void)0)
@@ -2241,6 +2268,20 @@ static void other_patches(dw_rom *rom)
 
     /* make search actually open a chest */
     vpatch(rom, 0xe1dc, 2, 0xfd, 0xe1);
+
+    /* The game remembers the chests opened since the last overworld visit in 8 slots ($601C-$602B, (x, y) each) and
+     * $E39A looks for an empty one from slot 0. When all 8 are used it returns without storing, the chest never
+     * closes and TAKE pays out again. A trip can hold more than 8 chests with Stair Shuffle or Random Chest
+     * Locations. The new loop looks from slot 7 down and, when none is empty, falls out with X at 0 to store over
+     * slot 0. The new chest always closes. The chest it replaces is the one opened just before, which shows again
+     * when its map reloads. $AD2B reads all 8 slots, so their order does not matter. */
+    {
+        static const uint8_t slot_in[17] = {0xa2, 0x00, 0xbd, 0x1c, 0x60, 0x1d, 0x1d, 0x60, 0xf0,
+                                            0x07, 0xe8, 0xe8, 0xe0, 0x10, 0xd0, 0xf2, 0x60};
+        if (!memcmp(&rom->content[0xe39a], slot_in, sizeof(slot_in)))
+            vpatch(rom, 0xe39a, 17, 0xa2, 0x0e, 0xbd, 0x1c, 0x60, 0x1d, 0x1d, 0x60, 0xf0,
+                   0x07, 0xca, 0xca, 0xd0, 0xf4, 0xea, 0xea, 0xea);
+    }
 
     /* Have the jerk take the token along with staff & stones */
     vpatch(rom, 0x0d383,    2,  0xd5,  0xbf); /* jump to new code below */
@@ -4558,16 +4599,19 @@ void max_keys(dw_rom *rom)
         return;
     printf("6 keys? How about something else...\n");
 
+    /* A swamp cave end inside Tantegel or Garinham is behind a locked door, and when Garinham is on the far side
+     * the crossing, the town door and Garin's Grave door are 3 keys on 1 trip with no key shop beyond. Each such door
+     * raises the lowest limit by 1. Unbreakable Keys are never used up, so 1 is enough there. The map is made. */
     if(STAIR_SHUFFLE(rom) && SHORT_CHARLOCK(rom) && RANDOM_PRINCESS_LOC(rom))
-        n = mt_rand(5, 9);
+        n = mt_rand(5 + swamp_doors(&rom->map), 9);
     else if(STAIR_SHUFFLE(rom) && SHORT_CHARLOCK(rom))
-        n = mt_rand(4, 9);
+        n = mt_rand(4 + swamp_doors(&rom->map), 9);
     else if(RANDOM_PRINCESS_LOC(rom))
-        n = mt_rand(3, 9);
+        n = mt_rand(3 + swamp_doors(&rom->map), 9);
     else if(UNBREAKABLE_KEYS(rom))
         n = mt_rand(1, 9);
     else
-        n = mt_rand(2, 9);
+        n = mt_rand(2 + swamp_doors(&rom->map), 9);
 
     vpatch(rom, 0xd80e, 1, n);
     vpatch(rom, 0xe22d, 1, n);
@@ -6529,7 +6573,15 @@ static void normalized_enemy_drops(dw_rom *rom)
 
     enemies = rom->enemies;
     for (i=SLIME; i <= RED_DRAGON; i++) {
-        enemies[i].xp = mt_rand(vals[i][0], vals[i][1]);
+        const uint16_t xp = (uint16_t)mt_rand(vals[i][0], vals[i][1]);
+
+        /* chaos_zones() leaves 1 weak enemy in each of the early zones and caps its XP so it can't be abused (rank
+         * 1.0, the same mark chaos_enemy_drops() reads). The cap stays: this enemy gets the lower of the 2 values, so
+         * a weak enemy in a late slot no longer pays that slot's 100 or more XP. */
+        if (RANDOM_ENEMY_STATS(rom) && enemies[i].rank == 1.0f)
+            enemies[i].xp = enemies[i].xp < xp ? enemies[i].xp : xp;
+        else
+            enemies[i].xp = xp;
         enemies[i].gold = mt_rand(vals[i][2], vals[i][3]);
     }
 }

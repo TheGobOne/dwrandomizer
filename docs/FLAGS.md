@@ -331,7 +331,7 @@ Have HP and MP refilled after leveling up.
 The maximum number of keys and herbs will be randomized.
 
 - Herbs: between 0 and 9;
-- Keys: between 2 and 9 (or 1 and 9 if `Unbreakable Keys` is on, or between 3 and 9 if `Random Princess Location` is on, or between 4 and 9 if `Stair Shuffle` and `Short Charlock` are on, or between 5 and 9 if `Stair Shuffle`, `Short Charlock` and `Random Princess Location` are on).
+- Keys: between 2 and 9 (or 1 and 9 if `Unbreakable Keys` is on, or between 3 and 9 if `Random Princess Location` is on, or between 4 and 9 if `Stair Shuffle` and `Short Charlock` are on, or between 5 and 9 if `Stair Shuffle`, `Short Charlock` and `Random Princess Location` are on). Each of those lowest values goes up by 1 for each swamp cave entrance that is inside Tantegel or Garinham (a locked door), except with `Unbreakable Keys`.
 
 
 #### Flute Is For ####
@@ -458,7 +458,7 @@ Also, the NPC in Rimuldar hinting towards the Rainbow Drop cave will give direct
 
 #### Normalized Monster XP/Gold ####
 
-XP and Gold gained from monsters will be randomized, but within [pre-set, hardcoded limits](https://juef.free.nf/dwr/Normalized_XP_Gold.html). These limits have been determined by aaron2u2 with help from omegastrep. This flag will override others that modify the same values.
+XP and Gold gained from monsters will be randomized, but within [pre-set, hardcoded limits](https://juef.free.nf/dwr/Normalized_XP_Gold.html). These limits have been determined by aaron2u2 with help from omegastrep. This flag will override others that modify the same values. The one exception is the weak monster that Random Monster Stats leaves in each early zone so the game can be started: its XP is the lower of the flag's value and that low cap, so it cannot be farmed for levels.
 
 
 #### Disable Music / Don't Mute Jingles ####

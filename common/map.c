@@ -1001,7 +1001,7 @@ static BOOL swamp_cave_in(dw_map *map, uint8_t warp_index)
  */
 /* Locked doors the swamp cave crossing opens: 1 for each end inside Tantegel or Garinham (their stairs are
  * behind a locked door, wherever Garinham itself stands). */
-static int swamp_doors(const dw_map *map)
+int swamp_doors(const dw_map *map)
 {
     const uint8_t n = map->warps_from[WARP_SWAMP_NORTH].map, s = map->warps_from[WARP_SWAMP_SOUTH].map;
 
@@ -3354,10 +3354,13 @@ retry_map:
 
     /* A generated map keeps room in its spare end for the code that goes there first (dwr.c map_tail_space):
      * step counter 21, token 8, Auto Doors up to 75, Responsive Controls 168, Hurtmore Doors 132. A full fixed bank (Archipelago,
-     * Gob Standard) has nowhere else for them. Vanilla and Zelda II maps are fixed and always fit. */
+     * Gob Standard) has nowhere else for them. Vanilla and Zelda II maps are fixed and always fit.
+     * A Normal size Riverlands map rarely leaves that much (72% of the builds with all 3 flags on ran out of 2000
+     * tries). After 50 tries only the step counter and token room is held; the other code then goes where the ROM
+     * has space for it, as it does for a map with no reserve at all. */
     if (!map_encode(&rom->map, RANDOM_MAP(rom) ?
-            29 + (AUTO_DOORS(rom) ? 75 : 0) + (RESPONSIVE_CONTROLS(rom) ? 168 : 0) +
-            (HURTMORE_DOORS(rom) ? 132 : 0) : 0))
+            29 + (map_tries > 50 ? 0 : (AUTO_DOORS(rom) ? 75 : 0) + (RESPONSIVE_CONTROLS(rom) ? 168 : 0) +
+            (HURTMORE_DOORS(rom) ? 132 : 0)) : 0))
         goto retry_map;
 }
 

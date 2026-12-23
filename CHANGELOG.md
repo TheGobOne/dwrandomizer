@@ -1,3 +1,13 @@
+# 1.8.2 - Riverlands, chest, throne room stairs and Archipelago fixes #
+
+* Fixed Riverlands maps at Normal size failing to build. With Auto Doors, Responsive Controls and Hurtmore Doors on, more than half of the builds failed after waiting over a minute. They now build in a few seconds, and a map that still fails suggests a smaller map size.
+* Fixed chests paying out again on every TAKE after 8 chests were opened in 1 trip. Stair Shuffle and Random Chest Locations can put more than 8 chests in 1 trip. The newest chest now always closes, and an older one can show again when you return to its floor.
+* Fixed the stairs between the throne room and the castle floor below leading nowhere with Random Chest Locations or Stair Shuffle on.
+* Fixed Normalized XP/Gold with Random Enemy Stats: the weak enemy in the early zones could pay 100 or more XP. It keeps the small XP it is meant to give.
+* Fixed Random Key Carry rolling 1 key too few when the swamp cave crossing opens locked doors, which happened mainly in Archipelago.
+* Archipelago: a hard reset no longer sends the goal, a patch opened from a room page connects by itself, the Silver Harp is no longer lost for good when you leave the Staff of Rain shrine without opening its chest, and the build shows its warnings and the reason for a failure.
+* Site: a race link pasted into an open tab now loads, a refresh after an update no longer mixes the new page with the old randomizer, 2 open tabs no longer undo each other's flash and shake options, a hand-picked song that cannot fit is left out and listed instead of stopping the build, and saved music picks stay on their song when the pack changes.
+
 # 1.8.1 - Chest, OUTSIDE and townspeople fixes #
 
 * Fixed chests that could not be seen or opened: with Random Chest Locations and Randomly Rotate/Mirror Dungeons on, a chest could land in the top left corner of a dungeon floor.

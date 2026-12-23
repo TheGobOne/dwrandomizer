@@ -806,6 +806,10 @@ void ap_changes(dw_rom *rom)
     /* The Staff of Rain shrine opens with the harp even if the staff or the
      * Rainbow Drop came from the multiworld first. */
     vpatch(rom, 0xd2fc, 3, 0x4c, 0x16, 0xd3);
+    /* The old man there takes the harp ($D32B: lda #$0a, jsr $e04b) and steps aside until the room reloads. Leave
+     * without opening the chest and he is back, asking for a harp that is gone, with the chest unopened: the
+     * harp is sent once, so the check could never be done. Keep the harp. */
+    vpatch(rom, 0xd32b, 5, 0xea, 0xea, 0xea, 0xea, 0xea);
 
     /* Best fit: the AP pieces go in the small gaps, so the large ones stay free
      * for the custom music code, whose largest piece is the 107-byte wait loop. */
