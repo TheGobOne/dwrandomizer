@@ -1,3 +1,9 @@
+# 1.8.1 - Chest, OUTSIDE and townspeople fixes #
+
+* Fixed chests that could not be seen or opened: with Random Chest Locations and Randomly Rotate/Mirror Dungeons on, a chest could land in the top left corner of a dungeon floor.
+* Fixed OUTSIDE in Charlock with Stair Shuffle on: it could put you back on the throne room stairs, and now it takes you outside Charlock. Ported from [sillydabbit](https://github.com/sillydabbit/dwrandomizer)'s dabbit edition.
+* Fixed townspeople drawn off their tile and walking out of step after a Treasure Guards fight in a town. Ported from [sillydabbit](https://github.com/sillydabbit/dwrandomizer)'s dabbit edition.
+
 # 1.8 - Torch crits, DL2 Damage Box, Princess Coordinates and X Search Spot #
 
 * 4 new flags: Torch and Fairy Water Crits, DL2 Damage Box, Princess Coordinates and X Search Spot.

@@ -2640,6 +2640,88 @@ static BOOL should_be_guarded(dw_chest_content item)
 }
 
 /**
+ * Finishes any in-progress NPC steps before start_combat freezes NPCs at $e576.
+ * Battle end clears bit 7 of $8d without completing a step, so a Treasure Guards
+ * fight in a town leaves mid-step NPCs out of step until the map reloads.
+ *
+ * The map redraw at the end of a battle ($ee8d) also moves NPCs, and a pair starts
+ * a step when $4f & 15 is 1. The main loop then sets $4f to 0 and cuts that step
+ * off, so the redraw runs with $4f at 2, where no step starts.
+ *
+ * Based on sillydabbit's fix in the dabbit edition (6e310e2), which has the first part.
+ */
+static void settle_npcs_for_battle(dw_rom *rom)
+{
+    static const uint8_t settle[78] = {
+        0xa5, 0x8d,        /*      lda $8d                                   */
+        0xc9, 0xff,        /*      cmp #$ff        ; no NPCs on this map     */
+        0xf0, 0x41,        /*      beq @freeze                               */
+        0x8a,              /*      txa             ; keep X for the caller   */
+        0x48,              /*      pha                                       */
+        0xa2, 0x00,        /*      ldx #$00                                  */
+        0xb5, 0x52,        /* @npc: lda $52,x      ; moving/direction/y      */
+        0x10, 0x30,        /*      bpl @next       ; not moving              */
+        0x29, 0x60,        /*      and #$60                                  */
+        0xf0, 0x20,        /*      beq @y_off      ; up: y already changed   */
+        0xc9, 0x40,        /*      cmp #$40                                  */
+        0xf0, 0x14,        /*      beq @down                                 */
+        0xc9, 0x60,        /*      cmp #$60                                  */
+        0xf0, 0x08,        /*      beq @x_off      ; left: x already changed */
+        0xb5, 0x53,        /*      lda $53,x       ; right: x changes when   */
+        0x29, 0xf0,        /*      and #$f0        ; the offset wraps to 0   */
+        0xf0, 0x02,        /*      beq @x_off                                */
+        0xf6, 0x51,        /*      inc $51,x                                 */
+        0xb5, 0x53,        /* @x_off: lda $53,x                              */
+        0x29, 0x0f,        /*      and #$0f                                  */
+        0x95, 0x53,        /*      sta $53,x                                 */
+        0x10, 0x0e,        /*      bpl @stop       ; always                  */
+        0xb5, 0x53,        /* @down: lda $53,x     ; down: y changes when    */
+        0x29, 0x0f,        /*      and #$0f        ; the offset wraps to 0   */
+        0xf0, 0x02,        /*      beq @y_off                                */
+        0xf6, 0x52,        /*      inc $52,x                                 */
+        0xb5, 0x53,        /* @y_off: lda $53,x                              */
+        0x29, 0xf0,        /*      and #$f0                                  */
+        0x95, 0x53,        /*      sta $53,x                                 */
+        0xb5, 0x52,        /* @stop: lda $52,x                               */
+        0x29, 0x7f,        /*      and #$7f        ; clear "moving"          */
+        0x95, 0x52,        /*      sta $52,x                                 */
+        0xe8,              /* @next: inx           ; 3 bytes per NPC         */
+        0xe8,              /*      inx                                       */
+        0xe8,              /*      inx                                       */
+        0xe0, 0x3c,        /*      cpx #$3c        ; 20 NPCs                 */
+        0xd0, 0xc5,        /*      bne @npc                                  */
+        0x68,              /*      pla                                       */
+        0xaa,              /*      tax                                       */
+        0xa5, 0x8d,        /* @freeze: lda $8d     ; replaced code at $e576  */
+        0x09, 0x80,        /*      ora #$80                                  */
+        0x85, 0x8d,        /*      sta $8d                                   */
+        0x60               /*      rts                                       */
+    };
+    uint8_t hook[6] = { 0x20, 0x00, 0x00, 0xea, 0xea, 0xea };
+    int redraw = search_free_space(rom->content, 0x1d5d, 0x2653, 7);   /* bank 0, which holds $b6da */
+
+    /* Both keep out of the fixed bank when they can: Theme Music's hooks need that room in Archipelago builds. */
+    if (!dwr_far_place(rom, settle, sizeof(settle), hook)) {
+        const uint16_t at = find_free_space(rom->content, FIXED_FREE_START, sizeof(settle));
+        patch(rom, at, sizeof(settle), settle);
+        hook[1] = LO(at);
+        hook[2] = HI(at);
+    }
+    patch(rom, 0xe576, sizeof(hook), hook);
+
+    if (redraw < 0)
+        redraw = find_free_space(rom->content, FIXED_FREE_START, 7);
+    vpatch(rom, (uint16_t)redraw, 7,
+        0xa9, 0x02,        /*      lda #$02                                  */
+        0x85, 0x4f,        /*      sta $4f                                   */
+        0x4c, 0xda, 0xb6   /*      jmp $b6da       ; replaced jsr at $ee8d   */
+    );
+    if (redraw < 0x4000)
+        redraw += 0x8000;
+    vpatch(rom, 0xee8d, 3, 0x20, LO(redraw), HI(redraw));
+}
+
+/**
  * Adds "spike" tiles to chests and search locations that should be guarded
  *
  * @param rom The rom struct
@@ -2655,6 +2737,7 @@ static void treasure_guards(dw_rom *rom)
         return;
 
     printf("Adding important treasure guards...\n");
+    settle_npcs_for_battle(rom);
 
     for (i=0; i < 2; i++){
         if(i == 0 && UNGUARDED_OW_SEARCHSPOT(rom)) continue;

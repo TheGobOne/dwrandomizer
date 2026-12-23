@@ -11,23 +11,27 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
-def entry_notes(site):
-    m = re.search(r"\{id:'[^']*',title:'Version (\d+\.\d+\.\d+)',notes:\[(.*?)\]\}", site, re.S)
-    return m.group(1), set(re.findall(r"'((?:[^'\\]|\\.)*)'", m.group(2)))
+def entries(site):
+    """{version: set of note lines} for every entry in the site CHANGELOG."""
+    return {v: set(re.findall(r"'((?:[^'\\]|\\.)*)'", notes)) for v, notes in
+            re.findall(r"\{id:'[^']*',title:'Version (\d+(?:\.\d+)+)',notes:\[(.*?)\]\}", site, re.S)}
+
+
+def git(*args):
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8").stdout
 
 
 class ChangelogFrozen(unittest.TestCase):
-    def test_tagged_entry_gains_no_lines(self):
+    def test_tagged_entries_gain_no_lines(self):
+        """Every tagged entry since 1.8, so the check still runs while the newest entry is not tagged yet."""
         with open(os.path.join(ROOT, "site", "index.html"), encoding="utf-8") as f:
-            version, now = entry_notes(f.read())
-        tag = "v" + version
-        tags = subprocess.run(["git", "tag", "--list", tag], cwd=ROOT, capture_output=True, text=True).stdout.split()
-        if not tags:
-            self.skipTest(f"{tag} is not tagged yet")
-        then = entry_notes(subprocess.run(["git", "show", f"{tag}:site/index.html"], cwd=ROOT,
-                                          capture_output=True, text=True, encoding="utf-8").stdout)[1]
-        added = now - then
-        self.assertFalse(added, f"lines added to the tagged {tag} entry: {sorted(added)}")
+            now = entries(f.read())
+        tagged = [v for v in now if "v" + v in git("tag").split() and tuple(map(int, v.split("."))) >= (1, 8)]
+        if not tagged:
+            self.skipTest("no tags in this clone")
+        for v in tagged:
+            added = now[v] - entries(git("show", f"v{v}:site/index.html"))[v]
+            self.assertFalse(added, f"lines added to the tagged v{v} entry: {sorted(added)}")
 
 
 if __name__ == "__main__":

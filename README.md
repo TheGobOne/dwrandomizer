@@ -1,7 +1,7 @@
 <div align="center">
 
 <a href="https://thegobone.github.io/dwrandomizer/">
-  <img src="docs/assets/banner.svg" alt="Dragon Warrior Randomizer - TheGobOne Remix v1.8" width="920">
+  <img src="docs/assets/banner.svg" alt="Dragon Warrior Randomizer - TheGobOne Remix v1.8.1" width="920">
 </a>
 
 <br>
@@ -47,8 +47,9 @@
   <img src="docs/assets/divider.svg" alt="" width="920">
 </div>
 
-## <img src="site/sprites/Red%20Slime.png" width="24" alt=""> What's New in v1.8
+## <img src="site/sprites/Red%20Slime.png" width="24" alt=""> What's New in v1.8.1
 
+- **v1.8.1 — Fixes:** Chests in the corner of a rotated dungeon floor can be opened, OUTSIDE leaves Charlock with Stair Shuffle on, and townspeople stay in step after a Treasure Guards fight in a town. → [Release Notes](docs/release-1.8.1.md)
 - **v1.8 — 4 new flags:** Torch and Fairy Water Crits, DL2 Damage Box, Princess Coordinates and X Search Spot. Theme Random plays the picked theme's own music over a loaded pack, plus fixes for Stair Shuffle, swamp keys, chests on rotated floors and music packs. → [Release Notes](docs/release-1.8.md)
 - **v1.7.4 — Real theme tiles:** DW2, DW3 and DW4 use the real game tiles for the overworld, towns and stairs, DW2 and DW3 towns are white on black, and towns blend into the ground they sit on in more themes. → [Release Notes](docs/release-1.7.4.md)
 - **v1.7.3 — Final Fantasy themes:** Final Fantasy I and II themes with their own music, more accurate DW2 and DW3 themes, and a bridge fix. → [Release Notes](docs/release-1.7.3.md)
@@ -333,7 +334,7 @@ Each item notes whether it was measured (an emulator run or build sweep) or only
 
 - **mcgrew (Thomas McGrew)** — Created the original [Dragon Warrior Randomizer](https://dwrandomizer.com/) that everything here builds on.
 - **juef17** — Created the [fork](https://github.com/juef17/dwrandomizer) extended by this remix: Disguised Dragonlord, Vendor Shuffle, Warp Whistle, Hints, Normalized XP/Gold, and many more flags.
-- **sillydabbit ([dabbit edition](https://github.com/sillydabbit/dwrandomizer), MIT)** — 53 hero sprites (authored by Angel FM, sillydabbit, Zatrex17, Dwedit, and HoodyTwoShoes, mostly via Avodroc42's sprite tool), expanded stat scroll end screens (area times, item timestamps, spell timestamps), and the key access + Instant Text search fixes in 1.5.
+- **[sillydabbit](https://github.com/sillydabbit/dwrandomizer)** (dabbit edition, MIT) — 53 hero sprites (authored by Angel FM, sillydabbit, Zatrex17, Dwedit, and HoodyTwoShoes, mostly via Avodroc42's sprite tool), expanded stat scroll end screens (area times, item timestamps, spell timestamps), the key access + Instant Text search fixes in 1.5, and the OUTSIDE and townspeople fixes in 1.8.1.
 - **Additional contributors** (also credited in [docs/FLAGS.md](docs/FLAGS.md)) — Crump's Brother (Build Options, Forfeit Trigger), AsmadiGames (flute music), Cyberdark86 & Angel_FM (Winter Theme), aaron2u2 & omegastrep (XP/Gold limits), and bran, auriplane & nicetas (credits music).
 - **Music driver** — Custom music plays through a Dn-FamiTracker driver; see licenses in [`tools/custom-music/`](tools/custom-music/).
 

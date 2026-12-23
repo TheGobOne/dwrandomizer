@@ -21,6 +21,15 @@ const SITE = path.join(ROOT, 'site');
 const EXE = process.env.DWR_EXE || path.join(ROOT, 'build', process.platform === 'win32' ? 'dwrandomizer.exe' : 'dwrandomizer');
 const ROM = process.argv[2] || process.env.DWR_VANILLA || 'C:/ROMs/vanilla/Dragon Warrior.nes';
 const SEEDS = Number(process.argv[3] || 5);
+// A CLI older than its sources would compare old code (the same check as test_mesen_features.py). Headers a build
+// rewrites in place do not count.
+const GENERATED = ['spoiler_template.h', 'themes_data.h', 'credit_music.c', 'theme_sfx_data.h'];
+const newest = Math.max(...['common', 'cli'].flatMap((d) => fs.readdirSync(path.join(ROOT, d))
+  .filter((f) => /\.[ch]$/.test(f) && !GENERATED.includes(f)).map((f) => fs.statSync(path.join(ROOT, d, f)).mtimeMs)));
+if (!fs.existsSync(EXE) || fs.statSync(EXE).mtimeMs < newest) {
+  console.error('site_parity: ' + EXE + ' is missing or older than common/ or cli/ sources; rebuild it first');
+  process.exit(1);
+}
 const GOB_STANDARD = 'IVIAAFSEKADQCIAACACYKYAAAAABKCAEAAIBQAEM74QX4';
 const SPRITE = 'Loto';   // the same fixed sprite for both builds, so the whole ROM can be compared
 const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -278,21 +287,27 @@ function run() {
         (romDiff ? ' ROM: ' + romDiff : ''));
     }
   }
-  // Music pack with Theme Music Random (#209). The site's own gate (themeMusicName and effectiveThemeMusic in
-  // site/index.html) decides whether the pack is sent to the wasm; the CLI always has it. Both must then agree on
-  // whether the pack is used. Seed 4242 picks Classic (the pack must stay), seed 1 picks a soundtrack.
+  // Music pack with Theme Music Random (#209). The site's own gate (themeMusicBlocksPack and effectiveThemeMusic in
+  // site/index.html) decides whether the pack is sent to the wasm; the CLI always has it. Both must pick the same
+  // soundtrack and agree with the rule: Classic keeps the pack, any soundtrack overrides it. Seed 4 picks Classic,
+  // seed 1 picks Dragon Warrior III.
   const PACK = process.env.DWR_PACK || 'C:/ROMs/JSON5 Music/Individual/Final Fantasy.json5';
   if (!fs.existsSync(PACK)) console.log('skip music pack case: no pack at ' + PACK + ' (set DWR_PACK)');
   else {
     const themeList = JSON.parse((SITE_HTML.match(/\["theme","Theme","[^"]*","s",(\[[^\]]*\])\]/) || [])[1] || 'null');
-    const fnSrc = ((SITE_HTML.match(/^const THEME_MUSIC_THEMES=.*$/m) || [])[0] || '') + '\n' + ((SITE_HTML.match(/^function themeMusicName\(\)\{.*\}$/m) || [])[0] || '');
+    const fnSrc = ((SITE_HTML.match(/^const THEME_MUSIC_THEMES=.*$/m) || [])[0] || '') + '\n' +
+      ((SITE_HTML.match(/^function themeMusicName\(\)\{.*\}$/m) || [])[0] || '') + '\n' +
+      ((SITE_HTML.match(/^function themeMusicBlocksPack\(\)\{.*\}$/m) || [])[0] || '');
     const gateExpr = (SITE_HTML.match(/const effectiveThemeMusic=([^;]+);/) || [])[1];
-    need(themeList && gateExpr && fnSrc.includes('function themeMusicName') ? 1 : null, 'the music pack gate in site/index.html');
+    need(themeList && gateExpr && fnSrc.includes('function themeMusicName') && fnSrc.includes('function themeMusicBlocksPack') ? 1 : null, 'the music pack gate in site/index.html');
     const State = { v: { thememusic: 2, theme: themeList.indexOf('Classic'), nomusic: 0 }, pack: {}, find: () => [0, 0, 0, 0, themeList] };
     const siteSendsPack = !new Function('State', fnSrc + '\nreturn (' + gateExpr + ');')(State);
     const packText = fs.readFileSync(PACK);
-    const usesPack = (lines) => lines.some((l) => /custom music/i.test(l));
-    for (const seed of [4242, 1]) {
+    const usesPack = (lines) =>
+      lines.some((l) => /Adding custom music\.\.\./i.test(l)) &&
+      !lines.some((l) => /Theme Music overrides the loaded custom music pack|^Loaded \d+ .+ theme music tracks$/i.test(l));
+    let sawClassic = false, sawTheme = false;
+    for (const seed of [4, 1]) {
       FS.writeFile('/input.nes', rom);
       M.ccall('custom_music_clear', null, [], []);
       if (siteSendsPack) { FS.writeFile('/pack.json5', packText); M.ccall('custom_music_load', 'number', ['string'], ['/pack.json5']); }
@@ -311,13 +326,23 @@ function run() {
           fs.mkdtempSync(path.join(work, 'm'))], { encoding: 'utf8' });
       } catch (e) { /* reported below */ }
       const pick = (cliLog.match(/Random picked (.+)\./) || [])[1];
+      const sitePick = (siteLog.join('\n').match(/Random picked (.+)\./) || [])[1];
       const site = usesPack(siteLog), cli = usesPack(cliLog.split('\n'));
-      const same = !!pick && site === cli;
+      const expectPack = pick === 'Classic';
+      if (pick === 'Classic') sawClassic = true;
+      else if (pick) sawTheme = true;
+      const same = !!pick && sitePick === pick && site === expectPack && cli === expectPack;
       total++;
       if (!same) bad++;
-      console.log((same ? 'same ' : 'DIFF ') + 'pack + Theme Music Random seed ' + seed + ' (picked ' + (pick || '?') + '): site uses pack ' +
-        site + ', cli ' + cli + (siteSendsPack ? '' : ' (site gate did not send the pack)'));
+      console.log((same ? 'same ' : 'DIFF ') + 'pack + Theme Music Random seed ' + seed + ' (picked ' + (pick || '?') +
+        ', expect pack ' + expectPack + '): site ' + site + ', cli ' + cli +
+        (sitePick !== pick ? ' (site picked ' + (sitePick || '?') + ')' : '') +
+        (siteSendsPack ? '' : ' (site gate did not send the pack)'));
     }
+    total++;
+    const both = sawClassic && sawTheme;
+    if (!both) bad++;
+    console.log((both ? 'same ' : 'DIFF ') + 'pack + Theme Music Random covered both Classic (' + sawClassic + ') and soundtrack (' + sawTheme + ')');
   }
   // The Zelda II shuffle retries up to 500 layouts. Many seeds per mode must all build. CLI only, so it is
   // quick; DWR_Z2_SEEDS sets how many per mode (default 60).

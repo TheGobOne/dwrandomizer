@@ -2110,7 +2110,7 @@ function heroWin(){
   return el('section',{class:'win herowin'},el('h2',{text:'Sprite'}),pic,el('div',{class:'herosel'},prev,s,next),animRow);
 }
 scr.append(...skipLinks(),
- el('section',{class:'win title'},el('h1',null,'DRAGON WARRIOR RANDOMIZER - ',el('span',{class:'gobone',text:'THEGOBONE'}),' REMIX V1.8')),
+ el('section',{class:'win title'},el('h1',null,'DRAGON WARRIOR RANDOMIZER - ',el('span',{class:'gobone',text:'THEGOBONE'}),' REMIX V1.8.1')),
  el('section',{class:'win'},el('h2',{text:'Setup'}),
    el('div',{class:'idrow'},el('div',{class:'idfields'},el('div',{class:'row romrow'},el('label',{text:'ROM'}),rb.label,rb.input,rb.name,rb.status,rb.forget),el('div',{class:'row flagsrow'},el('label',{for:'flags',text:'Flags'}),fb.flags),fb.ap,
    el('div',{class:'row seedrow'},el('label',{for:'seed',text:'Seed'}),fb.seed,fb.rnd,fb.err),
@@ -2130,6 +2130,11 @@ const apCount=()=>{ const s=el('span',{class:'count apmark'}); const p=()=>{ con
   s.replaceChildren(bad?'✗':'✓',el('span',{class:'sr',text:bad?' a flag Archipelago refuses is on':' ok'})); }; State.on(p); p(); return s; };
 /* Patch notes. Put each new update first in CHANGELOG with a new id: the tab glows for anyone who has not opened that id yet. */
 const CHANGELOG=[
+  {id:'2026-12-22-1.8.1',title:'Version 1.8.1',notes:[
+    'Fixed chests that could not be seen or opened: with Random Chest Locations and Randomly Rotate/Mirror Dungeons on, a chest could land in the top left corner of a dungeon floor.',
+    'Fixed OUTSIDE in Charlock with Stair Shuffle on: it could put you back on the throne room stairs, and now it takes you outside Charlock. Ported from sillydabbit\'s dabbit edition.',
+    'Fixed townspeople drawn off their tile and walking out of step after a Treasure Guards fight in a town. Ported from sillydabbit\'s dabbit edition.',
+  ]},
   {id:'2026-12-18-1.8',title:'Version 1.8',notes:[
     '4 new flags: Torch and Fairy Water Crits, DL2 Damage Box, Princess Coordinates and X Search Spot.',
     'Princess Coordinates and X Search Spot replace Gwaelin\'s Love. With Cursed Princess she still gives it.',

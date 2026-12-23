@@ -70,6 +70,7 @@ RUNS = [("torch_crit.lua", {"T_ITEM": "1", "T_CRIT": "1"}), ("torch_crit.lua", {
         ("pc_box.lua", {"T_RET": "1"}), ("pc_box.lua", {"T_RET": "0"}), ("ap_mail.lua", {"SEED": "ap1"})] + \
        [(s, {"T_RET": "1", "SEED": k}) for k in ("z2_1", "ap1") for s in ("pc_box.lua", "x_spot.lua")] + \
        [("x_spot.lua", {"T_RET": r, "SEED": s}) for s in XS_SEEDS for r in ("1", "0")] + \
+       [("npc_settle.lua", {"SEED": "tg", **v}) for v in ({}, {"T_VANILLA": "start"}, {"T_VANILLA": "end"})] + \
        [("battle.lua", {"T_HOLD": "400", "SEED": "notorch" + s}) for s in ("1", "2")] + \
        [("torch_crit.lua", {"T_ITEM": i, "T_CRIT": "1", "SEED": "off", "T_OFF": "1"}) for i in ("1", "2")] + \
        [("dl2_box.lua", {"SEED": "off", "T_OFF": "1"}), ("pc_box.lua", {"T_RET": "1", "SEED": "off", "T_OFF": "1"}),
@@ -86,6 +87,8 @@ class MesenFeatures(unittest.TestCase):
         cls.ow["off"] = cls.make(SEED, OFF, "off")                                       # the 4 new flags off
         cls.ow["z2_1"] = cls.make("1", with_bits(FLAGS, (0, 0x03, 0), (26, 0, 0x10)), "z2_", want="drawing the zelda ii map")   # Random Map off, Zelda II map on
         cls.ow["ap1"] = cls.make("1", FLAGS, "ap", ["--ap-slot", "Tester"])              # Archipelago ROM
+        cls.ow["tg"] = os.path.join(os.path.dirname(cls.make(SEED, with_bits(FLAGS, (13, 0x03, 0x01)), "tg")), "tantegel.nes")   # Treasure Guards on, throne room stairs to Tantegel
+        shutil.copy(glob.glob(os.path.join(os.path.dirname(cls.ow["tg"]), "DWR*.nes"))[0], cls.ow["tg"])
         cls.ow["dd1"] = cls.make("1", with_bits(FLAGS, (11, 0x02, 0), (16, 0x0C, 0x04)), "dd", want="disguised as")   # Free Charlock off, Disguised DL on
 
     @classmethod
